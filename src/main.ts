@@ -30,6 +30,7 @@ import { GameOverScene as SolitaireGameOverScene } from "./games/solitaire/scene
 import { PauseScene } from "./hub/PauseScene";
 import { HowToPlayScene } from "./hub/HowToPlayScene";
 import { SettingsScene } from "./hub/SettingsScene";
+import { RemoveAdsScene } from "./hub/RemoveAdsScene";
 import { LcdOverlayScene } from "./hub/LcdOverlayScene";
 
 // Phaser draws text straight to canvas using whatever font is available at
@@ -113,6 +114,7 @@ function bootGame(): void {
     PauseScene,
     HowToPlayScene,
     SettingsScene,
+    RemoveAdsScene,
     LcdOverlayScene,
   ],
   });

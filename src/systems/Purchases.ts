@@ -17,6 +17,8 @@ export const REMOVE_ADS_PRODUCT_ID = "remove_ads";
 export const AD_FREE_CHANGED = "adFreeChanged";
 
 const RESTORE_WAIT_MS = 1_500;
+/** The No Ads offer pops up on its own after this many games, at most once per app session. */
+const GAMES_BETWEEN_OFFERS = 4;
 
 export interface PurchaseResult {
   status: PurchaseStatus;
@@ -25,6 +27,8 @@ export interface PurchaseResult {
 
 class PurchasesImpl {
   private price = "";
+  private gamesSinceOffer = 0;
+  private offeredThisSession = false;
   private listener: Promise<PluginListenerHandle> | null = null;
 
   /** Purchases only exist in the Android builds (the iOS build has no ads). */
@@ -35,6 +39,29 @@ class PurchasesImpl {
   /** Store-formatted price ("$9.99", "€10,99"...), or "" until known. */
   get priceLabel(): string {
     return this.price;
+  }
+
+  /** Counts a game start, for the occasional No Ads offer. */
+  noteGamePlayed(): void {
+    this.gamesSinceOffer += 1;
+  }
+
+  markOffered(): void {
+    this.gamesSinceOffer = 0;
+    this.offeredThisSession = true;
+  }
+
+  /** Whether the lobby should pop up the No Ads offer now: only on stores
+   * that sell it, never to owners, only once the store price is known, and
+   * not more than once a session or before a few games have been played. */
+  shouldOffer(): boolean {
+    return (
+      this.isSupported &&
+      !AdsManager.isAdFree &&
+      this.price !== "" &&
+      !this.offeredThisSession &&
+      this.gamesSinceOffer >= GAMES_BETWEEN_OFFERS
+    );
   }
 
   /** Called at boot. Waits briefly so an owner never sees a banner flash,

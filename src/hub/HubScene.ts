@@ -6,8 +6,9 @@ import { sfx } from "../systems/SoundManager";
 import { AdsManager } from "../systems/AdsManager";
 import { EventBus } from "../systems/EventBus";
 import { SAVE_DATA_CHANGED } from "../systems/CloudSave";
+import { AD_FREE_CHANGED, Purchases } from "../systems/Purchases";
 import { createButton } from "../ui/createButton";
-import { drawGearIcon } from "../ui/icons";
+import { drawGearIcon, drawNoAdsIcon } from "../ui/icons";
 import { canExitApp, exitApp } from "../platform/exitApp";
 
 const TILE_WIDTH = 210;
@@ -82,11 +83,24 @@ export class HubScene extends Phaser.Scene {
     });
 
     this.createSettingsButton();
+    this.createNoAdsBadge();
 
-    // Redraw when the cloud save brings back high scores.
+    // Redraw when the cloud save brings back high scores, or a purchase,
+    // restore or refund adds/removes the NO ADS badge.
     const redraw = () => this.scene.restart();
     EventBus.on(SAVE_DATA_CHANGED, redraw);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => EventBus.off(SAVE_DATA_CHANGED, redraw));
+    EventBus.on(AD_FREE_CHANGED, redraw);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      EventBus.off(SAVE_DATA_CHANGED, redraw);
+      EventBus.off(AD_FREE_CHANGED, redraw);
+    });
+
+    // Now and then (see Purchases.shouldOffer), pop up the No Ads offer.
+    if (Purchases.shouldOffer()) {
+      this.time.delayedCall(500, () => {
+        if (this.scene.isActive() && !this.scene.isActive("Settings")) this.scene.launch("RemoveAds");
+      });
+    }
 
     if (canExitApp()) {
       createButton(this, GAME_WIDTH / 2, EXIT_Y + OFFSET_Y, "EXIT", () => {
@@ -111,6 +125,24 @@ export class HubScene extends Phaser.Scene {
     bg.on("pointerdown", () => {
       sfx.select();
       this.scene.launch("Settings");
+    });
+  }
+
+  /** NO ADS badge in the top-left corner, opposite the gear; opens the offer. */
+  private createNoAdsBadge(): void {
+    if (!Purchases.isSupported || AdsManager.isAdFree) return;
+    const x = CONTENT_MARGIN + SETTINGS_BUTTON_SIZE / 2;
+    const y = CONTENT_MARGIN + SETTINGS_BUTTON_SIZE / 2;
+    const bg = this.add
+      .rectangle(x, y, SETTINGS_BUTTON_SIZE, SETTINGS_BUTTON_SIZE, GB.DARK)
+      .setStrokeStyle(3, GB.DARKEST)
+      .setInteractive({ useHandCursor: true });
+    drawNoAdsIcon(this, x, y, 15, { fill: GB.DARK, ink: GB.LIGHTEST, text: "#abb18c" });
+    bg.on("pointerover", () => bg.setFillStyle(GB.DARKEST));
+    bg.on("pointerout", () => bg.setFillStyle(GB.DARK));
+    bg.on("pointerdown", () => {
+      sfx.select();
+      this.scene.launch("RemoveAds");
     });
   }
 

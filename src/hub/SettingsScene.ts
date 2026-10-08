@@ -71,7 +71,8 @@ export class SettingsScene extends Phaser.Scene {
 
     // One-time purchase; hidden once owned (and on iOS/web, which have no ads).
     if (canBuy) {
-      const button = createButton(this, GAME_WIDTH / 2, next(), this.removeAdsLabel(), () => void this.buy());
+      // Opens the same No Ads offer as the lobby badge.
+      const button = createButton(this, GAME_WIDTH / 2, next(), this.removeAdsLabel(), () => this.scene.launch("RemoveAds"));
       const label = button.getData("label") as Phaser.GameObjects.Text;
       // The store price usually arrives a moment after launch.
       if (!Purchases.priceLabel) {
@@ -127,16 +128,6 @@ export class SettingsScene extends Phaser.Scene {
 
   private setStatus(message: string): void {
     if (this.status.active) this.status.setText(message.toUpperCase());
-  }
-
-  private async buy(): Promise<void> {
-    if (this.busy) return;
-    this.busy = true;
-    this.setStatus("");
-    // Owned -> AD_FREE_CHANGED restarts this scene with a thank-you message.
-    const { status, message } = await Purchases.buy(this.registry);
-    this.busy = false;
-    if (status !== "owned") this.setStatus(message);
   }
 
   private async restore(): Promise<void> {

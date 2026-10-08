@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { GAME_WIDTH, GAME_HEIGHT, FONT_FAMILY, COLORS as APP_COLORS } from "../config/AppConfig";
 import { AdsManager } from "../systems/AdsManager";
+import { Purchases } from "../systems/Purchases";
 
 export interface IntroSceneData {
   title: string;
@@ -22,6 +23,7 @@ export class IntroScene extends Phaser.Scene {
   }
 
   create(data: IntroSceneData): void {
+    Purchases.noteGamePlayed();
     this.cameras.main.setBackgroundColor(APP_COLORS.BACKGROUND);
     const centerX = GAME_WIDTH / 2;
     const centerY = GAME_HEIGHT / 2;
