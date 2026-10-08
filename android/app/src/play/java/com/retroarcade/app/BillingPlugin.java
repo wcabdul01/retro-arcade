@@ -11,6 +11,8 @@ import com.android.billingclient.api.Purchase;
 import com.android.billingclient.api.QueryProductDetailsParams;
 import com.android.billingclient.api.QueryPurchasesParams;
 
+import android.util.Log;
+
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -40,6 +42,8 @@ import java.util.List;
  */
 @CapacitorPlugin(name = "Billing")
 public class BillingPlugin extends Plugin {
+
+    private static final String TAG = "RetroArcadeBilling";
 
     private BillingClient client;
     private boolean connecting = false;
@@ -111,6 +115,10 @@ public class BillingPlugin extends Plugin {
                         .build()))
                 .build();
         client.queryProductDetailsAsync(params, (result, detailsResult) -> {
+            Log.i(TAG, "queryProduct " + productId + ": code=" + result.getResponseCode() + " " + result.getDebugMessage()
+                    + " found=" + detailsResult.getProductDetailsList().size()
+                    + " unfetched=" + detailsResult.getUnfetchedProductList().size()
+                    + (detailsResult.getUnfetchedProductList().isEmpty() ? "" : " status=" + detailsResult.getUnfetchedProductList().get(0).getStatusCode()));
             ProductDetails found = null;
             if (result.getResponseCode() == BillingClient.BillingResponseCode.OK) {
                 for (ProductDetails d : detailsResult.getProductDetailsList()) {
