@@ -64,21 +64,21 @@ export function drawNoAdsIcon(
   x: number,
   y: number,
   radius: number,
-  colors: { fill: number; ink: number; text: string }
+  colors: { fill: number; ink: number; text: string },
+  label = "ADS"
 ): Phaser.GameObjects.Container {
   const thickness = Math.max(3, radius * 0.14);
   const g = scene.add.graphics();
   g.fillStyle(colors.fill, 1);
   g.fillCircle(0, 0, radius);
-  const label = scene.add
-    .text(0, 0, "ADS", { fontFamily: FONT_FAMILY, fontSize: `${Math.round(radius * 0.42)}px`, color: colors.text })
-    .setOrigin(0.5);
+  const fontSize = Math.max(8, Math.round((radius * 1.26) / label.length));
+  const text = scene.add.text(0, 0, label, { fontFamily: FONT_FAMILY, fontSize: `${fontSize}px`, color: colors.text }).setOrigin(0.5);
   const slash = scene.add.graphics();
   slash.lineStyle(thickness, colors.ink, 1);
   const d = radius * 0.7;
   slash.lineBetween(-d, -d, d, d);
   slash.strokeCircle(0, 0, radius - thickness / 2);
-  return scene.add.container(x, y, [g, label, slash]);
+  return scene.add.container(x, y, [g, text, slash]);
 }
 
 /** Pixel-style check mark. */

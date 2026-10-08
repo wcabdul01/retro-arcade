@@ -137,7 +137,8 @@ export class HubScene extends Phaser.Scene {
       .rectangle(x, y, SETTINGS_BUTTON_SIZE, SETTINGS_BUTTON_SIZE, GB.DARK)
       .setStrokeStyle(3, GB.DARKEST)
       .setInteractive({ useHandCursor: true });
-    drawNoAdsIcon(this, x, y, 15, { fill: GB.DARK, ink: GB.LIGHTEST, text: "#abb18c" });
+    // "AD" rather than "ADS": three letters are unreadable this small.
+    drawNoAdsIcon(this, x, y, 16, { fill: GB.DARK, ink: GB.LIGHTEST, text: "#abb18c" }, "AD");
     bg.on("pointerover", () => bg.setFillStyle(GB.DARKEST));
     bg.on("pointerout", () => bg.setFillStyle(GB.DARK));
     bg.on("pointerdown", () => {
