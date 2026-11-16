@@ -13,14 +13,14 @@ import { shouldPromptReview } from "../systems/reviewPrompt";
 // Delay before the review sheet so the player sees their score first.
 const REVIEW_DELAY_MS = 1200;
 
-function canShare(): boolean {
+export function canShare(): boolean {
   return Capacitor.isNativePlatform() || typeof navigator.share === "function";
 }
 
 // Shares a score-card picture plus the store link. Falls back to text-only if
 // the image can't be made or attached; a dismissed share sheet also throws,
 // which is fine to ignore.
-async function shareScore(gameTitle: string, score: number): Promise<void> {
+export async function shareScore(gameTitle: string, score: number): Promise<void> {
   const text = `I scored ${score} in ${gameTitle} on Retro Arcade! Can you beat it?`;
   const url = storePageUrl();
   const message = `${text}\n${url}`;
@@ -69,6 +69,12 @@ export function addGameOverExtras(
     });
   }
 
+  countFinishedGame(scene);
+}
+
+/** Counts a finished game and asks for a store review when due. Games with
+ * their own result screen (Retro Cricket, Retro Kick) call this directly. */
+export function countFinishedGame(scene: Phaser.Scene): void {
   Settings.recordGameCompleted();
   if (canPromptReview() && shouldPromptReview(Settings.gamesCompleted, Settings.reviewPromptsShown)) {
     Settings.recordReviewPromptShown();

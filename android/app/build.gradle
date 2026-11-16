@@ -61,8 +61,8 @@ android {
         applicationId "com.retroarcade.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 8
-        versionName "1.4"
+        versionCode 9
+        versionName "1.5"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders = [hmsAppId: isHuawei ? "appid=${appGalleryAppId}" : ""]
         resValue "string", "game_services_project_id", playGamesProjectId

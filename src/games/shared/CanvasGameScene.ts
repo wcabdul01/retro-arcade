@@ -1,0 +1,117 @@
+import Phaser from "phaser";
+import { GAME_WIDTH, GAME_HEIGHT, COLORS } from "../../config/AppConfig";
+import { getPlatformAdapter } from "../../platform";
+import { AdsManager } from "../../systems/AdsManager";
+import { Settings } from "../../systems/Settings";
+import { createPauseButton, PAUSE_BUTTON_X, PAUSE_BUTTON_Y } from "../../ui/createPauseButton";
+import { createInfoButton } from "../../ui/createInfoButton";
+import { canShare, countFinishedGame, shareScore } from "../../ui/addGameOverExtras";
+import { getGameMeta, type GameId } from "../../hub/gameRegistry";
+import type { Engine, EngineHooks } from "./engine";
+
+export type EngineFactory = (canvas: HTMLCanvasElement, hooks: EngineHooks) => Engine;
+
+// Taps on the app's pause / help buttons (top-right) must not reach the engine.
+const TOP_BUTTONS_LEFT = PAUSE_BUTTON_X - 32 - 8 - 24;
+const TOP_BUTTONS_BOTTOM = PAUSE_BUTTON_Y + 24;
+
+/**
+ * Hosts a canvas-drawn game engine inside Phaser. The engine draws the whole
+ * 480x1040 screen onto its own canvas each frame; this scene shows that canvas
+ * as a texture, forwards pointer and keyboard input, and connects the engine
+ * to the app: sound setting, high scores, interstitials, sharing, pause, help.
+ */
+export class CanvasGameScene extends Phaser.Scene {
+  private engine!: Engine;
+  private texture!: Phaser.Textures.CanvasTexture;
+  private leaving = false;
+
+  constructor(
+    key: string,
+    private readonly gameId: GameId,
+    private readonly factory: EngineFactory
+  ) {
+    super(key);
+  }
+
+  create(): void {
+    this.leaving = false;
+    this.cameras.main.setBackgroundColor(COLORS.BACKGROUND);
+    const texKey = `${this.scene.key}.canvas`;
+    if (this.textures.exists(texKey)) this.textures.remove(texKey);
+    const tex = this.textures.createCanvas(texKey, GAME_WIDTH, GAME_HEIGHT);
+    if (!tex) throw new Error("Could not create the game canvas");
+    this.texture = tex;
+    this.add.image(0, 0, texKey).setOrigin(0, 0);
+
+    this.engine = this.factory(this.texture.getSourceImage() as HTMLCanvasElement, this.hooks());
+    this.engine.start();
+
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
+      if (p.x >= TOP_BUTTONS_LEFT && p.y <= TOP_BUTTONS_BOTTOM) return;
+      this.engine.pointerDown(p.x, p.y, p.id);
+    });
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => {
+      if (p.isDown) this.engine.pointerMove(p.x, p.y, p.id);
+    });
+    const up = (p: Phaser.Input.Pointer): void => this.engine.pointerUp(p.id);
+    this.input.on(Phaser.Input.Events.POINTER_UP, up);
+    this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, up);
+    this.input.keyboard?.on("keydown", (e: KeyboardEvent) => {
+      if (this.engine.keyDown(e.key, e.repeat)) e.preventDefault();
+    });
+    this.input.keyboard?.on("keyup", (e: KeyboardEvent) => this.engine.keyUp(e.key));
+
+    createPauseButton(this);
+    const meta = getGameMeta(this.gameId);
+    createInfoButton(this, meta.title, meta.howToPlay);
+    this.drawFrame();
+  }
+
+  update(_time: number, delta: number): void {
+    // An engine error must never stop Phaser's loop (that would freeze every
+    // scene, including the pause and help cards), so it is logged and skipped.
+    try {
+      this.engine.update(Math.min(50, Math.max(0, delta)));
+    } catch (err) {
+      console.error(err);
+    }
+    this.drawFrame();
+  }
+
+  private drawFrame(): void {
+    try {
+      this.engine.render();
+    } catch (err) {
+      console.error(err);
+    }
+    this.texture.refresh();
+  }
+
+  private hooks(): EngineHooks {
+    return {
+      soundOn: () => Settings.soundEnabled,
+      matchOver: (score, show) => {
+        void this.saveBest(score);
+        countFinishedGame(this);
+        AdsManager.showInterstitial(show);
+      },
+      canShare: () => canShare(),
+      share: (score) => void shareScore(getGameMeta(this.gameId).title, score),
+      exit: () => {
+        if (this.leaving) return;
+        this.leaving = true;
+        AdsManager.showInterstitial(() => this.scene.start("Hub"));
+      },
+    };
+  }
+
+  private async saveBest(score: number): Promise<void> {
+    const adapter = getPlatformAdapter();
+    const saved = await adapter.loadData();
+    const best = Math.max(saved.highScores[this.gameId] ?? 0, score);
+    const updated = { ...saved, highScores: { ...saved.highScores, [this.gameId]: best } };
+    await adapter.saveData(updated);
+    this.registry.set("saveData", updated);
+  }
+}

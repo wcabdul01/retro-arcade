@@ -8,7 +8,9 @@ export type GameId =
   | "space-invaders"
   | "memory-match"
   | "sudoku"
-  | "solitaire";
+  | "solitaire"
+  | "retro-cricket"
+  | "retro-kick";
 
 export interface GameMeta {
   id: GameId;
@@ -88,6 +90,20 @@ export const GAMES: GameMeta[] = [
     tagline: "Clear the tableau, ace to king",
     howToPlay: "Build tableau runs and move cards to the\nfoundations in order, ace to king.",
     entryScene: "Solitaire.Game",
+  },
+  {
+    id: "retro-cricket",
+    title: "Retro Cricket",
+    tagline: "Bat, bowl and win the cup",
+    howToPlay: "Bat: arrows aim, A hits low, B lofts.\nSwing as the ball arrives.\nBowl: arrows aim, A pace, B spin.",
+    entryScene: "RetroCricket.Game",
+  },
+  {
+    id: "retro-kick",
+    title: "Retro Kick",
+    tagline: "Six-a-side football cup",
+    howToPlay: "Arrows run. A passes or tackles.\nB shoots or switches player.\nCup draws go to penalties.",
+    entryScene: "RetroKick.Game",
   },
 ];
 

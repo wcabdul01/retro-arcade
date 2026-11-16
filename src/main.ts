@@ -27,6 +27,8 @@ import { GameScene as SudokuGameScene } from "./games/sudoku/scenes/GameScene";
 import { GameOverScene as SudokuGameOverScene } from "./games/sudoku/scenes/GameOverScene";
 import { GameScene as SolitaireGameScene } from "./games/solitaire/scenes/GameScene";
 import { GameOverScene as SolitaireGameOverScene } from "./games/solitaire/scenes/GameOverScene";
+import { RetroCricketScene } from "./games/retro-cricket/GameScene";
+import { RetroKickScene } from "./games/retro-kick/GameScene";
 import { PauseScene } from "./hub/PauseScene";
 import { HowToPlayScene } from "./hub/HowToPlayScene";
 import { SettingsScene } from "./hub/SettingsScene";
@@ -111,6 +113,8 @@ function bootGame(): void {
     SudokuGameOverScene,
     SolitaireGameScene,
     SolitaireGameOverScene,
+    RetroCricketScene,
+    RetroKickScene,
     PauseScene,
     HowToPlayScene,
     SettingsScene,
