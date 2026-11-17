@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { RENDER_SCALE, gameUnits } from "../../platform/sharpRendering";
 import { ImpactStyle } from "@capacitor/haptics";
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from "../../config/AppConfig";
 import { getPlatformAdapter, type SaveData } from "../../platform";
@@ -45,20 +46,24 @@ export class CanvasGameScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(COLORS.BACKGROUND);
     const texKey = `${this.scene.key}.canvas`;
     if (this.textures.exists(texKey)) this.textures.remove(texKey);
-    const tex = this.textures.createCanvas(texKey, GAME_WIDTH, GAME_HEIGHT);
+    // The engine draws at RENDER_SCALE too (it reads the canvas size), and
+    // the image is shown at game-unit size.
+    const tex = this.textures.createCanvas(texKey, GAME_WIDTH * RENDER_SCALE, GAME_HEIGHT * RENDER_SCALE);
     if (!tex) throw new Error("Could not create the game canvas");
     this.texture = tex;
-    this.add.image(0, 0, texKey).setOrigin(0, 0);
+    this.add.image(0, 0, texKey).setOrigin(0, 0).setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
 
     this.engine = this.factory(this.texture.getSourceImage() as HTMLCanvasElement, this.hooks());
     this.engine.start();
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
-      if (p.x >= TOP_BUTTONS_LEFT && p.y <= TOP_BUTTONS_BOTTOM) return;
-      this.engine.pointerDown(p.x, p.y, p.id);
+      const gx = gameUnits(p.x);
+      const gy = gameUnits(p.y);
+      if (gx >= TOP_BUTTONS_LEFT && gy <= TOP_BUTTONS_BOTTOM) return;
+      this.engine.pointerDown(gx, gy, p.id);
     });
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => {
-      if (p.isDown) this.engine.pointerMove(p.x, p.y, p.id);
+      if (p.isDown) this.engine.pointerMove(gameUnits(p.x), gameUnits(p.y), p.id);
     });
     const up = (p: Phaser.Input.Pointer): void => this.engine.pointerUp(p.id);
     this.input.on(Phaser.Input.Events.POINTER_UP, up);

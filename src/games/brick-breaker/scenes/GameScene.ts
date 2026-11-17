@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { gameUnits } from "../../../platform/sharpRendering";
 import { COLORS as APP_COLORS } from "../../../config/AppConfig";
 import { BALL, BRICK, BB_COLORS, PADDLE } from "../config";
 import { Paddle } from "../entities/Paddle";
@@ -87,11 +88,11 @@ export class GameScene extends Phaser.Scene {
     // D-pad, GO, pause and help buttons never drag it across the screen.
     const inField = (y: number): boolean => y >= PLAYFIELD_Y && y <= PLAYFIELD_BOTTOM;
     this.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
-      if (inField(pointer.isDown ? pointer.downY : pointer.y)) this.paddle.moveTo(pointer.x);
+      if (inField(gameUnits(pointer.isDown ? pointer.downY : pointer.y))) this.paddle.moveTo(gameUnits(pointer.x));
     });
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-      if (!inField(pointer.y)) return;
-      this.paddle.moveTo(pointer.x);
+      if (!inField(gameUnits(pointer.y))) return;
+      this.paddle.moveTo(gameUnits(pointer.x));
       this.launchStuckBalls();
     });
     this.input.keyboard?.on("keydown-LEFT", () => this.paddle.moveTo(this.paddle.x - 40));

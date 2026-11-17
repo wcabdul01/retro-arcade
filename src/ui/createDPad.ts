@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { gameUnits } from "../platform/sharpRendering";
 import { GB } from "../config/AppConfig";
 import { sfx } from "../systems/SoundManager";
 import { controlX } from "./controlLayout";
@@ -118,13 +119,15 @@ export function createDPad(scene: Phaser.Scene, x: number, centerY: number, opti
   zone.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
     pointerId = p.id;
     current = null;
-    setDirection(directionAt(p.x, p.y) ?? "up");
+    setDirection(directionAt(gameUnits(p.x), gameUnits(p.y)) ?? "up");
   });
   const onMove = (p: Phaser.Input.Pointer): void => {
     if (p.id !== pointerId || !p.isDown) return;
-    const outside = Math.abs(p.x - centerX) > zoneSize / 2 + 30 || Math.abs(p.y - centerY) > zoneSize / 2 + 30;
+    const gx = gameUnits(p.x);
+    const gy = gameUnits(p.y);
+    const outside = Math.abs(gx - centerX) > zoneSize / 2 + 30 || Math.abs(gy - centerY) > zoneSize / 2 + 30;
     if (outside) letGo();
-    else setDirection(directionAt(p.x, p.y));
+    else setDirection(directionAt(gx, gy));
   };
   const onUp = (p: Phaser.Input.Pointer): void => {
     if (p.id === pointerId) letGo();

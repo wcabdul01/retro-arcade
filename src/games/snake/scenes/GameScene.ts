@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { gameUnits } from "../../../platform/sharpRendering";
 import { GAME_WIDTH, FONT_FAMILY, COLORS as APP_COLORS } from "../../../config/AppConfig";
 import { COLS, ROWS, CELL, TIMING, SNAKE_COLORS } from "../config";
 import { getPlatformAdapter } from "../../../platform";
@@ -75,9 +76,10 @@ export class GameScene extends Phaser.Scene {
 
     // Swipe anywhere on the playfield to turn.
     this.input.on("pointerup", (p: Phaser.Input.Pointer) => {
-      if (p.downY < PLAYFIELD_Y || p.downY > PLAYFIELD_Y + PLAYFIELD_HEIGHT) return;
-      const dx = p.upX - p.downX;
-      const dy = p.upY - p.downY;
+      const downY = gameUnits(p.downY);
+      if (downY < PLAYFIELD_Y || downY > PLAYFIELD_Y + PLAYFIELD_HEIGHT) return;
+      const dx = gameUnits(p.upX - p.downX);
+      const dy = gameUnits(p.upY - p.downY);
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
       sfx.move();
       if (Math.abs(dx) > Math.abs(dy)) this.setDirection(dx < 0 ? -1 : 1, 0);

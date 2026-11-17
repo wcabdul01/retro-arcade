@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { gameUnits } from "../../../platform/sharpRendering";
 import { FONT_FAMILY, COLORS as APP_COLORS } from "../../../config/AppConfig";
 import { RACE, RACE_COLORS, CAR_COLS, GRID_COLS } from "../config";
 import { CELL } from "../../tetris/config";
@@ -66,7 +67,8 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.overlap(this.player, this.obstacles, this.handleCrash, this.hasBlockOverlap, this);
 
-    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
+    this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      const p = { x: gameUnits(pointer.x), y: gameUnits(pointer.y) };
       if (p.y < PLAYFIELD_Y || p.y > PLAYFIELD_BOTTOM) return;
       if (p.x < PLAYFIELD_X || p.x > PLAYFIELD_X + PLAYFIELD_WIDTH) return;
       if (p.x < PLAYFIELD_X + PLAYFIELD_WIDTH / 2) this.setCol(this.col - 1);

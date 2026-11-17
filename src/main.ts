@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from "./config/AppConfig";
 import { applyResponsiveScale } from "./platform/responsiveScale";
+import { RENDER_SCALE, installSharpRendering, attachSharpCameras } from "./platform/sharpRendering";
 import { installBackButton } from "./systems/BackButton";
 import { BootScene } from "./hub/BootScene";
 import { HubScene } from "./hub/HubScene";
@@ -68,11 +69,13 @@ import { LcdOverlayScene } from "./hub/LcdOverlayScene";
 const FONT_READY = document.fonts.load('12px "Press Start 2P"').catch(() => undefined);
 
 function bootGame(): void {
+  installSharpRendering();
   const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game-root",
-  width: GAME_WIDTH,
-  height: GAME_HEIGHT,
+  // Drawn at RENDER_SCALE for sharpness; cameras zoom so layout stays in game units.
+  width: GAME_WIDTH * RENDER_SCALE,
+  height: GAME_HEIGHT * RENDER_SCALE,
   backgroundColor: COLORS.BACKGROUND,
   scale: {
     mode: Phaser.Scale.NONE,
@@ -126,6 +129,7 @@ function bootGame(): void {
   ],
   });
 
+  attachSharpCameras(game);
   applyResponsiveScale(game);
   installBackButton(game);
 }

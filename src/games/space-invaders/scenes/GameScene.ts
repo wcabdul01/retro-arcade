@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { gameUnits } from "../../../platform/sharpRendering";
 import { FONT_FAMILY, COLORS as APP_COLORS } from "../../../config/AppConfig";
 import { FLEET, PLAYER, BULLET, SI_COLORS, GAMEPLAY } from "../config";
 import { Player } from "../entities/Player";
@@ -82,11 +83,11 @@ export class GameScene extends Phaser.Scene {
     // D-pad, FIRE, pause and help buttons never drag it across the screen.
     const inField = (y: number): boolean => y >= PLAYFIELD_Y && y <= PLAYFIELD_BOTTOM;
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
-      if (inField(p.isDown ? p.downY : p.y)) this.player.moveTo(p.x);
+      if (inField(gameUnits(p.isDown ? p.downY : p.y))) this.player.moveTo(gameUnits(p.x));
     });
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
-      if (!inField(p.y)) return;
-      this.player.moveTo(p.x);
+      if (!inField(gameUnits(p.y))) return;
+      this.player.moveTo(gameUnits(p.x));
       this.tryFire();
     });
     this.input.keyboard?.on("keydown-LEFT", () => this.player.moveTo(this.player.x - 30));

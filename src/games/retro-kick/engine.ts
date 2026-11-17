@@ -16,7 +16,8 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 let seed = 7; const srand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const hyp = Math.hypot;
 
-const SC = 1;
+// Draw scale: the host's canvas is RENDER_SCALE times the 480x1040 layout.
+const SC = C.width / GW;
 
 /* ---------- sound ---------- */
 let AC = null, muted = false;
