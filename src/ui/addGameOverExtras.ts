@@ -10,6 +10,7 @@ import { Settings } from "../systems/Settings";
 import { canPromptReview, requestReview, storePageUrl } from "../systems/Store";
 import { shouldPromptReview } from "../systems/reviewPrompt";
 import { Stats } from "../systems/Stats";
+import { PlayServices } from "../systems/PlayServices";
 import { FONT_FAMILY } from "../config/AppConfig";
 
 // Delay before the review sheet so the player sees their score first.
@@ -73,6 +74,7 @@ export function addGameOverExtras(
 
   countFinishedGame(scene);
   if (Stats.recordGame(gameId, score)) showDailyDone(scene, shareY + 62);
+  PlayServices.afterGame(gameId, score);
 }
 
 /** A line under the game-over buttons when this game completed today's challenge. */

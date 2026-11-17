@@ -116,6 +116,41 @@ public class PlayGamesPlugin extends Plugin {
         });
     }
 
+    // ---- Leaderboards and achievements (fire-and-forget from the app) ----
+
+    @PluginMethod
+    public void submitScore(PluginCall call) {
+        String id = call.getString("id");
+        Long score = call.getLong("score");
+        if (id != null && score != null) {
+            PlayGames.getLeaderboardsClient(getActivity()).submitScore(id, score);
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void unlockAchievement(PluginCall call) {
+        String id = call.getString("id");
+        if (id != null) PlayGames.getAchievementsClient(getActivity()).unlock(id);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void showLeaderboards(PluginCall call) {
+        PlayGames.getLeaderboardsClient(getActivity()).getAllLeaderboardsIntent()
+                .addOnSuccessListener(intent -> getActivity().startActivityForResult(intent, 9004))
+                .addOnFailureListener(e -> Log.w(TAG, "leaderboards: " + e));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void showAchievements(PluginCall call) {
+        PlayGames.getAchievementsClient(getActivity()).getAchievementsIntent()
+                .addOnSuccessListener(intent -> getActivity().startActivityForResult(intent, 9003))
+                .addOnFailureListener(e -> Log.w(TAG, "achievements: " + e));
+        call.resolve();
+    }
+
     private static void resolveOk(PluginCall call, boolean ok) {
         JSObject ret = new JSObject();
         ret.put("ok", ok);

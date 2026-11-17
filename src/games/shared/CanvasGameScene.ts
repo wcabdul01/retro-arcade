@@ -11,6 +11,7 @@ import { createInfoButton } from "../../ui/createInfoButton";
 import { canShare, countFinishedGame, shareScore } from "../../ui/addGameOverExtras";
 import { getGameMeta, type GameId } from "../../hub/gameRegistry";
 import { Stats } from "../../systems/Stats";
+import { PlayServices } from "../../systems/PlayServices";
 import type { Engine, EngineHooks } from "./engine";
 
 export type EngineFactory = (canvas: HTMLCanvasElement, hooks: EngineHooks) => Engine;
@@ -123,11 +124,15 @@ export class CanvasGameScene extends Phaser.Scene {
         // Result first; any ad waits until the player leaves the result.
         countFinishedGame(this, REVIEW_DELAY_MS);
         Stats.recordGame(this.gameId, score);
+        PlayServices.afterGame(this.gameId, score);
         show();
       },
       leaveResult: (done) => void AdsManager.showInterstitial(done),
       cups: () => (this.registry.get("saveData") as SaveData | undefined)?.highScores[this.gameId] ?? 0,
-      cupWon: (total) => void this.saveCups(total),
+      cupWon: (total) => {
+        PlayServices.cupWon();
+        void this.saveCups(total);
+      },
       canShare: () => canShare(),
       share: (score) => void shareScore(getGameMeta(this.gameId).title, score),
       exit: () => {

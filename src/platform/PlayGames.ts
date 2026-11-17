@@ -10,6 +10,10 @@ export interface PlayGamesPlugin {
   /** data is null when the cloud save exists but is empty (first run). */
   load(): Promise<{ ok: boolean; data?: string | null }>;
   save(options: { data: string }): Promise<{ ok: boolean }>;
+  submitScore(options: { id: string; score: number }): Promise<void>;
+  unlockAchievement(options: { id: string }): Promise<void>;
+  showLeaderboards(): Promise<void>;
+  showAchievements(): Promise<void>;
 }
 
 export const PlayGames = registerPlugin<PlayGamesPlugin>("PlayGames");

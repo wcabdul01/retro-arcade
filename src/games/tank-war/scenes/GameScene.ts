@@ -23,6 +23,7 @@ import {
 import { createPauseButton } from "../../../ui/createPauseButton";
 import { createInfoButton } from "../../../ui/createInfoButton";
 import { getGameMeta } from "../../../hub/gameRegistry";
+import { PlayServices } from "../../../systems/PlayServices";
 
 // Frame matches Brick Breaker's box exactly; the arena grid (which may not
 // fill it exactly, since ARENA.COLS/ROWS are fixed) is centered inside via
@@ -385,6 +386,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async endGame(win: boolean): Promise<void> {
+    PlayServices.tankWave(this.levelIndex + 1);
     this.gameOver = true;
     this.ending = true;
     this.enemyTimers.forEach((t) => t.remove());

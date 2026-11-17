@@ -3,6 +3,7 @@ import { GAME_WIDTH, GAME_HEIGHT, GB, FONT_FAMILY } from "../config/AppConfig";
 import { createButton } from "../ui/createButton";
 import { GAMES } from "./gameRegistry";
 import { Stats } from "../systems/Stats";
+import { PlayServices } from "../systems/PlayServices";
 import type { SaveData } from "../platform";
 
 const PANEL_W = 420;
@@ -63,7 +64,15 @@ export class StatsScene extends Phaser.Scene {
     text(left + 24, totalY, "GAMES FINISHED", 9, 0);
     text(left + 300, totalY, String(Stats.totalPlayed), 9, 1);
 
-    createButton(this, cx, top + PANEL_H - 46, "BACK", () => this.scene.stop());
+    // Bottom row: Play Games leaderboards and achievements (Play build), BACK.
+    const by = top + PANEL_H - 46;
+    if (PlayServices.isAvailable) {
+      createButton(this, cx - 132, by, "RANKS", () => PlayServices.showLeaderboards(), { width: 120, height: 52 });
+      createButton(this, cx, by, "AWARDS", () => PlayServices.showAchievements(), { width: 120, height: 52 });
+      createButton(this, cx + 132, by, "BACK", () => this.scene.stop(), { width: 120, height: 52 });
+    } else {
+      createButton(this, cx, by, "BACK", () => this.scene.stop());
+    }
   }
 
   /** Android back button: same as BACK. */
