@@ -13,21 +13,36 @@ export const INFO_BUTTON_Y = PAUSE_BUTTON_Y;
 // shared HowToPlayScene with this game's own title/instructions. The first
 // time a player opens each game, the card also opens by itself once the
 // scene has finished creating -- a lightweight walkthrough for new players.
-export function createInfoButton(scene: Phaser.Scene, title: string, howToPlay: string): void {
+export function createInfoButton(
+  scene: Phaser.Scene,
+  title: string,
+  howToPlay: string,
+  customOpen?: () => void
+): void {
   const bg = scene.add
     .rectangle(INFO_BUTTON_X, INFO_BUTTON_Y, SIZE, SIZE, GB.DARK)
     .setStrokeStyle(3, GB.DARKEST)
-    .setInteractive({ useHandCursor: true })
+    // Touch area is larger than the drawn button (40 x 56 game units).
+    .setInteractive({
+      hitArea: new Phaser.Geom.Rectangle(-4, -12, SIZE + 8, SIZE + 24),
+      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+      useHandCursor: true,
+    })
     .setDepth(900);
 
   scene.add
-    .text(INFO_BUTTON_X, INFO_BUTTON_Y, "?", { fontFamily: FONT_FAMILY, fontSize: "16px", color: "#9ba17c" })
+    .text(INFO_BUTTON_X, INFO_BUTTON_Y, "?", { fontFamily: FONT_FAMILY, fontSize: "16px", color: "#abb18c" })
     .setOrigin(0.5)
     .setDepth(901);
 
   bg.on("pointerover", () => bg.setFillStyle(GB.DARKEST));
   bg.on("pointerout", () => bg.setFillStyle(GB.DARK));
   const open = (firstTime: boolean): void => {
+    // Games with their own how-to-play screen show that instead of the card.
+    if (customOpen) {
+      customOpen();
+      return;
+    }
     scene.scene.pause();
     scene.scene.launch("HowToPlay", {
       title,

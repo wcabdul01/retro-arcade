@@ -106,7 +106,7 @@ export class SettingsScene extends Phaser.Scene {
     this.status = this.add
       .text(GAME_WIDTH / 2, top + panelHeight - STATUS_SPACE / 2 - 4, data?.message ?? "", {
         fontFamily: FONT_FAMILY,
-        fontSize: "8px",
+        fontSize: "9px",
         color: "#16170f",
         align: "center",
         lineSpacing: 6,
@@ -120,6 +120,12 @@ export class SettingsScene extends Phaser.Scene {
     };
     EventBus.on(AD_FREE_CHANGED, onAdFreeChanged);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => EventBus.off(AD_FREE_CHANGED, onAdFreeChanged));
+  }
+
+  /** Android back button: same as BACK. */
+  handleBack(): boolean {
+    this.scene.stop();
+    return true;
   }
 
   private removeAdsLabel(): string {
@@ -151,7 +157,7 @@ export class SettingsScene extends Phaser.Scene {
       .text(GAME_WIDTH / 2, y, `${label}: ${getValue() ? "ON" : "OFF"}`, {
         fontFamily: FONT_FAMILY,
         fontSize: "11px",
-        color: "#9ba17c",
+        color: "#abb18c",
       })
       .setOrigin(0.5);
 
@@ -176,7 +182,7 @@ export class SettingsScene extends Phaser.Scene {
       .text(GAME_WIDTH / 2, y, `${label}: ${getValue()}`, {
         fontFamily: FONT_FAMILY,
         fontSize: "11px",
-        color: "#9ba17c",
+        color: "#abb18c",
       })
       .setOrigin(0.5);
 

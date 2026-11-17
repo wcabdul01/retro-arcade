@@ -6,9 +6,20 @@
 export interface EngineHooks {
   /** The app's sound setting (Settings.soundEnabled). */
   soundOn(): boolean;
-  /** A match has finished. The host records the score, may show an
-   * interstitial, then calls `show` to draw the result screen. */
+  /** Vibrate (if the player has vibration on). `strong` for goals, sixes,
+   * wickets and trophies. */
+  buzz(strong: boolean): void;
+  /** A match has finished: the host records it, then calls `show` to draw
+   * the result screen. No ad is shown before the result. */
   matchOver(score: number, show: () => void): void;
+  /** The player is leaving a final result screen (quick match, cup lost or
+   * cup won). The host may show an interstitial, then calls `done`. Never
+   * called between the rounds of a cup. */
+  leaveResult(done: () => void): void;
+  /** Cups won so far, from the app's (cloud-synced) save. */
+  cups(): number;
+  /** A cup was won; `total` is the new number of cups. */
+  cupWon(total: number): void;
   /** True when this device can open a share sheet. */
   canShare(): boolean;
   /** Share a score card for this game. */
@@ -28,4 +39,13 @@ export interface Engine {
   /** Returns true when the key was used by the game. */
   keyDown(key: string, repeat: boolean): boolean;
   keyUp(key: string): void;
+  /** Drop every held direction or button (the app's pause or help opened). */
+  releaseAll(): void;
+  /** Show the game's own how-to-play screen over whatever is on screen. */
+  showHelp(): void;
+  /** Back button: returns true when the engine used it (closed help, went
+   * back one menu). False means the host should open the pause menu. */
+  back(): boolean;
+  /** The scene is closing: stop timers and sound. */
+  stop(): void;
 }

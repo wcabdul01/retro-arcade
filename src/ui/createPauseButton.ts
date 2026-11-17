@@ -10,11 +10,29 @@ export interface PauseButtonOptions {
   uiSceneKey?: string;
 }
 
+/** Pauses `scene` and shows the pause menu, if it is running and has a
+ * pause button. Also used by the Android back button and when the app goes
+ * to the background. Returns true when the pause menu was opened. */
+export function openPause(scene: Phaser.Scene): boolean {
+  if (!scene.data.get("pausable") || !scene.scene.isActive()) return false;
+  const options = scene.data.get("pauseOptions") as PauseButtonOptions | undefined;
+  scene.scene.pause();
+  scene.scene.launch("Pause", { returnSceneKey: scene.scene.key, uiSceneKey: options?.uiSceneKey });
+  return true;
+}
+
 export function createPauseButton(scene: Phaser.Scene, options?: PauseButtonOptions): void {
+  scene.data.set("pausable", true);
+  scene.data.set("pauseOptions", options);
   const bg = scene.add
     .rectangle(PAUSE_BUTTON_X, PAUSE_BUTTON_Y, SIZE, SIZE, GB.DARK)
     .setStrokeStyle(3, GB.DARKEST)
-    .setInteractive({ useHandCursor: true })
+    // Touch area is larger than the drawn button (40 x 56 game units).
+    .setInteractive({
+      hitArea: new Phaser.Geom.Rectangle(-4, -12, SIZE + 8, SIZE + 24),
+      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+      useHandCursor: true,
+    })
     .setDepth(900);
 
   const barWidth = 5;
@@ -31,8 +49,6 @@ export function createPauseButton(scene: Phaser.Scene, options?: PauseButtonOpti
   bg.on("pointerout", () => bg.setFillStyle(GB.DARK));
   bg.on("pointerdown", () => {
     sfx.select();
-    const gameSceneKey = scene.scene.key;
-    scene.scene.pause();
-    scene.scene.launch("Pause", { returnSceneKey: gameSceneKey, uiSceneKey: options?.uiSceneKey });
+    openPause(scene);
   });
 }

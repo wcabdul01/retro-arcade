@@ -13,6 +13,19 @@ export class PauseScene extends Phaser.Scene {
   private pauseData!: PauseSceneData;
   private exiting = false;
 
+  private resume(): void {
+    if (this.exiting) return;
+    AdsManager.hideBanner();
+    this.scene.resume(this.pauseData.returnSceneKey);
+    this.scene.stop();
+  }
+
+  /** Android back button: same as RESUME. */
+  handleBack(): boolean {
+    this.resume();
+    return true;
+  }
+
   constructor() {
     super("Pause");
   }
@@ -34,11 +47,7 @@ export class PauseScene extends Phaser.Scene {
       .text(GAME_WIDTH / 2, centerY - 130, "PAUSED", { fontFamily: FONT_FAMILY, fontSize: "20px", color: "#16170f" })
       .setOrigin(0.5);
 
-    createButton(this, GAME_WIDTH / 2, centerY - 50, "RESUME", () => {
-      AdsManager.hideBanner();
-      this.scene.resume(this.pauseData.returnSceneKey);
-      this.scene.stop();
-    });
+    createButton(this, GAME_WIDTH / 2, centerY - 50, "RESUME", () => this.resume());
 
     createButton(this, GAME_WIDTH / 2, centerY + 20, "MAIN MENU", () => {
       if (this.exiting) return;

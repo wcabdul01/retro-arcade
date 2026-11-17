@@ -14,7 +14,7 @@ const FADE_MS = 200;
 
 // Brief animated title card shown between the hub and every game's own
 // GameScene, replacing the in-game title text those scenes used to show.
-// Auto-advances after HOLD_MS — no tap required. "How to play" text lives
+// Auto-advances after HOLD_MS; a tap skips it. "How to play" text lives
 // behind the in-game info button instead (see createInfoButton/HowToPlay
 // Scene), not here.
 export class IntroScene extends Phaser.Scene {
@@ -55,9 +55,16 @@ export class IntroScene extends Phaser.Scene {
     this.tweens.add({ targets: tagline, alpha: 1, duration: 300, delay: 200 });
 
     const bg = Phaser.Display.Color.IntegerToColor(APP_COLORS.BACKGROUND);
-    this.time.delayedCall(HOLD_MS - FADE_MS, () => {
+    let leaving = false;
+    const leave = (): void => {
+      if (leaving) return;
+      leaving = true;
       this.cameras.main.fadeOut(FADE_MS, bg.red, bg.green, bg.blue);
-    });
+    };
+    this.time.delayedCall(HOLD_MS - FADE_MS, leave);
+    // A tap skips the card (not in the first moments, so the tap that
+    // opened the game cannot also skip it).
+    this.time.delayedCall(250, () => this.input.once(Phaser.Input.Events.POINTER_DOWN, leave));
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       AdsManager.hideBanner();
       this.scene.start(data.nextScene);

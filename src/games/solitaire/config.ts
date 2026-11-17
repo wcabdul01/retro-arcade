@@ -9,7 +9,8 @@ export const CARD = {
 };
 
 export const SOL_COLORS = {
-  FACE_BG: GB.LIGHT,
+  // Lightest tone, so both the dark and the lighter suit colour read clearly.
+  FACE_BG: GB.LIGHTEST,
   BACK_BG: GB.DARK,
   BORDER: GB.DARKEST,
   SLOT_BORDER: GB.DARK,

@@ -271,13 +271,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updateResourceText(): void {
-    this.hintButtonText.setText(this.hintsLeft > 0 || AdsManager.isAdFree ? `${this.hintsLeft}` : "AD");
-    this.undoButtonText.setText(this.undosLeft > 0 || AdsManager.isAdFree ? `${this.undosLeft}` : "AD");
+    this.hintButtonText.setText(this.hintsLeft > 0 ? `${this.hintsLeft}` : AdsManager.isAdFree ? "+" : "AD");
+    this.undoButtonText.setText(this.undosLeft > 0 ? `${this.undosLeft}` : AdsManager.isAdFree ? "+" : "AD");
   }
 
   private promptForAd(kind: "hint" | "undo"): void {
-    // Remove Ads owners get no watch-an-ad refills: hints/undos stop at 0.
-    if (this.adRequestInProgress || AdsManager.isAdFree) return;
+    // Remove Ads owners get the refill straight away, with no ad.
+    if (this.adRequestInProgress) return;
     this.adRequestInProgress = true;
     AdsManager.showRewarded(
       kind === "hint" ? "hints" : "undos",
@@ -669,6 +669,8 @@ export class GameScene extends Phaser.Scene {
   private async handleWin(): Promise<void> {
     this.ended = true;
     sfx.win();
+    // Win bonus for an efficient game: 1000, less 4 per move made.
+    this.score += Math.max(0, 1000 - this.moves * 4);
     const adapter = getPlatformAdapter();
     const saved = await adapter.loadData();
     const highScore = Math.max(saved.highScores["solitaire"] ?? 0, this.score);

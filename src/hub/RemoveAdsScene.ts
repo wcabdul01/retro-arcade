@@ -42,7 +42,11 @@ export class RemoveAdsScene extends Phaser.Scene {
     // Close (X) in the header.
     const closeX = cx + PANEL_W / 2 - 36;
     const closeY = top + HEADER_H / 2;
-    const close = this.add.rectangle(closeX, closeY, 44, 44, GB.DARKEST).setStrokeStyle(3, GB.LIGHTEST).setInteractive({ useHandCursor: true });
+    const close = this.add
+      .rectangle(closeX, closeY, 44, 44, GB.DARKEST)
+      .setStrokeStyle(3, GB.LIGHTEST)
+      // Touch area is larger than the drawn X (64 game units square).
+      .setInteractive({ hitArea: new Phaser.Geom.Rectangle(-10, -10, 64, 64), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true });
     const cross = this.add.graphics({ x: closeX, y: closeY });
     cross.lineStyle(5, GB.LIGHTEST, 1);
     cross.lineBetween(-10, -10, 10, 10);
@@ -98,6 +102,12 @@ export class RemoveAdsScene extends Phaser.Scene {
     panel.setScale(0.9).setAlpha(0);
     panel.setPosition((GAME_WIDTH * 0.1) / 2, (GAME_HEIGHT * 0.1) / 2);
     this.tweens.add({ targets: panel, scale: 1, alpha: 1, x: 0, y: 0, duration: 160, ease: "Back.Out" });
+  }
+
+  /** Android back button: same as the X. */
+  handleBack(): boolean {
+    this.dismiss();
+    return true;
   }
 
   private dismiss(): void {

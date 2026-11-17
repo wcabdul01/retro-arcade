@@ -73,6 +73,17 @@ export class GameScene extends Phaser.Scene {
       this.setDirection(0, 1);
     });
 
+    // Swipe anywhere on the playfield to turn.
+    this.input.on("pointerup", (p: Phaser.Input.Pointer) => {
+      if (p.downY < PLAYFIELD_Y || p.downY > PLAYFIELD_Y + PLAYFIELD_HEIGHT) return;
+      const dx = p.upX - p.downX;
+      const dy = p.upY - p.downY;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      sfx.move();
+      if (Math.abs(dx) > Math.abs(dy)) this.setDirection(dx < 0 ? -1 : 1, 0);
+      else this.setDirection(0, dy < 0 ? -1 : 1);
+    });
+
     this.createControls();
     createPauseButton(this);
     const meta = getGameMeta("snake");
@@ -91,7 +102,7 @@ export class GameScene extends Phaser.Scene {
       )
       .setStrokeStyle(2, APP_COLORS.ACCENT);
     this.scoreText = this.add
-      .text(GAME_WIDTH / 2, 40, "Score: 0", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#545a41" })
+      .text(GAME_WIDTH / 2, 40, "Score: 0", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
       .setOrigin(0.5);
     this.foodRect = this.add.rectangle(0, 0, CELL - 2, CELL - 2, SNAKE_COLORS.FOOD);
   }

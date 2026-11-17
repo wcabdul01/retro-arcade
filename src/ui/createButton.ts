@@ -19,7 +19,7 @@ export function createButton(
     .setInteractive({ useHandCursor: true });
 
   const text = scene.add
-    .text(x, y, label, { fontFamily: FONT_FAMILY, fontSize: "12px", color: "#9ba17c" })
+    .text(x, y, label, { fontFamily: FONT_FAMILY, fontSize: "12px", color: "#abb18c" })
     .setOrigin(0.5);
 
   // Canvas text is drawn once at creation using whatever font the browser

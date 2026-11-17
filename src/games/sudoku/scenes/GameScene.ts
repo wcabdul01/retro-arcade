@@ -71,6 +71,7 @@ export class GameScene extends Phaser.Scene {
   private filledCount = 0;
   private lives = GAMEPLAY.START_LIVES;
   private score = 0;
+  private startedAt = 0;
   private ended = false;
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
@@ -106,6 +107,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.startedAt = this.time.now;
     this.cameras.main.setBackgroundColor(APP_COLORS.BACKGROUND);
     this.drawHeader();
     createPauseButton(this);
@@ -361,8 +363,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updateResourceText(): void {
-    this.hintButtonText.setText(this.hintsLeft > 0 || AdsManager.isAdFree ? `${this.hintsLeft}` : "AD");
-    this.undoButtonText.setText(this.undosLeft > 0 || AdsManager.isAdFree ? `${this.undosLeft}` : "AD");
+    this.hintButtonText.setText(this.hintsLeft > 0 ? `${this.hintsLeft}` : AdsManager.isAdFree ? "+" : "AD");
+    this.undoButtonText.setText(this.undosLeft > 0 ? `${this.undosLeft}` : AdsManager.isAdFree ? "+" : "AD");
   }
 
   private useHint(): void {
@@ -425,8 +427,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private promptForAd(kind: "hint" | "undo"): void {
-    // Remove Ads owners get no watch-an-ad refills: hints/undos stop at 0.
-    if (this.adRequestInProgress || AdsManager.isAdFree) return;
+    // Remove Ads owners get the refill straight away, with no ad.
+    if (this.adRequestInProgress) return;
     this.adRequestInProgress = true;
     AdsManager.showRewarded(
       kind === "hint" ? "hints" : "undos",
@@ -497,8 +499,12 @@ export class GameScene extends Phaser.Scene {
 
   private async endGame(win: boolean): Promise<void> {
     this.ended = true;
-    if (win) sfx.win();
-    else sfx.gameOver();
+    if (win) {
+      sfx.win();
+      // Win bonus: up to 600 for speed (1 less per second) plus 50 per life left.
+      const seconds = Math.floor((this.time.now - this.startedAt) / 1000);
+      this.score += Math.max(0, 600 - seconds) + this.lives * 50;
+    } else sfx.gameOver();
     const adapter = getPlatformAdapter();
     const saved = await adapter.loadData();
     const highScore = Math.max(saved.highScores["sudoku"] ?? 0, this.score);

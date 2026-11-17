@@ -73,8 +73,14 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.playerBullets, this.invaders, this.handleInvaderHit, undefined, this);
     this.physics.add.overlap(this.invaderBullets, this.player, this.handlePlayerHit, undefined, this);
 
-    this.input.on("pointermove", (p: Phaser.Input.Pointer) => this.player.moveTo(p.x));
+    // Only touches that start inside the playfield steer the ship, so the
+    // D-pad, FIRE, pause and help buttons never drag it across the screen.
+    const inField = (y: number): boolean => y >= PLAYFIELD_Y && y <= PLAYFIELD_BOTTOM;
+    this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
+      if (inField(p.isDown ? p.downY : p.y)) this.player.moveTo(p.x);
+    });
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
+      if (!inField(p.y)) return;
       this.player.moveTo(p.x);
       this.tryFire();
     });
@@ -112,6 +118,7 @@ export class GameScene extends Phaser.Scene {
         if (dir === "left") this.player.moveTo(this.player.x - 30);
         else if (dir === "right") this.player.moveTo(this.player.x + 30);
       },
+      repeat: ["left", "right"],
     });
     createRoundButton(this, BUTTON_X, BUTTON_Y, "FIRE", () => this.tryFire(), 46);
   }

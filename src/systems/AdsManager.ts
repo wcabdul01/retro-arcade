@@ -28,8 +28,8 @@ class AdsManagerImpl {
     return Capacitor.getPlatform() === "android" && !this.adFree;
   }
 
-  /** True once the player owns Remove Ads. Scenes check it to hide every
-   * "watch an ad" option, not just to skip showing the ad. */
+  /** True once the player owns Remove Ads. Scenes check it to word their
+   * reward buttons ("Continue" instead of "Watch Ad: Continue"). */
   get isAdFree(): boolean {
     return this.adFree;
   }
@@ -91,6 +91,12 @@ class AdsManagerImpl {
    * so LevelPlay reports revenue per reward type.
    */
   async showRewarded(kind: RewardKind, onReward: () => void, onUnavailable?: () => void): Promise<void> {
+    // Remove Ads owners keep every reward (continues, hints, undos): they
+    // simply get it straight away, with no ad.
+    if (this.adFree) {
+      onReward();
+      return;
+    }
     if (!this.isSupported) {
       onUnavailable?.();
       return;

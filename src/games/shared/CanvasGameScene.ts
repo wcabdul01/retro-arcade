@@ -1,8 +1,10 @@
 import Phaser from "phaser";
+import { ImpactStyle } from "@capacitor/haptics";
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from "../../config/AppConfig";
-import { getPlatformAdapter } from "../../platform";
+import { getPlatformAdapter, type SaveData } from "../../platform";
 import { AdsManager } from "../../systems/AdsManager";
 import { Settings } from "../../systems/Settings";
+import { vibrate } from "../../systems/Haptics";
 import { createPauseButton, PAUSE_BUTTON_X, PAUSE_BUTTON_Y } from "../../ui/createPauseButton";
 import { createInfoButton } from "../../ui/createInfoButton";
 import { canShare, countFinishedGame, shareScore } from "../../ui/addGameOverExtras";
@@ -13,13 +15,16 @@ export type EngineFactory = (canvas: HTMLCanvasElement, hooks: EngineHooks) => E
 
 // Taps on the app's pause / help buttons (top-right) must not reach the engine.
 const TOP_BUTTONS_LEFT = PAUSE_BUTTON_X - 32 - 8 - 24;
-const TOP_BUTTONS_BOTTOM = PAUSE_BUTTON_Y + 24;
+const TOP_BUTTONS_BOTTOM = PAUSE_BUTTON_Y + 30;
+// The store review prompt waits until the result card has been read.
+const REVIEW_DELAY_MS = 2500;
 
 /**
  * Hosts a canvas-drawn game engine inside Phaser. The engine draws the whole
  * 480x1040 screen onto its own canvas each frame; this scene shows that canvas
  * as a texture, forwards pointer and keyboard input, and connects the engine
- * to the app: sound setting, high scores, interstitials, sharing, pause, help.
+ * to the app: sound and vibration settings, cups won (kept with the high
+ * scores, so they sync to the cloud), interstitials, sharing, pause, help.
  */
 export class CanvasGameScene extends Phaser.Scene {
   private engine!: Engine;
@@ -62,10 +67,25 @@ export class CanvasGameScene extends Phaser.Scene {
     });
     this.input.keyboard?.on("keyup", (e: KeyboardEvent) => this.engine.keyUp(e.key));
 
+    // A finger or key lifted while the pause menu is open never reaches this
+    // scene, so nothing may stay "held" across a pause.
+    const release = (): void => this.engine.releaseAll();
+    this.events.on(Phaser.Scenes.Events.PAUSE, release);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.PAUSE, release);
+      this.engine.stop();
+    });
+
     createPauseButton(this);
     const meta = getGameMeta(this.gameId);
-    createInfoButton(this, meta.title, meta.howToPlay);
+    // "?" opens the engine's own full how-to-play screen.
+    createInfoButton(this, meta.title, meta.howToPlay, () => this.engine.showHelp());
     this.drawFrame();
+  }
+
+  /** Android back button. True when the engine used it (see Engine.back). */
+  handleBack(): boolean {
+    return this.engine.back();
   }
 
   update(_time: number, delta: number): void {
@@ -91,25 +111,31 @@ export class CanvasGameScene extends Phaser.Scene {
   private hooks(): EngineHooks {
     return {
       soundOn: () => Settings.soundEnabled,
-      matchOver: (score, show) => {
-        void this.saveBest(score);
-        countFinishedGame(this);
-        AdsManager.showInterstitial(show);
+      buzz: (strong) => vibrate(strong ? ImpactStyle.Heavy : ImpactStyle.Light),
+      matchOver: (_score, show) => {
+        // Result first; any ad waits until the player leaves the result.
+        countFinishedGame(this, REVIEW_DELAY_MS);
+        show();
       },
+      leaveResult: (done) => void AdsManager.showInterstitial(done),
+      cups: () => (this.registry.get("saveData") as SaveData | undefined)?.highScores[this.gameId] ?? 0,
+      cupWon: (total) => void this.saveCups(total),
       canShare: () => canShare(),
       share: (score) => void shareScore(getGameMeta(this.gameId).title, score),
       exit: () => {
         if (this.leaving) return;
         this.leaving = true;
-        AdsManager.showInterstitial(() => this.scene.start("Hub"));
+        void AdsManager.showInterstitial(() => this.scene.start("Hub"));
       },
     };
   }
 
-  private async saveBest(score: number): Promise<void> {
+  /** Cups won are kept in this game's high-score slot, which the cloud save
+   * merges by "highest wins", so they follow the player to a new phone. */
+  private async saveCups(total: number): Promise<void> {
     const adapter = getPlatformAdapter();
     const saved = await adapter.loadData();
-    const best = Math.max(saved.highScores[this.gameId] ?? 0, score);
+    const best = Math.max(saved.highScores[this.gameId] ?? 0, total);
     const updated = { ...saved, highScores: { ...saved.highScores, [this.gameId]: best } };
     await adapter.saveData(updated);
     this.registry.set("saveData", updated);

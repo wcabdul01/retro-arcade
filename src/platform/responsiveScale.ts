@@ -1,48 +1,107 @@
 import Phaser from "phaser";
-import { GAME_WIDTH, GAME_HEIGHT } from "../config/AppConfig";
+import { GAME_WIDTH, GAME_HEIGHT, CONTENT_MARGIN } from "../config/AppConfig";
 
 /**
- * Scales the game canvas to fill the entire real screen edge-to-edge (no
- * visible gap/frame on any side). Keeping any given edge free of real
- * content is handled separately, in-game, by insetting each scene's own
- * layout (see CONTENT_MARGIN in ui/safeArea.ts) — not by shrinking or
- * repositioning the canvas itself.
+ * Fits the 480x1040 game canvas INSIDE the real screen ("contain"), centred,
+ * so nothing is ever cropped on any screen shape: 16:9 phones, very tall flip
+ * phones, foldables and tablets all show the whole layout. Spare space
+ * around the canvas shows the page background (index.html), which has the
+ * same LCD colour and grid, so it reads as more screen, not as a frame.
  *
- * That edge-to-edge "cover" fit only makes sense against a portrait,
- * phone-shaped viewport (the actual target). Against a landscape/desktop
- * window — a completely different aspect ratio than the game's own
- * 480x1040 portrait canvas — "cover" blows the canvas up several times
- * over with most of it off-screen. So cover is used only when the
- * viewport itself is portrait; a landscape viewport gets "contain"
- * (letterboxed, nothing off-screen) instead.
+ * Camera cut-outs / notches: every scene keeps its content CONTENT_MARGIN
+ * game units clear of the canvas edges, so the canvas itself may sit under a
+ * cut-out as long as that content rectangle stays inside the safe area. The
+ * fit therefore also requires the content rectangle to fit the safe area,
+ * and nudges the canvas when a cut-out would otherwise touch content.
  */
+
+interface Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+let probe: HTMLDivElement | null = null;
+
+/** Safe-area insets in CSS px, read from env(safe-area-inset-*). */
+function safeInsets(): Insets {
+  if (!probe) {
+    probe = document.createElement("div");
+    probe.style.cssText =
+      "position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;" +
+      "padding-top:env(safe-area-inset-top,0px);padding-right:env(safe-area-inset-right,0px);" +
+      "padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);";
+    document.body.appendChild(probe);
+  }
+  const cs = getComputedStyle(probe);
+  const px = (v: string): number => {
+    const n = parseFloat(v);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  };
+  return {
+    top: px(cs.paddingTop),
+    right: px(cs.paddingRight),
+    bottom: px(cs.paddingBottom),
+    left: px(cs.paddingLeft),
+  };
+}
+
+export interface CanvasFit {
+  scale: number;
+  left: number;
+  top: number;
+}
+
+/** Pure fit maths, exported for tests. All inputs and outputs are CSS px. */
+export function computeFit(screenW: number, screenH: number, insets: Insets): CanvasFit {
+  const safeW = Math.max(1, screenW - insets.left - insets.right);
+  const safeH = Math.max(1, screenH - insets.top - insets.bottom);
+  const contentW = GAME_WIDTH - CONTENT_MARGIN * 2;
+  const contentH = GAME_HEIGHT - CONTENT_MARGIN * 2;
+
+  const scale = Math.min(screenW / GAME_WIDTH, screenH / GAME_HEIGHT, safeW / contentW, safeH / contentH);
+  const displayW = GAME_WIDTH * scale;
+  const displayH = GAME_HEIGHT * scale;
+  const margin = CONTENT_MARGIN * scale;
+
+  // Centre on the screen, then move just enough that the content rectangle
+  // (canvas minus its own margin) lies inside the safe area.
+  const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), Math.max(lo, hi));
+  const left = clamp((screenW - displayW) / 2, insets.left - margin, screenW - insets.right - displayW + margin);
+  const top = clamp((screenH - displayH) / 2, insets.top - margin, screenH - insets.bottom - displayH + margin);
+  return { scale, left, top };
+}
+
+let current: CanvasFit = { scale: 1, left: 0, top: 0 };
+
+/**
+ * Game-unit y of the line `cssPxFromBottom` CSS px above the bottom of the
+ * real screen. Used to keep buttons clear of the banner ad, which the
+ * native side draws over the bottom of the screen.
+ */
+export function gameYAboveScreenBottom(cssPxFromBottom: number): number {
+  return (window.innerHeight - cssPxFromBottom - current.top) / current.scale;
+}
+
 export function applyResponsiveScale(game: Phaser.Game): void {
   const layout = (): void => {
     const canvas = game.canvas;
     if (!canvas) return;
 
-    const screenW = window.innerWidth;
-    const screenH = window.innerHeight;
-
-    const isPortraitViewport = screenH >= screenW;
-    const scale = isPortraitViewport
-      ? Math.max(screenW / GAME_WIDTH, screenH / GAME_HEIGHT)
-      : Math.min(screenW / GAME_WIDTH, screenH / GAME_HEIGHT);
-
-    const displayW = GAME_WIDTH * scale;
-    const displayH = GAME_HEIGHT * scale;
-
-    const left = (screenW - displayW) / 2;
-    const top = (screenH - displayH) / 2;
+    current = computeFit(window.innerWidth, window.innerHeight, safeInsets());
 
     canvas.style.position = "fixed";
-    canvas.style.width = `${Math.round(displayW)}px`;
-    canvas.style.height = `${Math.round(displayH)}px`;
-    canvas.style.left = `${Math.round(left)}px`;
-    canvas.style.top = `${Math.round(top)}px`;
+    canvas.style.width = `${Math.round(GAME_WIDTH * current.scale)}px`;
+    canvas.style.height = `${Math.round(GAME_HEIGHT * current.scale)}px`;
+    canvas.style.left = `${Math.round(current.left)}px`;
+    canvas.style.top = `${Math.round(current.top)}px`;
   };
 
   layout();
   window.addEventListener("resize", layout);
   window.addEventListener("orientationchange", layout);
+  // Safe-area insets can settle a moment after launch without a resize event.
+  window.setTimeout(layout, 400);
+  window.setTimeout(layout, 1500);
 }

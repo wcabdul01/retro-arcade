@@ -23,6 +23,7 @@ let AC = null, muted = false;
 function unlock() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); }
 function tone(f, d = .05, type = 'square', vol = .035, delay = 0) {
   if (!AC || !hooks.soundOn()) return;
+  vol *= 1.7;
   const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
   o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02);
@@ -30,6 +31,7 @@ function tone(f, d = .05, type = 'square', vol = .035, delay = 0) {
 const tune = (n, len = .1) => n.forEach((f, i) => tone(f, len, 'square', .045, i * len));
 function crowd(d = .9, vol = .05) {
   if (!AC || !hooks.soundOn()) return;
+  vol *= 1.5;
   const buf = AC.createBuffer(1, Math.floor(AC.sampleRate * d), AC.sampleRate), ch = buf.getChannelData(0);
   for (let i = 0; i < ch.length; i++) ch[i] = (rand() * 2 - 1) * Math.sin(Math.PI * i / ch.length);
   const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
@@ -313,8 +315,12 @@ function flag(i, fx0, fy0, w = 36, h = 24) {
 }
 
 /* ---------- cricket model ---------- */
-const FIELD = [['SLIP', 140, .3], ['POINT', 95, .5], ['COVER', 55, .6], ['MID-OFF', 15, .62], ['MID-ON', -15, .62], ['MIDWICKET', -60, .6],
-  ['SQUARE LEG', -100, .55], ['FINE LEG', -155, .88], ['LONG-ON', -25, .95], ['BOWLER', 4, .3], ['KEEPER', 180, .12]]
+// Tuning: how far lofted and ground shots travel, the chance a loft is
+// skied to a fielder (perfect / good / poor timing), how much a repeated
+// ball is read, and how often the CPU batter misses.
+const LOFT_CARRY = 1.06, GROUND_RUN = 1.28, SKY = [.05, .16, .3], REP_READ = .3, CPU_MISS = [.02, .11];
+const FIELD = [['SLIP', 140, .3], ['POINT', 95, .5], ['COVER', 55, .6], ['MID-OFF', 26, .62], ['MID-ON', -26, .62], ['MIDWICKET', -60, .6],
+  ['SQUARE LEG', -100, .55], ['FINE LEG', -155, .88], ['LONG-ON', -9, .95], ['BOWLER', 30, .2], ['KEEPER', 180, .12]]
   .map(([n, a, r]) => ({ n, x: Math.sin(a * RAD) * r, y: Math.cos(a * RAD) * r }));
 const SLIP = 0, FINE = 7, BOWLER_I = 9, KEEPER = 10;
 const LEN_FIT = { loft: { short: .12, good: -.2, full: .08, yorker: -.25 }, pull: { short: .25, good: -.05, full: -.1, yorker: -.25 },
@@ -326,7 +332,7 @@ function shotSpec(dir, loft) {
   if (dir === 'block') return { block: true, dir };
   if (dir === 'leg') return loft ? { a: -45, kind: 'loft', dir } : { a: -78, kind: 'pull', dir };
   if (dir === 'off') return loft ? { a: 45, kind: 'loft', dir } : { a: 68, kind: 'offd', dir };
-  return loft ? { a: 0, kind: 'loft', dir } : { a: 4, kind: 'drive', dir };
+  return loft ? { a: 0, kind: 'loft', dir } : { a: 2, kind: 'drive', dir };
 }
 function suit(spec, lane, len) {
   const side = SIDE[spec.dir];
@@ -348,28 +354,34 @@ function resolve(spec, q, early, lane, len, bat, edgeMul = 1) {
   }
   const su = suit(spec, lane, len);
   if ((su < .6 && rand() < .45 * edgeMul) || (q < .5 && rand() < .3 * edgeMul)) {
-    if (rand() < .5) { const c = rand() < .55 ? KEEPER : SLIP; return O('caught', 0, c === KEEPER ? 'CAUGHT BEHIND' : 'CAUGHT AT SLIP', fpos(c), true, c); }
+    const why = su < .6 ? ' - WRONG LINE' : ' - MISTIMED';
+    if (rand() < .5) { const c = rand() < .55 ? KEEPER : SLIP; return O('caught', 0, (c === KEEPER ? 'CAUGHT BEHIND' : 'CAUGHT AT SLIP') + why, fpos(c), true, c); }
     if (rand() < .25) return O('four', 4, 'OFF THE EDGE', pt(158, 1), false, FINE);
     const e = pt(150, .5); return O('runs', 1, 'EDGED FOR 1', e, false, nearestF(e)[0]);
   }
   const power = q * su * (.85 + .08 * bat) * (.85 + rand() * .3);
   const a = spec.a + early * 18 + (rand() * 24 - 12);
   if (spec.kind === 'loft') {
-    const carry = power * 1.3;
+    const carry = power * LOFT_CARRY;
+    // A lofted shot can always be skied to a fielder; a mistimed one much
+    // more often.
+    const sky = (q >= 1 ? SKY[0] : q >= .75 ? SKY[1] : SKY[2]) * (.4 + .6 * edgeMul);
+    if (rand() < sky) { const land0 = pt(a, Math.min(.9, Math.max(.45, carry * .8))), fi0 = nearestF(land0)[0]; return O('caught', 0, `SKIED - CAUGHT AT ${FIELD[fi0].n}`, fpos(fi0), true, fi0); }
     if (carry >= 1) return O('six', 6, 'INTO THE CROWD', pt(a, 1.12), true, -1);
     const land = pt(a, carry), [fi, fd] = nearestF(land);
-    if ((fd < .12 && rand() < .8) || (fd < .22 && rand() < .4)) return O('caught', 0, `CAUGHT AT ${FIELD[fi].n}`, fpos(fi), true, fi);
+    const cm = .5 + .5 * edgeMul;
+    if ((fd < .12 && rand() < .7 * cm) || (fd < .22 && rand() < .3 * cm)) return O('caught', 0, `CAUGHT AT ${FIELD[fi].n}`, fpos(fi), true, fi);
     const roll = carry * 1.15;
     if (roll >= 1) return O('four', 4, 'ONE BOUNCE OVER', pt(a, 1), true, nearestF(pt(a, 1))[0]);
     const e = pt(a, roll), r = Math.max(1, gapRuns(e, roll));
     return O('runs', r, runsText(r), e, true, nearestF(e)[0]);
   }
-  const d = power * 1.2, dir = pt(a, 1);
+  const d = power * GROUND_RUN, dir = pt(a, 1);
   let stop = -1, sp = 9;
   FIELD.forEach((f, i) => {
     if (i === KEEPER) return;
     const proj = f.x * dir.x + f.y * dir.y, perp = Math.abs(f.x * dir.y - f.y * dir.x);
-    if (proj > .08 && proj < Math.min(d, 1) && perp < .09 && proj < sp) { sp = proj; stop = i; }
+    if (proj > .08 && proj < Math.min(d, 1) && perp < (i === BOWLER_I ? .05 : .09) && proj < sp) { sp = proj; stop = i; }
   });
   if (stop >= 0) { const r = sp > .65 ? 1 : 0; return O(r ? 'runs' : 'dot', r, r ? 'FIELDED - 1 RUN' : `STOPPED AT ${FIELD[stop].n}`, fpos(stop), false, stop); }
   if (d >= 1) return O('four', 4, 'RACES TO THE ROPE', pt(a, 1), false, nearestF(pt(a, 1))[0]);
@@ -378,10 +390,10 @@ function resolve(spec, q, early, lane, len, bat, edgeMul = 1) {
 }
 function missOutcome(eff, len, swung) {
   if (eff === 0 && len !== 'short') {
+    if (len === 'good' && rand() < .35) return O('dot', 0, swung ? 'BEATEN - JUST OVER THE STUMPS' : 'LEFT - JUST OVER THE STUMPS');
     const pB = len === 'yorker' ? .85 : swung ? .6 : .75;
     return rand() < pB ? O('bowled', 0, 'BOWLED') : O('lbw', 0, 'LBW');
   }
-  if (eff === -1 && (len === 'full' || len === 'yorker') && rand() < .25) return O('lbw', 0, 'LBW');
   return O('dot', 0, swung ? 'BEATEN' : 'LEFT ALONE');
 }
 function makeDel(lane, len, type, rating) {
@@ -402,16 +414,25 @@ function ballPos(d, p) {
 /* ---------- state ---------- */
 const G = { scr: 'title', panel: null, overs: 5, maxW: 5, mode: 'quick', you: 0, opp: 1, inn: [], cur: 0, view: 'pitch',
   phase: '', t: 0, del: null, out: null, swung: false, shot: 'straight', swing: null, pc: 0, anim: null, hold: 0,
-  bowlType: 'PACE', lastKeys: [], marker: { lane: 0, len: 1 }, fx: { bowled: 0, ump: 0, cel: 0 }, banner: '', sub: '', paused: false, coin: null };
+  help: false, bowlType: 'PACE', lastKeys: [], marker: { lane: 0, len: 1 }, fx: { bowled: 0, ump: 0, cel: 0 }, banner: '', sub: '', paused: false, coin: null };
 let blink = 0;
 const inn = () => G.inn[G.cur];
 const userBatting = () => G.inn.length > 0 && inn().team === G.you;
 const ov = bb => `${Math.floor(bb / 6)}.${bb % 6}`;
 let cups = 0; try { cups = +(localStorage.getItem('ra-cricket-cups') || 0); } catch (e) {}
+cups = Math.max(cups, hooks.cups());
+try { const o = +(localStorage.getItem('ra-cricket-overs') || 0); if (o === 2 || o === 5 || o === 10) G.overs = o; } catch (e) {}
+const CUP_KEY = 'ra-cricket-cup';
+function saveCup() { try { localStorage.setItem(CUP_KEY, JSON.stringify({ you: G.you, slots: G.slots, qf: G.qf, sf: G.sf, round: G.round, overs: G.overs, diff: diffName })); } catch (e) {} }
+function clearCup() { try { localStorage.removeItem(CUP_KEY); } catch (e) {} }
+function savedCup() { try { const c = JSON.parse(localStorage.getItem(CUP_KEY) || 'null'); return c && Array.isArray(c.slots) && c.slots.length === 8 && c.round >= 0 && c.round <= 2 ? c : null; } catch (e) { return null; } }
 const DIFFS = ['EASY', 'NORMAL', 'HARD'];
-const DIFF = { EASY: { win: [95, 170, 260], slow: 1.3, edge: .5, cpuBat: .15, cpuBowl: -1, guide: true },
-  NORMAL: { win: [70, 140, 215], slow: 1.12, edge: .75, cpuBat: .07, cpuBowl: 0, guide: true },
-  HARD: { win: [55, 115, 185], slow: 1, edge: 1, cpuBat: 0, cpuBowl: 1, guide: false } };
+// cpuBat: added to the danger the CPU batter feels (higher = wickets fall
+// faster). cpuAggro: how hard the CPU bats in the first innings. cpuMiss
+// scales how often the CPU misses the ball completely.
+const DIFF = { EASY: { win: [95, 170, 260], slow: 1.3, edge: .5, cpuBat: .12, cpuBowl: -1, cpuAggro: .45, cpuMiss: 1.1, cpuSmart: .62, cpuEdge: .7, guide: true },
+  NORMAL: { win: [70, 140, 215], slow: 1.12, edge: .75, cpuBat: .04, cpuBowl: 0, cpuAggro: .65, cpuMiss: .75, cpuSmart: .78, cpuEdge: .5, guide: true },
+  HARD: { win: [50, 105, 170], slow: 1, edge: 1, cpuBat: -.04, cpuBowl: 1, cpuAggro: .85, cpuMiss: .5, cpuSmart: .9, cpuEdge: .35, guide: false } };
 let diffName = 'EASY'; try { diffName = localStorage.getItem('ra-cricket-diff') || 'EASY'; } catch (e) {}
 if (!DIFF[diffName]) diffName = 'EASY';
 const dif = () => DIFF[diffName];
@@ -438,7 +459,7 @@ function bowlNow(type) {
   G.del = makeDel(G.marker.lane, len, type, TEAMS[G.you].bowl); G.del.rep = rep;
   if (len === 'yorker' && rand() < .25) { G.del.fullToss = true; G.del.b = .99; G.del.hb = .35; }
   G.phase = 'runup'; G.t = 0; G.bowlType = type;
-  G.sub = rep ? 'SAME BALL AGAIN - THEY MAY READ IT' : '';
+  G.sub = rep ? 'SAME BALL AGAIN - THEY READ IT' : '';
 }
 function startSwing(spec) { G.swing = { t: 0, spec, end: spec.block ? 180 : spec.dir === 'leg' ? (spec.kind === 'loft' ? 300 : 275) : spec.dir === 'off' ? (spec.kind === 'loft' ? 70 : 115) : (spec.kind === 'loft' ? 350 : 320) }; }
 function userSwing(loft) {
@@ -456,21 +477,22 @@ function userSwing(loft) {
 function cpuSwing() {
   const d = G.del, bt = TEAMS[inn().team];
   let danger = d.fullToss ? .1 : DANGER[d.len][d.eff] + (d.type === 'SPIN' ? (d.len === 'good' ? .05 : d.len === 'short' ? -.1 : 0) : (d.speed - 134) / 120);
-  danger = clamp(danger - .25 * d.rep + (TEAMS[G.you].bowl - bt.bat) * .05 + dif().cpuBat, .05, 1);
+  danger = clamp(danger - REP_READ * d.rep + (TEAMS[G.you].bowl - bt.bat) * .05 + dif().cpuBat, .05, 1);
   let aggro;
   if (G.cur === 1) { const need = G.inn[0].runs + 1 - inn().runs, left = G.overs * 6 - inn().balls; aggro = clamp(need / Math.max(1, left) - 1.2, 0, 1.5); }
-  else aggro = inn().balls >= G.overs * 6 - 6 ? .6 : .2;
+  else aggro = inn().balls >= G.overs * 6 - 6 ? dif().cpuAggro + .3 : dif().cpuAggro;
   let spec;
   if (rand() < danger * .3 && aggro < .8) spec = shotSpec('block', false);
-  else if (rand() < .65) {
+  else if (rand() < dif().cpuSmart) {
     let bv = -9;
-    for (const dir of ['leg', 'straight', 'off']) for (const lf of [false, true]) { const sp = shotSpec(dir, lf), v = suit(sp, d.eff, d.len) + (lf ? aggro * .15 - .1 : 0) + rand() * .1; if (v > bv) { bv = v; spec = sp; } }
+    for (const dir of ['leg', 'straight', 'off']) for (const lf of [false, true]) { const sp = shotSpec(dir, lf), v = suit(sp, d.eff, d.len) + (lf ? aggro * .22 - .1 : 0) + rand() * .1; if (v > bv) { bv = v; spec = sp; } }
   } else spec = shotSpec(pick(['leg', 'straight', 'off']), rand() < .35);
-  const r = rand(), miss = .04 + .18 * danger, ok = .16 + .2 * danger, good = .36;
+  // A ball the batter has seen twice running is timed better as well.
+  const r = rand(), miss = (CPU_MISS[0] + CPU_MISS[1] * danger) * dif().cpuMiss, ok = Math.max(.04, .1 + .16 * danger - .08 * d.rep), good = .38;
   const q = r < miss ? 0 : r < miss + ok ? .45 : r < miss + ok + good ? .75 : 1;
   G.swung = true; startSwing(spec);
   if (q === 0) return;
-  G.pc = 1; G.out = resolve(spec, q, q === 1 ? 0 : pick([-1, 1]), d.eff, d.len, bt.bat);
+  G.pc = 1; G.out = resolve(spec, q, q === 1 ? 0 : pick([-1, 1]), d.eff, d.len, bt.bat, dif().cpuEdge);
   tone(q === 1 ? 980 : 700, .07, 'square', .05);
   G.phase = 'contact'; G.t = 0;
 }
@@ -484,6 +506,7 @@ function finish(o) {
   const I = inn();
   I.runs += o.runs; I.balls++; if (o.wicket) I.wk++;
   I.log.push(o.wicket ? 'W' : o.runs === 0 ? '.' : String(o.runs));
+  if (o.kind === 'six' || o.wicket) hooks.buzz(true); else if (o.kind === 'four') hooks.buzz(false);
   if (o.kind === 'six') { tune([523, 659, 784, 1046, 784, 1046], .09); crowd(1.3, .06); G.fx.cel = 1800; }
   else if (o.kind === 'four') { tune([523, 659, 784, 1046], .09); crowd(.9, .045); G.fx.cel = 1500; }
   else if (o.wicket) { tune([523, 392, 330, 262], .14); crowd(.9, .05); if (!userBatting()) G.fx.cel = 1500; }
@@ -492,7 +515,7 @@ function finish(o) {
   if (o.kind === 'lbw') G.fx.ump = 1600;
   G.banner = o.wicket ? 'OUT!' : o.kind === 'six' ? 'SIX!' : o.kind === 'four' ? 'FOUR!' : runsText(o.runs);
   G.sub = o.text === G.banner ? '' : o.text;
-  G.phase = 'result'; G.t = 0; G.hold = o.kind === 'six' || o.wicket ? 1900 : 1350;
+  G.phase = 'result'; G.t = 0; G.hold = o.kind === 'six' || o.wicket ? 1900 : o.kind === 'four' ? 1350 : 1050;
 }
 function afterBall() {
   const I = inn();
@@ -507,18 +530,23 @@ function update(dt) {
   blink += dt;
   ['bowled', 'ump', 'cel'].forEach(k => { if (G.fx[k] > 0) G.fx[k] = Math.max(0, G.fx[k] - dt); });
   if (G.coin) { G.coin.t += dt; if (G.coin.t >= 1300 && !G.coin.done) { G.coin.done = true; G.coin.after(); } }
-  if (G.scr !== 'play' || G.paused) return;
+  if (G.scr !== 'play' || G.paused || G.help) return;
   if (G.swing) G.swing.t += dt;
   const d = G.del;
   switch (G.phase) {
     case 'runup':
       G.t += dt;
-      if (G.t >= 950) { G.phase = 'flight'; G.t = 0; tone(220, .05, 'triangle'); if (!G.sub || G.sub.startsWith('END')) G.sub = `${d.type} ${d.speed} KM/H${d.fullToss ? ' - FULL TOSS' : ''}`; }
+      if (G.t >= (inn().balls % 6 === 0 ? 950 : 700)) { G.phase = 'flight'; G.t = 0; tone(220, .05, 'triangle'); if (!G.sub || G.sub.startsWith('END')) G.sub = `${d.type} ${d.speed} KM/H${d.fullToss ? ' - FULL TOSS' : ''}`; }
       break;
     case 'flight':
       G.t += dt;
       if (!userBatting() && !G.swung && G.t >= d.T) cpuSwing();
-      if (G.phase === 'flight' && G.t / d.T >= 1.12) finish(missOutcome(d.eff, d.len, G.swung));
+      if (G.phase === 'flight' && G.t / d.T >= 1.12) {
+        const mo = missOutcome(d.eff, d.len, G.swung);
+        // Tell the batter why: swung too early / too late, or played no shot.
+        if (userBatting() && mo.wicket) mo.text += !G.swung ? ' - NO SHOT' : G.sub === 'TOO EARLY' ? ' - SWUNG EARLY' : G.sub === 'TOO LATE' ? ' - SWUNG LATE' : '';
+        finish(mo);
+      }
       break;
     case 'contact':
       G.t += dt;
@@ -635,15 +663,13 @@ function renderField() {
 function panel(p) { G.panel = Object.assign({ sel: 0, lines: [], opts: [] }, p); G.scr = 'panel'; }
 function mainMenu() {
   G.inn = []; G.coin = null; G.paused = false; G.fx.cel = 0;
+  const sc = savedCup();
   panel({ kind: 'title', back: () => hooks.exit(), opts: [
-    { label: 'CUP', fn: () => teamPick('cup') },
+    ...(sc ? [{ label: 'CONTINUE CUP', fn: () => resumeCup(sc) }] : []),
+    { label: sc ? 'NEW CUP' : 'CUP', fn: () => teamPick('cup') },
     { label: 'QUICK MATCH', fn: () => teamPick('quick') },
-    { label: 'OVERS', right: () => String(G.overs), fn: () => { G.overs = G.overs === 2 ? 5 : G.overs === 5 ? 10 : 2; } },
-    { label: 'LEVEL', right: () => diffName, fn: () => { diffName = DIFFS[(DIFFS.indexOf(diffName) + 1) % 3]; try { localStorage.setItem('ra-cricket-diff', diffName); } catch (e) {} } },
-    { label: 'HOW TO PLAY', fn: howTo }] });
-}
-function howTo() {
-  panel({ title: 'HOW TO PLAY', back: mainMenu, kind: 'how', opts: [{ label: 'BACK', fn: mainMenu }] });
+    { label: 'OVERS', right: () => String(G.overs), fn: () => { G.overs = G.overs === 2 ? 5 : G.overs === 5 ? 10 : 2; try { localStorage.setItem('ra-cricket-overs', String(G.overs)); } catch (e) {} } },
+    { label: 'LEVEL', right: () => diffName, fn: () => { diffName = DIFFS[(DIFFS.indexOf(diffName) + 1) % 3]; try { localStorage.setItem('ra-cricket-diff', diffName); } catch (e) {} } }] });
 }
 function teamPick(mode) {
   panel({ title: 'PICK YOUR TEAM', back: mainMenu, kind: 'teams', rowH: 56,
@@ -689,15 +715,19 @@ function endMatch() {
   if (B.runs > A.runs) { win = B.team; const w = G.maxW - B.wk; how = `WON BY ${w} WICKET${w === 1 ? '' : 'S'}`; }
   else if (A.runs > B.runs) { win = A.team; const r = A.runs - B.runs; how = `WON BY ${r} RUN${r === 1 ? '' : 'S'}`; }
   else if (A.wk !== B.wk) { win = B.wk < A.wk ? B.team : A.team; how = 'TIE - FEWER WICKETS LOST'; }
-  else { win = rand() < .5 ? A.team : B.team; how = 'TIE - WON THE BOWL-OUT'; }
+  else {
+    const bnd = I => I.log.filter(v => v === '4' || v === '6').length;
+    if (bnd(A) !== bnd(B)) { win = bnd(A) > bnd(B) ? A.team : B.team; how = 'TIE - MORE BOUNDARIES HIT'; }
+    else { win = rand() < .5 ? A.team : B.team; how = 'TIE - DECIDED BY A COIN TOSS'; }
+  }
   const won = win === G.you;
   won ? tune([523, 659, 784, 1046, 1318], .13) : tune([392, 349, 330, 262], .17);
   const lines = [`${TEAMS[win].name}`, how];
   let opts;
   if (G.mode === 'cup') {
     if (won) opts = [G.round < 2 ? { label: 'NEXT ROUND', fn: () => { G.round++; bracket(); } } : { label: 'LIFT THE CUP', fn: champion }];
-    else { lines.push(`OUT IN THE ${['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round]}`); opts = [{ label: 'MAIN MENU', fn: mainMenu }]; }
-  } else opts = [{ label: 'PLAY AGAIN', fn: () => startQuick(G.you) }, { label: 'MAIN MENU', fn: mainMenu }];
+    else { clearCup(); lines.push(`OUT IN THE ${['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round]}`); opts = [{ label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }]; }
+  } else opts = [{ label: 'PLAY AGAIN', fn: () => hooks.leaveResult(() => startQuick(G.you)) }, { label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }];
   const myRuns = (A.team === G.you ? A : B).runs;
   if (hooks.canShare()) opts.push({ label: 'SHARE SCORE', fn: () => hooks.share(myRuns) });
   G.phase = 'over';
@@ -710,16 +740,22 @@ function startCup(i) {
   G.slots = s; G.qf = [[s[2], s[3]], [s[4], s[5]], [s[6], s[7]]].map(([a, bb]) => simRes(a, bb));
   G.sf = simRes(G.qf[1].w, G.qf[2].w); G.round = 0; bracket();
 }
+function resumeCup(c) {
+  G.mode = 'cup'; G.you = c.you; G.slots = c.slots; G.qf = c.qf; G.sf = c.sf; G.round = c.round; G.overs = c.overs;
+  if (DIFF[c.diff]) diffName = c.diff;
+  bracket();
+}
 function bracket() {
-  G.inn = [];
+  G.inn = []; saveCup();
   const opp = [G.slots[1], G.qf[0].w, G.sf.w][G.round];
   G.opp = opp;
-  panel({ kind: 'bracket', title: ['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round], opts: [{ label: 'PLAY', fn: () => preMatch(opp) }, { label: 'QUIT CUP', fn: mainMenu }] });
+  panel({ kind: 'bracket', title: ['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round], opts: [{ label: 'PLAY', fn: () => preMatch(opp) }, { label: 'QUIT CUP', fn: () => { clearCup(); mainMenu(); } }] });
 }
 function champion() {
   cups++; try { localStorage.setItem('ra-cricket-cups', String(cups)); } catch (e) {}
+  clearCup(); hooks.cupWon(cups); hooks.buzz(true);
   tune([523, 659, 784, 1046, 784, 1046, 1318], .12); crowd(1.6, .06);
-  panel({ kind: 'trophy', title: 'CHAMPIONS!', lines: [TEAMS[G.you].name, `CUPS WON: ${cups}`], opts: [{ label: 'MAIN MENU', fn: mainMenu }] });
+  panel({ kind: 'trophy', title: 'CHAMPIONS!', lines: [TEAMS[G.you].name, `CUPS WON: ${cups}`], opts: [{ label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }] });
 }
 
 /* ---------- screen rendering ---------- */
@@ -827,20 +863,8 @@ function drawPanel() {
       scoreCard(y); y += 150;
     } else if (p.kind === 'bracket') {
       drawBracket(y + 24);
-    } else if (p.kind === 'how') {
-      const sec = (t, yy) => { txt(t, 60, yy, 12, K, 'left'); x.fillStyle = D; x.fillRect(60, yy + 12, 360, 2); };
-      sec('BATTING', 176);
-      [['LEFT', 'LEG SIDE SHOT'], ['UP', 'STRAIGHT SHOT'], ['RIGHT', 'OFF SIDE SHOT'], ['DOWN', 'BLOCK'], ['A', 'HIT ALONG THE GROUND'], ['B', 'HIT IN THE AIR']].forEach(([k, v], i) => {
-        const yy = 206 + i * 28; box(60, yy - 11, 64, 22, L, K, 2); txt(k, 92, yy + 1, 9); txt(v, 140, yy + 1, 10, D, 'left');
-      });
-      txt('SWING WHEN THE BALL IS IN THE', 240, 378, 10); txt('SHADED ZONE (EASY AND NORMAL)', 240, 396, 10);
-      sec('BOWLING', 424);
-      [['UP/DOWN', 'LENGTH'], ['LEFT/RIGHT', 'LINE'], ['A', 'BOWL PACE'], ['B', 'BOWL SPIN']].forEach(([k, v], i) => {
-        const yy = 454 + i * 28; box(60, yy - 11, 108, 22, L, K, 2); txt(k, 114, yy + 1, 8); txt(v, 184, yy + 1, 10, D, 'left');
-      });
-      txt('MIX IT UP OR THEY READ YOU', 240, 574, 10);
     }
-    if (p.kind !== 'how' && p.kind !== 'bracket') p.lines.forEach((l, i) => txt(l, 240, y + i * 34, 12, i === 0 ? K : D));
+    if (p.kind !== 'bracket') p.lines.forEach((l, i) => txt(l, 240, y + i * 34, 12, i === 0 ? K : D));
   }
   p.opts.forEach((o, i) => {
     const r = rects[i], on = i === p.sel;
@@ -856,6 +880,23 @@ function drawPanel() {
     else button(r, on, o.label);
   });
   drawControls(p.opts.length ? 'OK' : '', p.back ? 'BACK' : '', p.opts.length ? 'ARROWS MOVE   A SELECT' : '');
+}
+function drawHelp() {
+  titleBlock('HOW TO PLAY');
+  const sec = (t, yy) => { txt(t, 60, yy, 12, K, 'left'); x.fillStyle = D; x.fillRect(60, yy + 12, 360, 2); };
+  sec('BATTING', 176);
+  [['LEFT', 'LEG SIDE SHOT'], ['UP', 'STRAIGHT SHOT'], ['RIGHT', 'OFF SIDE SHOT'], ['DOWN', 'BLOCK'], ['A', 'HIT ALONG THE GROUND'], ['B', 'HIT IN THE AIR']].forEach(([k, v], i) => {
+    const yy = 206 + i * 28; box(60, yy - 11, 64, 22, L, K, 2); txt(k, 92, yy + 1, 9); txt(v, 140, yy + 1, 10, D, 'left');
+  });
+  txt('SWING AS THE BALL REACHES THE BAT', 240, 368, 9); txt('PLAY TO THE SIDE THE BALL IS ON', 240, 383, 9); txt('LOFTS SCORE BIG BUT CAN BE CAUGHT', 240, 398, 9);
+  sec('BOWLING', 424);
+  [['UP/DOWN', 'LENGTH'], ['LEFT/RIGHT', 'LINE'], ['A', 'BOWL PACE'], ['B', 'BOWL SPIN']].forEach(([k, v], i) => {
+    const yy = 454 + i * 28; box(60, yy - 11, 108, 22, L, K, 2); txt(k, 114, yy + 1, 8); txt(v, 184, yy + 1, 10, D, 'left');
+  });
+  txt('MIX IT UP OR THEY READ YOU', 240, 574, 10);
+  txt('A SKIPS THE REPLAY AFTER A BALL', 240, 596, 9, D);
+  button({ x: 60, y: 720, w: 360, h: 50 }, true, 'CLOSE');
+  drawControls('OK', 'BACK', 'A OR B TO CLOSE');
 }
 function overBalls(I, cx0, cy) {
   const cur = G.phase === 'result' ? Math.max(0, I.balls - 1) : I.balls, list = I.log.slice(Math.floor(cur / 6) * 6);
@@ -876,10 +917,6 @@ function drawPlay() {
   if (G.view === 'field') renderField(); else renderPitch(false);
   x.imageSmoothingEnabled = false; x.drawImage(BUF, PFX, PFY, BW * 2, BH * 2); x.imageSmoothingEnabled = true;
   box(PFX - 3, PFY - 3, BW * 2 + 6, BH * 2 + 6, null, K, 3);
-  if (G.paused) {
-    box(PFX + 60, PFY + 220, 300, 200, L, K, 3);
-    txtS('PAUSED', 240, PFY + 270, 20); txt('A RESUME', 240, PFY + 330, 12); txt('B QUIT', 240, PFY + 370, 12);
-  }
   box(30, 782, 420, 74, L, K, 2);
   const big = !!G.banner && G.phase === 'result';
   let top;
@@ -893,21 +930,22 @@ function drawPlay() {
     txt(right, 440, 838, 10, D, 'right');
   }
   let aL = '', bL = '', hint = '';
-  if (G.paused) { aL = 'RESUME'; bL = 'QUIT'; }
-  else if (userBatting()) { aL = 'HIT'; bL = 'LOFT'; hint = `SHOT: ${G.shot === 'leg' ? 'LEG SIDE' : G.shot === 'off' ? 'OFF SIDE' : G.shot === 'block' ? 'BLOCK' : 'STRAIGHT'}   A GROUND  B AIR`; }
+  if (userBatting()) { aL = 'HIT'; bL = 'LOFT'; hint = `SHOT: ${G.shot === 'leg' ? 'LEG SIDE' : G.shot === 'off' ? 'OFF SIDE' : G.shot === 'block' ? 'BLOCK' : 'STRAIGHT'}   A GROUND  B AIR`; }
   else if (G.phase === 'aim') { aL = 'PACE'; bL = 'SPIN'; hint = 'ARROWS AIM   A PACE   B SPIN'; }
+  else if (G.phase === 'field' || G.phase === 'result') { aL = 'SKIP'; hint = 'A SKIPS THE REPLAY'; }
   drawControls(aL, bL, hint);
 }
 function render() {
   x.setTransform(SC, 0, 0, SC, 0, 0);
   x.fillStyle = L; x.fillRect(0, 0, GW, GH);
-  if (G.scr === 'play') drawPlay(); else drawPanel();
+  if (G.help) drawHelp(); else if (G.scr === 'play') drawPlay(); else drawPanel();
 }
 
 /* ---------- input ---------- */
 let holdT = null, holdI = null, holdDir = null;
 function dir(dx, dy) {
   unlock();
+  if (G.help) return;
   if (G.scr === 'panel') { const n = G.panel.opts.length; if (n && dy) { G.panel.sel = (G.panel.sel + dy + n) % n; tone(600, .02); } return; }
   if (G.scr !== 'play' || G.paused) return;
   if (userBatting()) {
@@ -920,18 +958,22 @@ function dir(dx, dy) {
 }
 function btn(id) {
   unlock();
+  if (G.help) { G.help = false; tone(600, .03); return; }
   if (G.scr === 'panel') {
     const p = G.panel;
     if (id === 'A' && p.opts.length) { tone(880, .04); p.opts[p.sel].fn(); }
     else if (id === 'B' && p.back) p.back();
     return;
   }
-  if (G.paused) { if (id === 'A') G.paused = false; else mainMenu(); return; }
+  // A skips the replay of the ball just played.
+  if (id === 'A' && G.phase === 'field' && G.anim) { G.anim.t = G.anim.dur; return; }
+  if (id === 'A' && G.phase === 'result' && G.t > 300) { G.t = G.hold; return; }
   if (userBatting()) { if (G.phase === 'flight' && !G.swung) userSwing(id === 'B'); }
   else if (G.phase === 'aim') bowlNow(id === 'A' ? 'PACE' : 'SPIN');
 }
 function stopHold() { clearTimeout(holdT); clearInterval(holdI); holdT = holdI = null; }
 function pointerDown(gx, gy) {
+  if (G.help) { unlock(); G.help = false; return; }
   const a = DPAD.size / 3;
   pressFx = { t: 160 };
   const ddx = gx - DPAD.x, ddy = gy - DPAD.y;
@@ -967,5 +1009,13 @@ return {
   pointerUp() { stopHold(); },
   keyDown,
   keyUp() {},
+  releaseAll() { stopHold(); },
+  showHelp() { G.help = true; },
+  back() {
+    if (G.help) { G.help = false; return true; }
+    if (G.scr === 'panel' && G.panel.back) { G.panel.back(); return true; }
+    return false;
+  },
+  stop() { stopHold(); try { if (AC) AC.close(); } catch (e) {} AC = null; },
 };
 }

@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from "./config/AppConfig";
 import { applyResponsiveScale } from "./platform/responsiveScale";
+import { installBackButton } from "./systems/BackButton";
 import { BootScene } from "./hub/BootScene";
 import { HubScene } from "./hub/HubScene";
 import { IntroScene } from "./hub/IntroScene";
@@ -124,6 +125,7 @@ function bootGame(): void {
   });
 
   applyResponsiveScale(game);
+  installBackButton(game);
 }
 
 void FONT_READY.then(bootGame);

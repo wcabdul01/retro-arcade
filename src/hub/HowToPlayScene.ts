@@ -49,9 +49,17 @@ export class HowToPlayScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    createButton(this, centerX, centerY + 160, data.closeLabel ?? "CLOSE", () => {
-      this.scene.resume(this.sceneData.returnSceneKey);
-      this.scene.stop();
-    });
+    createButton(this, centerX, centerY + 160, data.closeLabel ?? "CLOSE", () => this.close());
+  }
+
+  private close(): void {
+    this.scene.resume(this.sceneData.returnSceneKey);
+    this.scene.stop();
+  }
+
+  /** Android back button: same as CLOSE. */
+  handleBack(): boolean {
+    this.close();
+    return true;
   }
 }

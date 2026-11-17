@@ -30,6 +30,7 @@ export class GameScene extends Phaser.Scene {
   private obstacles: DotCar[] = [];
   private spawnTimer!: Phaser.Time.TimerEvent;
   private elapsedMs = 0;
+  private distance = 0;
   private speed = RACE.BASE_SPEED;
   private score = 0;
   private scoreText!: Phaser.GameObjects.Text;
@@ -44,6 +45,7 @@ export class GameScene extends Phaser.Scene {
     this.obstacles.length = 0;
     this.col = Math.floor(MAX_COL / 2);
     this.elapsedMs = 0;
+    this.distance = 0;
     this.speed = RACE.BASE_SPEED;
     this.score = 0;
     this.gameOver = false;
@@ -78,7 +80,9 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     if (this.gameOver) return;
     this.elapsedMs += delta;
-    const newScore = Math.floor(this.elapsedMs / 100);
+    // Score is distance driven, so holding BOOST (faster, riskier) pays.
+    this.distance += (this.currentSpeed() * delta) / 1000;
+    const newScore = Math.floor(this.distance / (RACE.BASE_SPEED / 10));
     if (newScore !== this.score) {
       this.score = newScore;
       this.scoreText.setText(`Score: ${this.score}`);
@@ -108,6 +112,7 @@ export class GameScene extends Phaser.Scene {
         if (dir === "left") this.setCol(this.col - 1);
         else if (dir === "right") this.setCol(this.col + 1);
       },
+      repeat: ["left", "right"],
     });
 
     const boostBtn = createRoundButton(this, BUTTON_X, BUTTON_Y, "BOOST", () => {
@@ -124,7 +129,7 @@ export class GameScene extends Phaser.Scene {
   private drawRoad(): void {
     const boxCenterX = PLAYFIELD_X + PLAYFIELD_WIDTH / 2;
     this.scoreText = this.add
-      .text(boxCenterX, 40, "Score: 0", { fontFamily: FONT_FAMILY, fontSize: "9px", color: "#545a41" })
+      .text(boxCenterX, 40, "Score: 0", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
       .setOrigin(0.5);
     this.add
       .rectangle(

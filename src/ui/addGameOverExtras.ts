@@ -74,10 +74,10 @@ export function addGameOverExtras(
 
 /** Counts a finished game and asks for a store review when due. Games with
  * their own result screen (Retro Cricket, Retro Kick) call this directly. */
-export function countFinishedGame(scene: Phaser.Scene): void {
+export function countFinishedGame(scene: Phaser.Scene, reviewDelayMs = REVIEW_DELAY_MS): void {
   Settings.recordGameCompleted();
   if (canPromptReview() && shouldPromptReview(Settings.gamesCompleted, Settings.reviewPromptsShown)) {
     Settings.recordReviewPromptShown();
-    scene.time.delayedCall(REVIEW_DELAY_MS, () => void requestReview());
+    scene.time.delayedCall(reviewDelayMs, () => void requestReview());
   }
 }

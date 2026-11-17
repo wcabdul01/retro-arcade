@@ -10,6 +10,8 @@ import { AD_FREE_CHANGED, Purchases } from "../systems/Purchases";
 import { createButton } from "../ui/createButton";
 import { drawGearIcon, drawNoAdsIcon } from "../ui/icons";
 import { canExitApp, exitApp } from "../platform/exitApp";
+import { gameYAboveScreenBottom } from "../platform/responsiveScale";
+import { Capacitor } from "@capacitor/core";
 
 const TILE_WIDTH = 210;
 const TILE_HEIGHT = 96;
@@ -17,6 +19,12 @@ const GAP = 12;
 const COLS = 2;
 const EXIT_BUTTON_HEIGHT = 56;
 const SETTINGS_BUTTON_SIZE = 40;
+// Corner buttons are drawn 40 units square but accept touches over 60.
+const CORNER_HIT = {
+  hitArea: new Phaser.Geom.Rectangle(-10, -10, SETTINGS_BUTTON_SIZE + 20, SETTINGS_BUTTON_SIZE + 20),
+  hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+  useHandCursor: true,
+};
 
 // Layout block is authored top-anchored (title -> subtitle -> tile grid ->
 // exit button), then shifted as a whole so it sits vertically centered in
@@ -33,7 +41,20 @@ const EXIT_Y = GRID_BOTTOM + EXIT_GAP + EXIT_BUTTON_HEIGHT / 2;
 
 const CONTENT_TOP = TITLE_Y - TITLE_BLOCK_HEIGHT / 2;
 const CONTENT_BOTTOM = EXIT_Y + EXIT_BUTTON_HEIGHT / 2;
-const OFFSET_Y = (GAME_HEIGHT - (CONTENT_BOTTOM - CONTENT_TOP)) / 2 - CONTENT_TOP;
+const CENTERED_OFFSET_Y = (GAME_HEIGHT - (CONTENT_BOTTOM - CONTENT_TOP)) / 2 - CONTENT_TOP;
+// The banner ad is drawn by the native side over the bottom of the screen
+// (50dp tall). Buttons stay at least this far above it, in CSS px.
+const BANNER_HEIGHT_PX = 50;
+const BANNER_CLEARANCE_PX = 18;
+
+/** Vertical shift for the whole lobby block: centred, but moved up when the
+ * banner ad would otherwise sit on or too near the EXIT button. */
+function layoutOffsetY(): number {
+  if (Capacitor.getPlatform() !== "android" || AdsManager.isAdFree) return CENTERED_OFFSET_Y;
+  const limit = gameYAboveScreenBottom(BANNER_HEIGHT_PX + BANNER_CLEARANCE_PX);
+  const highest = CONTENT_MARGIN - CONTENT_TOP + 4;
+  return Math.max(highest, Math.min(CENTERED_OFFSET_Y, limit - CONTENT_BOTTOM));
+}
 
 export class HubScene extends Phaser.Scene {
   constructor() {
@@ -43,6 +64,7 @@ export class HubScene extends Phaser.Scene {
   create(): void {
     this.cameras.main.setBackgroundColor(COLORS.BACKGROUND);
     AdsManager.showBanner();
+    const OFFSET_Y = layoutOffsetY();
     const saveData = this.registry.get("saveData") as SaveData | undefined;
 
     this.add
@@ -73,7 +95,14 @@ export class HubScene extends Phaser.Scene {
       const y = GRID_TOP + OFFSET_Y + row * (TILE_HEIGHT + GAP) + TILE_HEIGHT / 2;
       const highScore = saveData?.highScores[game.id];
 
-      this.createTile(x, y, game.title, game.tagline, highScore, () => {
+      this.createTile(x, y, game.title, game.tagline, highScore, game.bestLabel ?? "BEST", () => {
+        // Games with their own title screen go straight in.
+        if (game.ownTitle) {
+          Purchases.noteGamePlayed();
+          void AdsManager.hideBanner();
+          this.scene.start(game.entryScene);
+          return;
+        }
         this.scene.start("Intro", {
           title: game.title,
           tagline: game.tagline,
@@ -118,7 +147,7 @@ export class HubScene extends Phaser.Scene {
     const bg = this.add
       .rectangle(x, y, SETTINGS_BUTTON_SIZE, SETTINGS_BUTTON_SIZE, GB.DARK)
       .setStrokeStyle(3, GB.DARKEST)
-      .setInteractive({ useHandCursor: true });
+      .setInteractive(CORNER_HIT);
     drawGearIcon(this, x, y, 24);
     bg.on("pointerover", () => bg.setFillStyle(GB.DARKEST));
     bg.on("pointerout", () => bg.setFillStyle(GB.DARK));
@@ -136,7 +165,7 @@ export class HubScene extends Phaser.Scene {
     const bg = this.add
       .rectangle(x, y, SETTINGS_BUTTON_SIZE, SETTINGS_BUTTON_SIZE, GB.DARK)
       .setStrokeStyle(3, GB.DARKEST)
-      .setInteractive({ useHandCursor: true });
+      .setInteractive(CORNER_HIT);
     // "AD" rather than "ADS": three letters are unreadable this small.
     drawNoAdsIcon(this, x, y, 16, { fill: GB.DARK, ink: GB.LIGHTEST, text: "#abb18c" }, "AD");
     bg.on("pointerover", () => bg.setFillStyle(GB.DARKEST));
@@ -153,6 +182,7 @@ export class HubScene extends Phaser.Scene {
     title: string,
     tagline: string,
     highScore: number | undefined,
+    bestLabel: string,
     onClick: () => void
   ): void {
     const bg = this.add
@@ -161,7 +191,7 @@ export class HubScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
 
     this.add
-      .text(x, y - 22, title.toUpperCase(), {
+      .text(x, y - 26, title.toUpperCase(), {
         fontFamily: FONT_FAMILY,
         fontSize: "11px",
         color: "#16170f",
@@ -171,18 +201,19 @@ export class HubScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(x, y + 8, tagline, {
+      .text(x, y + 6, tagline, {
         fontFamily: FONT_FAMILY,
         fontSize: "8px",
-        color: "#545a41",
+        color: "#16170f",
         align: "center",
-        wordWrap: { width: TILE_WIDTH - 28 },
+        lineSpacing: 4,
+        wordWrap: { width: TILE_WIDTH - 20 },
       })
       .setOrigin(0.5);
 
-    if (highScore !== undefined) {
+    if (highScore !== undefined && highScore > 0) {
       this.add
-        .text(x, y + TILE_HEIGHT / 2 - 14, `BEST ${highScore}`, {
+        .text(x, y + TILE_HEIGHT / 2 - 12, `${bestLabel} ${highScore}`, {
           fontFamily: FONT_FAMILY,
           fontSize: "8px",
           color: "#16170f",

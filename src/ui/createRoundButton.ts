@@ -19,7 +19,7 @@ export function createRoundButton(
     .setDepth(btn.depth + 1);
 
   scene.add
-    .text(x, y, label, { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#9ba17c" })
+    .text(x, y, label, { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#abb18c" })
     .setOrigin(0.5)
     .setDepth(btn.depth + 1);
 

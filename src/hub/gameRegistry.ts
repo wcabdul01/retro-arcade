@@ -18,6 +18,10 @@ export interface GameMeta {
   tagline: string;
   howToPlay: string;
   entryScene: string;
+  /** The game has its own title screen, so the intro card is skipped. */
+  ownTitle?: boolean;
+  /** Word shown before the lobby tile number instead of "BEST". */
+  bestLabel?: string;
 }
 
 export const GAMES: GameMeta[] = [
@@ -25,49 +29,49 @@ export const GAMES: GameMeta[] = [
     id: "brick-breaker",
     title: "Brick Breaker",
     tagline: "Bounce, break, clear the board",
-    howToPlay: "Move the paddle to bounce the ball into the bricks.\nClear every brick without letting the ball fall.",
+    howToPlay: "Drag on the screen or use the arrows to move the paddle.\nGO or a tap launches the ball.\nClear every brick.",
     entryScene: "BrickBreaker.Game",
   },
   {
     id: "tetris",
     title: "Block Drop",
     tagline: "Stack and clear the lines",
-    howToPlay: "Move and rotate the falling blocks.\nFill a full row to clear it before the stack reaches the top.",
+    howToPlay: "Arrows move. UP or ROT turns the block. DRP drops it.\nFill a full row to clear it.",
     entryScene: "Tetris.Game",
   },
   {
     id: "inverted-tetris",
     title: "Block Rise",
     tagline: "Rows push up from below",
-    howToPlay: "Rows of blocks rise from the bottom.\nClear full rows before they reach the top.",
+    howToPlay: "Arrows move. UP or ROT turns the block. DRP drops it.\nClear rows before they reach the top.",
     entryScene: "InvertedTetris.Game",
   },
   {
     id: "snake",
     title: "Snake",
     tagline: "Grow long, don't bite yourself",
-    howToPlay: "Steer the snake to eat food and grow.\nAvoid the walls and your own tail.",
+    howToPlay: "Swipe or use the arrows to steer.\nEat food to grow.\nAvoid the walls and your own tail.",
     entryScene: "Snake.Game",
   },
   {
     id: "tank-war",
     title: "Tank War",
     tagline: "Blast through walls and foes",
-    howToPlay: "Drive your tank and fire on enemies.\nWalls can be blasted through — watch your flank.",
+    howToPlay: "Drive your tank and fire on enemies.\nWalls can be blasted through, so watch your flank.",
     entryScene: "TankWar.Game",
   },
   {
     id: "formula-racing",
     title: "Racing",
     tagline: "Dodge traffic, survive the lanes",
-    howToPlay: "Steer between lanes to dodge oncoming traffic.\nHold BOOST to speed up.\nSurvive as long as you can.",
+    howToPlay: "Steer between lanes to dodge oncoming traffic.\nHold BOOST to go faster and score faster.",
     entryScene: "FormulaRacing.Game",
   },
   {
     id: "space-invaders",
     title: "Star Defender",
     tagline: "Hold the line against the fleet",
-    howToPlay: "Move and fire to hold off the invading fleet.\nDon't let them reach the bottom.",
+    howToPlay: "Drag or use the arrows to move.\nFIRE or a tap shoots.\nDon't let the fleet reach the bottom.",
     entryScene: "SpaceInvaders.Game",
   },
   {
@@ -88,22 +92,26 @@ export const GAMES: GameMeta[] = [
     id: "solitaire",
     title: "Solitaire",
     tagline: "Clear the tableau, ace to king",
-    howToPlay: "Build tableau runs and move cards to the\nfoundations in order, ace to king.",
+    howToPlay: "Tap a card, then tap where it goes.\nBuild runs and move cards to the\nfoundations in order, ace to king.",
     entryScene: "Solitaire.Game",
   },
   {
     id: "retro-cricket",
     title: "Retro Cricket",
-    tagline: "Bat, bowl and win the cup",
+    tagline: "Bat, bowl, win the cup",
     howToPlay: "Bat: arrows aim, A hits low, B lofts.\nSwing as the ball arrives.\nBowl: arrows aim, A pace, B spin.",
     entryScene: "RetroCricket.Game",
+    ownTitle: true,
+    bestLabel: "CUPS",
   },
   {
     id: "retro-kick",
     title: "Retro Kick",
-    tagline: "Six-a-side football cup",
+    tagline: "Six-a-side cup",
     howToPlay: "Arrows run. A passes or tackles.\nB shoots or switches player.\nCup draws go to penalties.",
     entryScene: "RetroKick.Game",
+    ownTitle: true,
+    bestLabel: "CUPS",
   },
 ];
 

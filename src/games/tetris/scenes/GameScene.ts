@@ -146,7 +146,9 @@ export class GameScene extends Phaser.Scene {
         if (dir === "left") this.tryMove(-1, 0);
         else if (dir === "right") this.tryMove(1, 0);
         else if (dir === "down") this.tickDown();
+        else if (dir === "up") this.tryRotate();
       },
+      repeat: ["left", "right", "down"],
     });
     createRoundButton(this, BUTTON_X_LEFT, BUTTON_Y, "ROT", () => this.tryRotate(), 40);
     createRoundButton(this, BUTTON_X_RIGHT, BUTTON_Y, "DRP", () => this.hardDrop(), 40);

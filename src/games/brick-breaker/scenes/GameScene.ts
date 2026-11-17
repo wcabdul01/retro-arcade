@@ -83,10 +83,14 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.balls, this.bricks, this.handleBrickHit, undefined, this);
     this.physics.add.overlap(this.paddle, this.powerUpManager.powerUps, this.handlePowerUpCatch, undefined, this);
 
+    // Only touches that start inside the playfield steer the paddle, so the
+    // D-pad, GO, pause and help buttons never drag it across the screen.
+    const inField = (y: number): boolean => y >= PLAYFIELD_Y && y <= PLAYFIELD_BOTTOM;
     this.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
-      this.paddle.moveTo(pointer.x);
+      if (inField(pointer.isDown ? pointer.downY : pointer.y)) this.paddle.moveTo(pointer.x);
     });
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      if (!inField(pointer.y)) return;
       this.paddle.moveTo(pointer.x);
       this.launchStuckBalls();
     });
@@ -141,6 +145,7 @@ export class GameScene extends Phaser.Scene {
         if (dir === "left") this.paddle.moveTo(this.paddle.x - 40);
         else if (dir === "right") this.paddle.moveTo(this.paddle.x + 40);
       },
+      repeat: ["left", "right"],
     });
     createRoundButton(this, BUTTON_X, BUTTON_Y, "GO", () => this.launchStuckBalls(), 46);
   }

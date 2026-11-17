@@ -57,6 +57,7 @@ export class GameScene extends Phaser.Scene {
   private fireKey!: Phaser.Input.Keyboard.Key;
   private levelIndex = 0;
   private score = 0;
+  private levelStartedAt = 0;
   private lives = GAMEPLAY.START_LIVES;
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
@@ -84,6 +85,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.levelStartedAt = this.time.now;
     this.cameras.main.setBackgroundColor(APP_COLORS.BACKGROUND);
     this.physics.world.setBounds(GRID_X, GRID_Y, ARENA.COLS * ARENA.CELL, ARENA.ROWS * ARENA.CELL);
     this.drawHeader();
@@ -310,6 +312,10 @@ export class GameScene extends Phaser.Scene {
     this.ending = true;
     this.gameOver = true;
     this.enemyTimers.forEach((t) => t.remove());
+    // Level bonus: up to 300 for speed (5 less per second) plus 50 per life.
+    const seconds = (this.time.now - this.levelStartedAt) / 1000;
+    this.score += Math.max(0, 300 - Math.floor(seconds) * 5) + this.lives * 50;
+    this.scoreText.setText(`Score: ${this.score}`);
     const nextIndex = this.levelIndex + 1;
     if (nextIndex >= LEVEL_COUNT) {
       this.endGame(true);
