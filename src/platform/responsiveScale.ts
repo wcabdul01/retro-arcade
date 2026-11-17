@@ -84,6 +84,30 @@ export function gameYAboveScreenBottom(cssPxFromBottom: number): number {
   return (window.innerHeight - cssPxFromBottom - current.top) / current.scale;
 }
 
+// Must match LcdOverlayScene: a 1-unit line every 4 game units, black at 5%.
+const LCD_CELL = 4;
+const LCD_LINE = "rgba(0, 0, 0, 0.05)";
+
+/**
+ * Any screen space around the canvas (taller or wider screens, the strip
+ * beside a camera cut-out) shows the canvas's parent. It gets the same LCD
+ * grid as the canvas, at the same scale and starting from the canvas's own
+ * corner, so the texture runs unbroken from edge to edge of the screen.
+ */
+function paintSurroundTexture(canvas: HTMLCanvasElement, left: number, top: number, scale: number): void {
+  const root = canvas.parentElement;
+  if (!root) return;
+  const cell = LCD_CELL * scale;
+  const line = scale;
+  root.style.backgroundColor = "#abb18c";
+  root.style.backgroundImage =
+    `linear-gradient(to right, ${LCD_LINE} 0, ${LCD_LINE} ${line}px, transparent ${line}px),` +
+    `linear-gradient(to bottom, ${LCD_LINE} 0, ${LCD_LINE} ${line}px, transparent ${line}px)`;
+  root.style.backgroundSize = `${cell}px ${cell}px`;
+  root.style.backgroundPosition = `${left}px ${top}px`;
+  root.style.backgroundRepeat = "repeat";
+}
+
 export function applyResponsiveScale(game: Phaser.Game): void {
   const layout = (): void => {
     const canvas = game.canvas;
@@ -94,8 +118,11 @@ export function applyResponsiveScale(game: Phaser.Game): void {
     canvas.style.position = "fixed";
     canvas.style.width = `${Math.round(GAME_WIDTH * current.scale)}px`;
     canvas.style.height = `${Math.round(GAME_HEIGHT * current.scale)}px`;
-    canvas.style.left = `${Math.round(current.left)}px`;
-    canvas.style.top = `${Math.round(current.top)}px`;
+    const left = Math.round(current.left);
+    const top = Math.round(current.top);
+    canvas.style.left = `${left}px`;
+    canvas.style.top = `${top}px`;
+    paintSurroundTexture(canvas, left, top, current.scale);
   };
 
   layout();

@@ -29,8 +29,12 @@ const DEFAULT_SETTINGS: SettingsData = {
 
 function applyContrast(percent: number): void {
   if (typeof document === "undefined") return;
-  const canvas = document.querySelector("#game-root canvas") as HTMLCanvasElement | null;
-  if (canvas) canvas.style.filter = `contrast(${percent}%)`;
+  // Applied to the canvas's parent, so the texture around the canvas (see
+  // responsiveScale.ts) changes with the canvas and the two always match.
+  const root = document.getElementById("game-root");
+  const canvas = root?.querySelector("canvas") as HTMLCanvasElement | null;
+  if (canvas) canvas.style.filter = "";
+  if (root) root.style.filter = percent === 100 ? "" : `contrast(${percent}%)`;
 }
 
 class SettingsStore {
