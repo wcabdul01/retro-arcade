@@ -13,6 +13,8 @@ const DAILY_HOUR = 18;
 const STREAK_HOUR = 20;
 const STREAK_MINUTE = 30;
 const IDS = [7001, 7002, 7003, 7010];
+// White joystick in res/drawable-*/ic_stat_notify.png (tools/icons/make_icons.py).
+const ICON = { smallIcon: "ic_stat_notify", iconColor: "#545a41" };
 
 interface ReminderPrefs {
   enabled: boolean;
@@ -102,6 +104,7 @@ class RemindersImpl {
           title: "TODAY'S CHALLENGE IS READY",
           body: `${c.title}: reach ${c.target} ${c.unit.toLowerCase()} in one game.`,
           schedule: { at: when, allowWhileIdle: true },
+          ...ICON,
         });
       }
       const streak = Stats.streak(now);
@@ -112,6 +115,7 @@ class RemindersImpl {
           title: `KEEP YOUR ${streak}-DAY STREAK`,
           body: "Play today's challenge before midnight to keep it going.",
           schedule: { at: streakTime, allowWhileIdle: true },
+          ...ICON,
         });
       }
       if (notifications.length) await LocalNotifications.schedule({ notifications });

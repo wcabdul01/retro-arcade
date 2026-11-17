@@ -26,7 +26,7 @@ export class UpdateScene extends Phaser.Scene {
         .setOrigin(0.5);
     };
     text(top + 50, "UPDATE AVAILABLE", 16);
-    text(top + 112, "A NEW VERSION OF\nRETRO ARCADE IS AVAILABLE", 11);
+    text(top + 112, "GET THE LATEST GAMES\nAND FIXES FROM GOOGLE PLAY", 11);
     createButton(this, cx, top + 200, "UPDATE NOW", () => {
       void AppUpdate.start();
       this.scene.stop();
