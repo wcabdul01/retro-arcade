@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { FONT_FAMILY, COLORS as APP_COLORS } from "../../../config/AppConfig";
-import { COLS, ROWS, CELL, TETRIS_COLORS, TIMING, EMPTY_CELL_COLOR } from "../../tetris/config";
-import { TetrisBoard, ActivePiece, spawnPiece, randomPieceType } from "../../tetris/engine";
+import { COLS, ROWS, CELL, TETRIS_COLORS, TIMING, EMPTY_CELL_COLOR, GHOST_CELL_COLOR } from "../../tetris/config";
+import { TetrisBoard, ActivePiece, spawnPiece, randomPieceType, landingPiece, rotatedPiece } from "../../tetris/engine";
 import { PIECE_ROTATIONS, PIECE_COLOR_INDEX, PieceType } from "../../tetris/pieces";
 import { RISING, GARBAGE_COLOR } from "../config";
 import { getPlatformAdapter } from "../../../platform";
@@ -190,8 +190,8 @@ export class GameScene extends Phaser.Scene {
 
   private tryRotate(): void {
     if (this.gameOver) return;
-    const rotated: ActivePiece = { ...this.active, rotation: (this.active.rotation + 1) % 4 };
-    if (this.board.canPlace(rotated)) {
+    const rotated = rotatedPiece(this.board, this.active);
+    if (rotated) {
       this.active = rotated;
       sfx.rotate();
       this.redraw();
@@ -270,6 +270,8 @@ export class GameScene extends Phaser.Scene {
 
   private redraw(): void {
     const activeCells = new Set(this.board.cellsFor(this.active).map(([x, y]) => `${x},${y}`));
+    // Ghost: where the piece will land.
+    const ghostCells = new Set(this.board.cellsFor(landingPiece(this.board, this.active)).map(([x, y]) => `${x},${y}`));
     const activeColor = TETRIS_COLORS[PIECE_COLOR_INDEX[this.active.type]];
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
@@ -279,6 +281,8 @@ export class GameScene extends Phaser.Scene {
           rect.setFillStyle(colorFor(boardValue));
         } else if (activeCells.has(`${x},${y}`)) {
           rect.setFillStyle(activeColor);
+        } else if (ghostCells.has(`${x},${y}`)) {
+          rect.setFillStyle(GHOST_CELL_COLOR);
         } else {
           rect.setFillStyle(EMPTY_CELL_COLOR);
         }

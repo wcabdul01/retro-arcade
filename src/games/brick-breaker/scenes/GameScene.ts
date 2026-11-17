@@ -5,7 +5,7 @@ import { Paddle } from "../entities/Paddle";
 import { Ball } from "../entities/Ball";
 import { Brick } from "../entities/Brick";
 import { PowerUp } from "../entities/PowerUp";
-import { LEVEL_COUNT, generateLevel, charToBrickType } from "../data/levels";
+import { ballSpeedFactor, generateLevel, charToBrickType } from "../data/levels";
 import { PowerUpManager } from "../systems/PowerUpManager";
 import { ScoreManager } from "../systems/ScoreManager";
 import { getPlatformAdapter } from "../../../platform";
@@ -175,6 +175,7 @@ export class GameScene extends Phaser.Scene {
 
   private spawnBall(x: number, y: number): Ball {
     const ball = new Ball(this, x, y);
+    ball.speed = BALL.BASE_SPEED * ballSpeedFactor(this.levelIndex);
     this.balls.push(ball);
     return ball;
   }
@@ -241,10 +242,6 @@ export class GameScene extends Phaser.Scene {
     this.physics.pause();
     sfx.lineClear();
     const nextIndex = this.levelIndex + 1;
-    if (nextIndex >= LEVEL_COUNT) {
-      this.endGame(true);
-      return;
-    }
     this.time.delayedCall(1200, () => {
       this.scene.restart({ levelIndex: nextIndex, scoreManager: this.scoreManager });
     });
@@ -260,7 +257,7 @@ export class GameScene extends Phaser.Scene {
     const highScore = Math.max(saved.highScores["brick-breaker"] ?? 0, this.scoreManager.score);
     const unlockedLevel = Math.max(
       (saved.progress["brick-breaker"] as number | undefined) ?? 0,
-      Math.min(this.levelIndex + 1, LEVEL_COUNT - 1)
+      this.levelIndex + 1
     );
     const updated = {
       ...saved,

@@ -44,6 +44,9 @@ interface CellState {
   given: boolean;
   rect: Phaser.GameObjects.Rectangle;
   text: Phaser.GameObjects.Text;
+  /** Pencil marks: digits the player thinks could go here. */
+  notes: Set<number>;
+  notesText: Phaser.GameObjects.Text;
 }
 
 interface SelectedCell {
@@ -72,6 +75,8 @@ export class GameScene extends Phaser.Scene {
   private lives = GAMEPLAY.START_LIVES;
   private score = 0;
   private startedAt = 0;
+  private notesMode = false;
+  private notesButtonText!: Phaser.GameObjects.Text;
   private ended = false;
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
@@ -100,6 +105,7 @@ export class GameScene extends Phaser.Scene {
     this.lives = data.continueState ? 1 : GAMEPLAY.START_LIVES;
     this.score = data.continueState?.score ?? 0;
     this.ended = false;
+    this.notesMode = false;
     this.moveHistory = [];
     this.hintsLeft = START_HINTS;
     this.undosLeft = START_UNDOS;
@@ -247,8 +253,12 @@ export class GameScene extends Phaser.Scene {
             color: given ? "#16170f" : "#545a41",
           })
           .setOrigin(0.5);
+        // Pencil marks sit in a small 3x3 block inside the cell.
+        const notesText = this.add
+          .text(x, y, "", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#16170f", align: "center", lineSpacing: 3 })
+          .setOrigin(0.5);
         rect.on("pointerdown", () => this.selectCell(row, col));
-        rowCells.push({ row, col, given, rect, text });
+        rowCells.push({ row, col, given, rect, text, notes: new Set<number>(), notesText });
       }
       this.cells.push(rowCells);
     }
@@ -296,7 +306,13 @@ export class GameScene extends Phaser.Scene {
     const clearHeight = 48;
     const clearGap = 20;
     const clearY = padBottom + clearGap + clearHeight / 2;
-    this.makeNumberButton(padX + padWidth / 2, clearY, padWidth, clearHeight, "CLEAR", () => this.clearSelected());
+    // CLEAR and the NOTES switch share the row under the number pad.
+    const halfW = (padWidth - gapX) / 2;
+    this.makeNumberButton(padX + halfW / 2, clearY, halfW, clearHeight, "CLEAR", () => this.clearSelected());
+    this.notesButtonText = this.makeNumberButton(padX + padWidth - halfW / 2, clearY, halfW, clearHeight, "NOTES: OFF", () =>
+      this.toggleNotesMode()
+    );
+    this.notesButtonText.setFontSize(12);
     this.numberPadBottom = clearY + clearHeight / 2;
   }
 
@@ -324,7 +340,7 @@ export class GameScene extends Phaser.Scene {
       .setStrokeStyle(3, GB.DARKEST)
       .setInteractive({ useHandCursor: true });
     const text = this.add
-      .text(x, y, label, { fontFamily: FONT_FAMILY, fontSize: "16px", color: "#9ba17c" })
+      .text(x, y, label, { fontFamily: FONT_FAMILY, fontSize: "16px", color: "#abb18c" })
       .setOrigin(0.5);
     bg.on("pointerover", () => bg.setFillStyle(GB.DARKEST));
     bg.on("pointerout", () => bg.setFillStyle(GB.DARK));
@@ -351,7 +367,7 @@ export class GameScene extends Phaser.Scene {
     if (icon === "hint") drawBulbIcon(this, iconX, y, h * 0.5);
     else drawUndoIcon(this, iconX, y, h * 0.5);
     const text = this.add
-      .text(x + w * 0.12, y, "", { fontFamily: FONT_FAMILY, fontSize: "16px", color: "#9ba17c" })
+      .text(x + w * 0.12, y, "", { fontFamily: FONT_FAMILY, fontSize: "16px", color: "#abb18c" })
       .setOrigin(0, 0.5);
     bg.on("pointerover", () => bg.setFillStyle(GB.DARKEST));
     bg.on("pointerout", () => bg.setFillStyle(GB.DARK));
@@ -455,15 +471,53 @@ export class GameScene extends Phaser.Scene {
     this.cells[row][col].rect.setFillStyle(SUDOKU_COLORS.SELECTED);
   }
 
+  private toggleNotesMode(): void {
+    this.notesMode = !this.notesMode;
+    this.notesButtonText.setText(this.notesMode ? "NOTES: ON" : "NOTES: OFF");
+  }
+
+  private drawNotes(cell: CellState): void {
+    if (cell.notes.size === 0) {
+      cell.notesText.setText("");
+      return;
+    }
+    const mark = (d: number): string => (cell.notes.has(d) ? String(d) : " ");
+    cell.notesText.setText([1, 4, 7].map((d) => `${mark(d)} ${mark(d + 1)} ${mark(d + 2)}`).join("\n"));
+  }
+
+  /** A placed digit rubs out that pencil mark along its row, column and box. */
+  private clearNotesFor(row: number, col: number, digit: number): void {
+    const boxRow = Math.floor(row / 3) * 3;
+    const boxCol = Math.floor(col / 3) * 3;
+    for (let r = 0; r < GRID_SIZE; r++) {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        const related = r === row || c === col || (r >= boxRow && r < boxRow + 3 && c >= boxCol && c < boxCol + 3);
+        const other = this.cells[r][c];
+        if (related && other.notes.delete(digit)) this.drawNotes(other);
+      }
+    }
+  }
+
   private enterDigit(digit: number): void {
     if (this.ended || !this.selected) return;
     const { row, col } = this.selected;
     const cell = this.cells[row][col];
     if (cell.given || this.current[row][col] === digit) return;
 
+    // Notes mode: pencil the digit in (or rub it out). No life is at risk.
+    if (this.notesMode) {
+      if (this.current[row][col] !== 0) return;
+      if (!cell.notes.delete(digit)) cell.notes.add(digit);
+      this.drawNotes(cell);
+      return;
+    }
+
     if (this.solution[row][col] === digit) {
       this.current[row][col] = digit;
       cell.text.setText(String(digit));
+      cell.notes.clear();
+      this.drawNotes(cell);
+      this.clearNotesFor(row, col, digit);
       sfx.score();
       this.score += 10;
       this.scoreText.setText(`Score: ${this.score}`);
@@ -488,6 +542,10 @@ export class GameScene extends Phaser.Scene {
     const { row, col } = this.selected;
     const cell = this.cells[row][col];
     if (cell.given) return;
+    if (cell.notes.size > 0) {
+      cell.notes.clear();
+      this.drawNotes(cell);
+    }
     if (this.current[row][col] !== 0) {
       const prevValue = this.current[row][col];
       this.current[row][col] = 0;

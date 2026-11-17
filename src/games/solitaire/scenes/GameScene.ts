@@ -128,6 +128,38 @@ export class GameScene extends Phaser.Scene {
       fontSize: "9px",
       color: "#16170f",
     });
+    this.buildNewDealButton(GAME_WIDTH - MARGIN_X - 52, 32 + VERTICAL_OFFSET);
+  }
+
+  /** Small NEW DEAL button on the score row, for a deal that is stuck. It
+   * asks once ("SURE?") so a stray tap cannot throw a game away. */
+  private buildNewDealButton(x: number, y: number): void {
+    const bg = this.add
+      .rectangle(x, y, 104, 26, GB.DARK)
+      .setStrokeStyle(2, GB.DARKEST)
+      .setInteractive({
+        hitArea: new Phaser.Geom.Rectangle(-6, -10, 116, 46),
+        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+        useHandCursor: true,
+      });
+    const label = this.add
+      .text(x, y + 1, "NEW DEAL", { fontFamily: FONT_FAMILY, fontSize: "9px", color: "#abb18c" })
+      .setOrigin(0.5);
+    let armed = false;
+    bg.on("pointerdown", () => {
+      if (this.ended || this.autoRunning) return;
+      sfx.select();
+      if (armed) {
+        this.scene.restart();
+        return;
+      }
+      armed = true;
+      label.setText("SURE?");
+      this.time.delayedCall(2500, () => {
+        armed = false;
+        if (label.active) label.setText("NEW DEAL");
+      });
+    });
   }
 
   private drawSlots(): void {
@@ -187,7 +219,7 @@ export class GameScene extends Phaser.Scene {
       .setStrokeStyle(3, GB.DARKEST)
       .setInteractive({ useHandCursor: true });
     const label = this.add
-      .text(0, 0, "AUTO COMPLETE", { fontFamily: FONT_FAMILY, fontSize: "14px", color: "#9ba17c" })
+      .text(0, 0, "AUTO COMPLETE", { fontFamily: FONT_FAMILY, fontSize: "14px", color: "#abb18c" })
       .setOrigin(0.5);
     bg.on("pointerover", () => bg.setFillStyle(GB.DARKEST));
     bg.on("pointerout", () => bg.setFillStyle(GB.DARK));
@@ -259,7 +291,7 @@ export class GameScene extends Phaser.Scene {
     if (icon === "hint") drawBulbIcon(this, iconX, y, h * 0.6);
     else drawUndoIcon(this, iconX, y, h * 0.6);
     const text = this.add
-      .text(x + w * 0.12, y, "", { fontFamily: FONT_FAMILY, fontSize: "14px", color: "#9ba17c" })
+      .text(x + w * 0.12, y, "", { fontFamily: FONT_FAMILY, fontSize: "14px", color: "#abb18c" })
       .setOrigin(0, 0.5);
     bg.on("pointerover", () => bg.setFillStyle(GB.DARKEST));
     bg.on("pointerout", () => bg.setFillStyle(GB.DARK));
@@ -384,6 +416,13 @@ export class GameScene extends Phaser.Scene {
     if (loc.pile === "foundation") {
       this.tryMoveSelectionToFoundation(loc.col);
       return;
+    }
+
+    // Tapping the selected card a second time sends it to its foundation.
+    if (this.selection && this.selection.cards.length === 1 && this.selection.cards[0].id === id) {
+      for (let f = 0; f < this.board.foundations.length; f++) {
+        if (this.tryMoveSelectionToFoundation(f)) return;
+      }
     }
 
     if (this.selection && loc.pile === "tableau") {

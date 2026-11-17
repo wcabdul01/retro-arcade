@@ -16,15 +16,19 @@ export function charToBrickType(ch: string): BrickType | null {
   return CHAR_MAP[ch] ?? null;
 }
 
-export const LEVEL_COUNT = 5;
+// Levels are endless: each one is tougher and the ball a little faster.
+/** Ball speed multiplier for a level: +6% per level, up to +60%. */
+export function ballSpeedFactor(levelIndex: number): number {
+  return 1 + Math.min(levelIndex, 10) * 0.06;
+}
 
 const COLS = 8;
 const HALF_COLS = COLS / 2;
 
 function randomBrickChar(levelIndex: number): string {
   const emptyChance = 0.1;
-  const indestructibleChance = levelIndex >= 1 ? 0.04 + levelIndex * 0.02 : 0;
-  const reinforcedChance = 0.12 + levelIndex * 0.06;
+  const indestructibleChance = levelIndex >= 1 ? Math.min(0.04 + levelIndex * 0.02, 0.12) : 0;
+  const reinforcedChance = Math.min(0.12 + levelIndex * 0.06, 0.5);
 
   const roll = Math.random();
   if (roll < emptyChance) return ".";

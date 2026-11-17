@@ -88,14 +88,14 @@ export const GAMES: GameMeta[] = [
     id: "sudoku",
     title: "Sudoku",
     tagline: "Fill the grid, five mistakes allowed",
-    howToPlay: "Fill the grid so every row, column, and box\ncontains the digits 1-9 with no repeats.",
+    howToPlay: "Fill every row, column and box with 1-9, no repeats.\nA wrong digit costs a life.\nNOTES lets you pencil in guesses safely.",
     entryScene: "Sudoku.Difficulty",
   },
   {
     id: "solitaire",
     title: "Solitaire",
     tagline: "Clear the tableau, ace to king",
-    howToPlay: "Tap a card, then tap where it goes.\nBuild runs and move cards to the\nfoundations in order, ace to king.",
+    howToPlay: "Tap a card, then tap where it goes.\nTap it again to send it home.\nBuild the foundations ace to king.\nStuck? Use NEW DEAL.",
     entryScene: "Solitaire.Game",
   },
   {

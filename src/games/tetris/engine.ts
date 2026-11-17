@@ -53,8 +53,41 @@ export class TetrisBoard {
   }
 }
 
+// Pieces come from a shuffled "bag" holding one of each shape, refilled when
+// empty. That keeps the order random but fair: never a long run without
+// the piece you need, never the same piece many times in a row.
+let bag: PieceType[] = [];
+
 export function randomPieceType(): PieceType {
-  return PIECE_TYPES[Math.floor(Math.random() * PIECE_TYPES.length)];
+  if (bag.length === 0) {
+    bag = [...PIECE_TYPES];
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+  }
+  return bag.pop() as PieceType;
+}
+
+/** Where `piece` would land if dropped straight down from where it is. */
+export function landingPiece(board: TetrisBoard, piece: ActivePiece): ActivePiece {
+  let landed = piece;
+  for (;;) {
+    const next = { ...landed, y: landed.y + 1 };
+    if (!board.canPlace(next)) return landed;
+    landed = next;
+  }
+}
+
+/** Rotation with wall kicks: if the turned piece does not fit, try nudging
+ * it one or two columns sideways. Returns null when no position fits. */
+export function rotatedPiece(board: TetrisBoard, piece: ActivePiece): ActivePiece | null {
+  const turned = { ...piece, rotation: (piece.rotation + 1) % 4 };
+  for (const dx of [0, -1, 1, -2, 2]) {
+    const candidate = { ...turned, x: turned.x + dx };
+    if (board.canPlace(candidate)) return candidate;
+  }
+  return null;
 }
 
 export function spawnPiece(type: PieceType, cols: number): ActivePiece {
