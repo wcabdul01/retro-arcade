@@ -9,6 +9,7 @@ import { createPauseButton, PAUSE_BUTTON_X, PAUSE_BUTTON_Y } from "../../ui/crea
 import { createInfoButton } from "../../ui/createInfoButton";
 import { canShare, countFinishedGame, shareScore } from "../../ui/addGameOverExtras";
 import { getGameMeta, type GameId } from "../../hub/gameRegistry";
+import { Stats } from "../../systems/Stats";
 import type { Engine, EngineHooks } from "./engine";
 
 export type EngineFactory = (canvas: HTMLCanvasElement, hooks: EngineHooks) => Engine;
@@ -113,9 +114,10 @@ export class CanvasGameScene extends Phaser.Scene {
       soundOn: () => Settings.soundEnabled,
       leftHanded: () => Settings.leftHanded,
       buzz: (strong) => vibrate(strong ? ImpactStyle.Heavy : ImpactStyle.Light),
-      matchOver: (_score, show) => {
+      matchOver: (score, show) => {
         // Result first; any ad waits until the player leaves the result.
         countFinishedGame(this, REVIEW_DELAY_MS);
+        Stats.recordGame(this.gameId, score);
         show();
       },
       leaveResult: (done) => void AdsManager.showInterstitial(done),

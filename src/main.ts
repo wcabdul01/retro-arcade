@@ -34,6 +34,7 @@ import { PauseScene } from "./hub/PauseScene";
 import { HowToPlayScene } from "./hub/HowToPlayScene";
 import { SettingsScene } from "./hub/SettingsScene";
 import { RemoveAdsScene } from "./hub/RemoveAdsScene";
+import { StatsScene } from "./hub/StatsScene";
 import { LcdOverlayScene } from "./hub/LcdOverlayScene";
 
 // Phaser draws text straight to canvas using whatever font is available at
@@ -120,6 +121,7 @@ function bootGame(): void {
     HowToPlayScene,
     SettingsScene,
     RemoveAdsScene,
+    StatsScene,
     LcdOverlayScene,
   ],
   });

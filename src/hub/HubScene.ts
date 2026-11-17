@@ -10,6 +10,7 @@ import { AD_FREE_CHANGED, Purchases } from "../systems/Purchases";
 import { createButton } from "../ui/createButton";
 import { drawGearIcon, drawNoAdsIcon } from "../ui/icons";
 import { canExitApp, exitApp } from "../platform/exitApp";
+import { Stats } from "../systems/Stats";
 import { gameYAboveScreenBottom } from "../platform/responsiveScale";
 import { Capacitor } from "@capacitor/core";
 
@@ -95,13 +96,7 @@ export class HubScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    this.add
-      .text(GAME_WIDTH / 2, SUBTITLE_Y + OFFSET_Y, "PICK A GAME", {
-        fontFamily: FONT_FAMILY,
-        fontSize: "11px",
-        color: "#545a41",
-      })
-      .setOrigin(0.5);
+    this.createDailyStrip(SUBTITLE_Y + OFFSET_Y);
 
     const totalGridWidth = COLS * TILE_WIDTH + (COLS - 1) * GAP;
     const startX = (GAME_WIDTH - totalGridWidth) / 2 + TILE_WIDTH / 2;
@@ -146,7 +141,7 @@ export class HubScene extends Phaser.Scene {
     // Now and then (see Purchases.shouldOffer), pop up the No Ads offer.
     if (Purchases.shouldOffer()) {
       this.time.delayedCall(500, () => {
-        if (this.scene.isActive() && !this.scene.isActive("Settings")) this.scene.launch("RemoveAds");
+        if (this.scene.isActive() && !this.scene.isActive("Settings") && !this.scene.isActive("Stats")) this.scene.launch("RemoveAds");
       });
     }
 
@@ -157,6 +152,31 @@ export class HubScene extends Phaser.Scene {
         });
       });
     }
+  }
+
+  /** Strip under the title: today's challenge. Tap for the challenge and
+   * the player's record (StatsScene). */
+  private createDailyStrip(y: number): void {
+    const daily = Stats.today();
+    const done = Stats.isDailyDone();
+    const label = done
+      ? `TODAY: ${daily.title.toUpperCase()} - DONE`
+      : `TODAY: ${daily.title.toUpperCase()} ${daily.target}+`;
+    const bg = this.add
+      .rectangle(GAME_WIDTH / 2, y, 432, 24, done ? GB.LIGHT : GB.DARK)
+      .setStrokeStyle(2, GB.DARKEST)
+      .setInteractive({
+        hitArea: new Phaser.Geom.Rectangle(0, -8, 432, 40),
+        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+        useHandCursor: true,
+      });
+    this.add
+      .text(GAME_WIDTH / 2, y + 1, label, { fontFamily: FONT_FAMILY, fontSize: "9px", color: done ? "#16170f" : "#abb18c" })
+      .setOrigin(0.5);
+    bg.on("pointerdown", () => {
+      sfx.select();
+      this.scene.launch("Stats");
+    });
   }
 
   /** Gear button in the top-right corner; Settings also holds Remove Ads. */

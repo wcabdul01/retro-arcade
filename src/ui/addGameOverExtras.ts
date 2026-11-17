@@ -9,6 +9,8 @@ import { createButton } from "./createButton";
 import { Settings } from "../systems/Settings";
 import { canPromptReview, requestReview, storePageUrl } from "../systems/Store";
 import { shouldPromptReview } from "../systems/reviewPrompt";
+import { Stats } from "../systems/Stats";
+import { FONT_FAMILY } from "../config/AppConfig";
 
 // Delay before the review sheet so the player sees their score first.
 const REVIEW_DELAY_MS = 1200;
@@ -70,6 +72,21 @@ export function addGameOverExtras(
   }
 
   countFinishedGame(scene);
+  if (Stats.recordGame(gameId, score)) showDailyDone(scene, shareY + 62);
+}
+
+/** A line under the game-over buttons when this game completed today's challenge. */
+function showDailyDone(scene: Phaser.Scene, y: number): void {
+  const streak = Stats.streak();
+  scene.add
+    .text(GAME_WIDTH / 2, y, `DAILY CHALLENGE DONE!\nSTREAK ${streak} DAY${streak === 1 ? "" : "S"}`, {
+      fontFamily: FONT_FAMILY,
+      fontSize: "10px",
+      color: "#16170f",
+      align: "center",
+      lineSpacing: 8,
+    })
+    .setOrigin(0.5);
 }
 
 /** Counts a finished game and asks for a store review when due. Games with
