@@ -26,7 +26,9 @@ def levelPlay = { String key -> levelPlayProperties.getProperty(key, "").trim() 
 // entirely, so an ad-free release ships no ad code and Play's Data safety
 // scan matches "no data collected". AdsManager.ts already treats the missing
 // plugin as "ads unavailable".
-def adsEnabled = !levelPlay("appKey").isEmpty()
+// -PnoAds builds without the ad plugin (for testing on a phone without
+// ever showing or tapping a live ad).
+def adsEnabled = !levelPlay("appKey").isEmpty() && !project.hasProperty("noAds")
 
 // Which store's billing SDK goes in: Google Play by default, Huawei IAP with
 // `-Pstore=huawei` (the AppGallery APK; pair it with `npm run cap:sync:huawei`).
@@ -101,6 +103,12 @@ android {
         }
     }
     buildTypes {
+        // Debug builds install next to the Play Store version (which is signed
+        // by Play and cannot be updated by a local build) under their own id.
+        debug {
+            applicationIdSuffix ".test"
+            versionNameSuffix "-test"
+        }
         release {
             signingConfig keystorePropertiesFile.exists() ? signingConfigs.release : null
             minifyEnabled false
