@@ -1003,7 +1003,7 @@ function dir(dx, dy) {
     const nv = dx < 0 ? 'leg' : dx > 0 ? 'off' : dy < 0 ? 'straight' : 'block';
     if (nv !== G.shot) { G.shot = nv; tone(660, .02); }
   } else if (G.phase === 'aim') {
-    G.marker.lane = clamp(G.marker.lane + dx, -1, 1); G.marker.len = clamp(G.marker.len - dy, 0, 3); tone(660, .02);
+    G.marker.lane = clamp(G.marker.lane + dx, -1, 1); G.marker.len = clamp(G.marker.len + dy, 0, 3); // DOWN = fuller, toward the batter (who is at the bottom) tone(660, .02);
   }
 }
 function btn(id) {
