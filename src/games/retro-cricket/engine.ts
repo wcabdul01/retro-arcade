@@ -377,6 +377,8 @@ function resolve(spec, q, early, lane, len, bat, edgeMul = 1) {
     const e = pt(a, roll), r = Math.max(1, gapRuns(e, roll));
     return O('runs', r, runsText(r), e, true, nearestF(e)[0]);
   }
+  // Even a good ground shot can go uppish to a fielder now and then.
+  if (rand() < (q >= 1 ? .02 : .05) * (.5 + edgeMul)) { const e = pt(a, .45), fi = nearestF(e)[0]; return O('caught', 0, `UPPISH - CAUGHT AT ${FIELD[fi].n}`, fpos(fi), true, fi); }
   const d = power * GROUND_RUN, dir = pt(a, 1);
   let stop = -1, sp = 9;
   FIELD.forEach((f, i) => {
@@ -432,7 +434,7 @@ const DIFFS = ['EASY', 'NORMAL', 'HARD'];
 // faster). cpuAggro: how hard the CPU bats in the first innings. cpuMiss
 // scales how often the CPU misses the ball completely.
 const DIFF = { EASY: { win: [95, 170, 260], slow: 1.3, edge: .5, cpuBat: .12, cpuBowl: -1, cpuAggro: .45, cpuMiss: 1.1, cpuSmart: .62, cpuEdge: .7, guide: true },
-  NORMAL: { win: [70, 140, 215], slow: 1.12, edge: .75, cpuBat: .04, cpuBowl: 0, cpuAggro: .65, cpuMiss: .75, cpuSmart: .78, cpuEdge: .5, guide: true },
+  NORMAL: { win: [62, 128, 200], slow: 1.1, edge: .8, cpuBat: 0, cpuBowl: 0, cpuAggro: .7, cpuMiss: .65, cpuSmart: .78, cpuEdge: .5, guide: true },
   HARD: { win: [50, 105, 170], slow: 1, edge: 1, cpuBat: -.04, cpuBowl: 1, cpuAggro: .85, cpuMiss: .5, cpuSmart: .9, cpuEdge: .35, guide: false } };
 let diffName = 'EASY'; try { diffName = localStorage.getItem('ra-cricket-diff') || 'EASY'; } catch (e) {}
 if (!DIFF[diffName]) diffName = 'EASY';
@@ -471,7 +473,8 @@ function bowlNow(type, acc = 0) {
   const rep = G.lastKeys.slice(-2).filter(v => v === key).length;
   G.lastKeys.push(key);
   G.del = makeDel(G.marker.lane, len, type, TEAMS[G.you].bowl); G.del.rep = rep; G.del.acc = acc;
-  if (len === 'yorker' && rand() < .25) { G.del.fullToss = true; G.del.b = .99; G.del.hb = .35; }
+  // Yorkers are hard to land again and again: repeats slip into full tosses.
+  if (len === 'yorker' && rand() < .25 + .25 * rep) { G.del.fullToss = true; G.del.b = .99; G.del.hb = .35; }
   G.phase = 'runup'; G.t = 0; G.bowlType = type;
   G.sub = rep ? 'SAME BALL AGAIN - THEY READ IT' : '';
 }
@@ -491,6 +494,7 @@ function userSwing(loft) {
 function cpuSwing() {
   const d = G.del, bt = TEAMS[inn().team];
   let danger = d.fullToss ? .1 : DANGER[d.len][d.eff] + (d.type === 'SPIN' ? (d.len === 'good' ? .05 : d.len === 'short' ? -.1 : 0) : (d.speed - 134) / 120);
+  if (d.len === 'yorker' && d.rep) danger -= .2 * d.rep;
   danger = clamp(danger + (d.acc || 0) * .12 - REP_READ * d.rep + (TEAMS[G.you].bowl - bt.bat) * .05 + dif().cpuBat, .05, 1);
   let aggro;
   if (G.cur === 1) { const need = G.inn[0].runs + 1 - inn().runs, left = G.overs * 6 - inn().balls; aggro = clamp(need / Math.max(1, left) - 1.2, 0, 1.5); }
@@ -766,7 +770,7 @@ function endMatch() {
   const myRuns = so ? so.runs : (A.team === G.you ? A : B).runs;
   if (hooks.canShare()) opts.push({ label: 'SHARE SCORE', fn: () => hooks.share(myRuns) });
   G.phase = 'over';
-  hooks.matchOver(myRuns, () => panel({ title: won ? 'YOU WIN!' : 'YOU LOSE', kind: 'card', lines, opts }));
+  hooks.matchOver(myRuns, () => panel({ title: won ? 'YOU WIN!' : 'YOU LOSE', kind: 'card', lines, opts }), diffName !== 'EASY');
 }
 function simRes(a, bb) { const p = .5 + ((TEAMS[a].bat + TEAMS[a].bowl) - (TEAMS[bb].bat + TEAMS[bb].bowl)) * .06; return rand() < p ? { w: a, l: bb } : { w: bb, l: a }; }
 function startCup(i) {

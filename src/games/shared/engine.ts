@@ -13,7 +13,7 @@ export interface EngineHooks {
   buzz(strong: boolean): void;
   /** A match has finished: the host records it, then calls `show` to draw
    * the result screen. No ad is shown before the result. */
-  matchOver(score: number, show: () => void): void;
+  matchOver(score: number, show: () => void, ranked?: boolean): void;
   /** The player is leaving a final result screen (quick match, cup lost or
    * cup won). The host may show an interstitial, then calls `done`. Never
    * called between the rounds of a cup. */

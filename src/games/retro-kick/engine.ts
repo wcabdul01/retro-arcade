@@ -105,9 +105,9 @@ const DIFFS = ['EASY', 'NORMAL', 'HARD'];
 // cpuSpd is a share of the user's speed and is always below 1: a CPU
 // outfielder is never faster than the player's own man.
 const DIFF = {
-  EASY: { cpuSpd: .84, cpuTackle: 1, cpuErr: 14, cpuGk: .75, myGk: .76, mySteal: .66, autoSteal: 1.3, gkGuess: .2, cpuShoot: .85, press: .9 },
-  NORMAL: { cpuSpd: .9, cpuTackle: 1.2, cpuErr: 10, cpuGk: .8, myGk: .68, mySteal: .55, autoSteal: 1, gkGuess: .3, cpuShoot: .9, press: .82 },
-  HARD: { cpuSpd: .95, cpuTackle: 1.45, cpuErr: 7, cpuGk: .88, myGk: .6, mySteal: .47, autoSteal: .8, gkGuess: .4, cpuShoot: 1.1, press: .76 } };
+  EASY: { cpuSpd: .84, cpuTackle: 1, cpuErr: 14, cpuGk: .75, myGk: .76, mySteal: .66, autoSteal: 1.3, gkGuess: .2, cpuShoot: .85, press: .85, mateSteal: .25, cpuRange: 170, cpuPass: .3 },
+  NORMAL: { cpuSpd: .88, cpuTackle: 1, cpuErr: 11, cpuGk: .8, myGk: .76, mySteal: .62, autoSteal: 1, gkGuess: .3, cpuShoot: .8, press: .75, mateSteal: .16, cpuRange: 165, cpuPass: .34 },
+  HARD: { cpuSpd: .94, cpuTackle: 1.3, cpuErr: 8, cpuGk: .88, myGk: .68, mySteal: .52, autoSteal: .8, gkGuess: .4, cpuShoot: .98, press: .68, mateSteal: .12, cpuRange: 185, cpuPass: .4 } };
 let diffName = 'EASY'; try { diffName = localStorage.getItem('ra-football-diff') || 'EASY'; } catch (e) {}
 if (!DIFF[diffName]) diffName = 'EASY';
 const dif = () => DIFF[diffName];
@@ -224,6 +224,13 @@ function bestPass(p, dir) {
     if (q.team !== p.team || q.idx === p.idx || q.gk) return;
     const dx = q.x - p.x, dy = q.y - p.y, d = hyp(dx, dy); if (d < 14 || d > 190) return;
     let s = (fwd(p.team) * dy) * .5 - d * .12 + Math.min(34, oppDist(q)) * 1.3;
+    // Lane check: an opponent close to the line of the pass will cut it out.
+    PL.forEach(o => {
+      if (o.team === p.team) return;
+      const t = clamp(((o.x - p.x) * dx + (o.y - p.y) * dy) / (d * d), 0, 1);
+      const off = hyp(p.x + dx * t - o.x, p.y + dy * t - o.y);
+      if (t > .05 && t < .95 && off < 14) s -= (14 - off) * 6;
+    });
     if (dir && (dir.x || dir.y)) s += ((dx * dir.x + dy * dir.y) / (d * hyp(dir.x, dir.y))) * 70;
     if (s > bs) { bs = s; best = q.idx; }
   });
@@ -258,6 +265,8 @@ function ballOut() {
   }
   restartFrom(1 - ball.last, clamp(ball.x, X0 + 2, X1 - 2), clamp(ball.y, Y0 + 6, Y1 - 6), 'THROW-IN');
 }
+// The penalty area: a keeper holding the ball in here cannot be tackled.
+const inOwnBox = p => Math.abs(p.y - own(p.team)) < 46 && p.x > 58 && p.x < 152;
 function gkSkill(t) { const d = dif(); return t === 0 ? d.myGk + (TEAMS[G.you].def - 3) * .03 : d.cpuGk + (TEAMS[G.opp].def - 3) * .04; }
 
 function matchUpdate(dt) {
@@ -289,6 +298,11 @@ function matchUpdate(dt) {
     if (p.stun > 0) { p.stun -= dt; p.vx *= .8; p.vy *= .8; return; }
     const base = p.team === 1 ? Math.min(SPD * .99, SPD * d.cpuSpd * (1 + (TEAMS[G.opp].atk - 3) * .02)) : SPD;
     if (p.team === 0 && p.idx === G.ctrl) {
+      // A keeper the player is holding the ball with clears it after 3 s.
+      if (p.gk && owner === p) {
+        p.userHold = (p.userHold || 0) + dt;
+        if (p.userHold > 3000) { p.userHold = 0; const q = bestPass(p); if (q >= 0) pass(p, PL[q]); else kick(p, CX + (rand() - .5) * 80, CY, 190, 80); return; }
+      } else p.userHold = 0;
       const mx = held.x, my = held.y, m = hyp(mx, my);
       const spd = owner === p ? SPD * .9 * myAtk : SPD;
       if (m) { p.vx = mx / m * spd; p.vy = my / m * spd; } else { p.vx = p.vy = 0; }
@@ -310,10 +324,10 @@ function matchUpdate(dt) {
       if (p.think <= 0) {
         p.think = 260;
         const dg = hyp(CX - p.x, own(0) - p.y);
-        if (dg < 150 && rand() < (dg < 90 ? .55 : .2) * d.cpuShoot) { const gk0 = PL.find(q => q.team === 0 && q.gk); const far = gk0 && gk0.x > CX ? GL + 5 : GR - 5; shoot(p, rand() < .7 ? far : pick([GL + 5, GR - 5]), d.cpuErr); return; }
+        if (dg < d.cpuRange && rand() < (dg < 90 ? .55 : dg < 150 ? .25 : .1) * d.cpuShoot) { const gk0 = PL.find(q => q.team === 0 && q.gk); const far = gk0 && gk0.x > CX ? GL + 5 : GR - 5; shoot(p, rand() < .7 ? far : pick([GL + 5, GR - 5]), d.cpuErr); return; }
         // An open team-mate further up the pitch gets the ball.
-        if (rand() < .22) { const q = bestPass(p); if (q >= 0 && PL[q].y > p.y + 25 && oppDist(PL[q]) > 22) { pass(p, PL[q]); return; } }
-        if (oppDist(p) < 16 && rand() < .45) { const q = bestPass(p); if (q >= 0) { pass(p, PL[q]); return; } }
+        if (rand() < d.cpuPass) { const q = bestPass(p); if (q >= 0 && PL[q].y > p.y + 20 && oppDist(PL[q]) > 18) { pass(p, PL[q]); return; } }
+        if (oppDist(p) < 16 && rand() < .6) { const q = bestPass(p); if (q >= 0) { pass(p, PL[q]); return; } }
         p.weave = (rand() - .5) * 70;
       }
       steer(p, clamp(CX + p.weave, X0 + 10, X1 - 10), own(0) - 18, base * .9);
@@ -339,8 +353,8 @@ function matchUpdate(dt) {
   if (ball.owner >= 0) {
     const o = PL[ball.owner]; ball.x = o.x + o.fx * 4; ball.y = o.y + o.fy * 4 + 1; ball.z = 0;
     if (G.grace <= 0) PL.forEach(q => {
-      if (o.gk || q.team === o.team || q.gk || q.stun > 0 || hyp(q.x - o.x, q.y - o.y) > 6) return;
-      const rate = q.team === 1 ? d.cpuTackle : (q.idx === G.ctrl ? d.autoSteal : .3);
+      if ((o.gk && inOwnBox(o)) || q.team === o.team || q.gk || q.stun > 0 || hyp(q.x - o.x, q.y - o.y) > 6) return;
+      const rate = q.team === 1 ? d.cpuTackle : (q.idx === G.ctrl ? d.autoSteal : d.mateSteal);
       if (ball.owner === o.idx && rand() < rate * s) steal(q, o);
     });
   } else {
@@ -383,7 +397,7 @@ function userA() {
   if (ball.owner === c.idx) { const q = bestPass(c, { x: held.x || c.fx, y: held.y || c.fy }); if (q >= 0) pass(c, PL[q]); }
   else if (c.stun <= 0) {
     const o = ball.owner >= 0 ? PL[ball.owner] : null;
-    if (o && o.team === 1 && !o.gk && hyp(o.x - c.x, o.y - c.y) < 12 && G.grace <= 0) {
+    if (o && o.team === 1 && !(o.gk && inOwnBox(o)) && hyp(o.x - c.x, o.y - c.y) < 12 && G.grace <= 0) {
       if (rand() < dif().mySteal + (hyp(o.x - c.x, o.y - c.y) < 6 ? .15 : 0)) steal(c, o);
       else { c.stun = 450; c.x += (o.x - c.x) * .5; c.y += (o.y - c.y) * .5; tone(140, .08, 'triangle'); }
     } else { c.x += c.fx * 5; c.y += c.fy * 5; }
@@ -490,7 +504,7 @@ function endMatch() {
   if (hooks.canShare()) opts.push({ label: 'SHARE SCORE', fn: () => hooks.share(myGoals) });
   // Freeze the match (or shootout) behind the result card.
   G.pause = 1e9; G.after = null; if (G.pens) G.pens.phase = 'done';
-  hooks.matchOver(myGoals, () => panel({ title: result > 0 ? 'YOU WIN!' : result < 0 ? 'YOU LOSE' : 'FULL TIME', kind: 'card', lines, opts }));
+  hooks.matchOver(myGoals, () => panel({ title: result > 0 ? 'YOU WIN!' : result < 0 ? 'YOU LOSE' : 'FULL TIME', kind: 'card', lines, opts }), diffName !== 'EASY');
 }
 function simRes(a, bb) { const p = .5 + ((TEAMS[a].atk + TEAMS[a].def) - (TEAMS[bb].atk + TEAMS[bb].def)) * .06; return rand() < p ? { w: a, l: bb } : { w: bb, l: a }; }
 function startCup(i) {

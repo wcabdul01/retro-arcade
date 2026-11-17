@@ -40,8 +40,8 @@ const TARGETS: Record<GameId, { base: number; unit: string; fixed?: boolean }> =
   sudoku: { base: 150, unit: "POINTS" },
   // Solitaire only scores a finished game, so the challenge is to win one.
   solitaire: { base: 520, unit: "POINTS", fixed: true },
-  "retro-cricket": { base: 25, unit: "RUNS" },
-  "retro-kick": { base: 2, unit: "GOALS" },
+  "retro-cricket": { base: 40, unit: "RUNS" },
+  "retro-kick": { base: 3, unit: "GOALS" },
 };
 
 export function dayKey(date: Date): string {

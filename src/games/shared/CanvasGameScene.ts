@@ -120,11 +120,12 @@ export class CanvasGameScene extends Phaser.Scene {
       soundOn: () => Settings.soundEnabled,
       leftHanded: () => Settings.leftHanded,
       buzz: (strong) => vibrate(strong ? ImpactStyle.Heavy : ImpactStyle.Light),
-      matchOver: (score, show) => {
+      matchOver: (score, show, ranked = true) => {
         // Result first; any ad waits until the player leaves the result.
         countFinishedGame(this, REVIEW_DELAY_MS);
         Stats.recordGame(this.gameId, score);
-        PlayServices.afterGame(this.gameId, score);
+        // Leaderboards take Normal and Hard results only (Easy is farmable).
+        PlayServices.afterGame(this.gameId, ranked ? score : 0);
         show();
       },
       leaveResult: (done) => void AdsManager.showInterstitial(done),
