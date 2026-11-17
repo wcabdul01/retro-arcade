@@ -25,7 +25,7 @@ export class UpdateScene extends Phaser.Scene {
         .text(cx, y, s, { fontFamily: FONT_FAMILY, fontSize: `${size}px`, color: "#16170f", align: "center", lineSpacing: 8 })
         .setOrigin(0.5);
     };
-    text(top + 50, "UPDATE READY", 18);
+    text(top + 50, "UPDATE AVAILABLE", 16);
     text(top + 112, "A NEW VERSION OF\nRETRO ARCADE IS AVAILABLE", 11);
     createButton(this, cx, top + 200, "UPDATE NOW", () => {
       void AppUpdate.start();
