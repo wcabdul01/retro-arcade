@@ -47,6 +47,24 @@ const CENTERED_OFFSET_Y = (GAME_HEIGHT - (CONTENT_BOTTOM - CONTENT_TOP)) / 2 - C
 const BANNER_HEIGHT_PX = 50;
 const BANNER_CLEARANCE_PX = 18;
 
+// A game flagged isNew shows a NEW tag for this long, counted from the first
+// time this phone opened a version of the app that has the game.
+const NEW_TAG_DAYS = 21;
+
+function isStillNew(gameId: string): boolean {
+  try {
+    const key = `ra-new-since-${gameId}`;
+    let since = Number(localStorage.getItem(key));
+    if (!since) {
+      since = Date.now();
+      localStorage.setItem(key, String(since));
+    }
+    return Date.now() - since < NEW_TAG_DAYS * 24 * 60 * 60 * 1000;
+  } catch {
+    return false;
+  }
+}
+
 /** Vertical shift for the whole lobby block: centred, but moved up when the
  * banner ad would otherwise sit on or too near the EXIT button. */
 function layoutOffsetY(): number {
@@ -95,7 +113,8 @@ export class HubScene extends Phaser.Scene {
       const y = GRID_TOP + OFFSET_Y + row * (TILE_HEIGHT + GAP) + TILE_HEIGHT / 2;
       const highScore = saveData?.highScores[game.id];
 
-      this.createTile(x, y, game.title, game.tagline, highScore, game.bestLabel ?? "BEST", () => {
+      const showNew = game.isNew === true && isStillNew(game.id);
+      this.createTile(x, y, game.title, game.tagline, highScore, game.bestLabel ?? "BEST", showNew, () => {
         // Games with their own title screen go straight in.
         if (game.ownTitle) {
           Purchases.noteGamePlayed();
@@ -183,6 +202,7 @@ export class HubScene extends Phaser.Scene {
     tagline: string,
     highScore: number | undefined,
     bestLabel: string,
+    showNew: boolean,
     onClick: () => void
   ): void {
     const bg = this.add
@@ -218,6 +238,17 @@ export class HubScene extends Phaser.Scene {
           fontSize: "8px",
           color: "#16170f",
         })
+        .setOrigin(0.5);
+    }
+
+    // NEW tag in the bottom-right corner, inside the tile border and clear
+    // of the title, tagline and score line.
+    if (showNew) {
+      const tagX = x + TILE_WIDTH / 2 - 26;
+      const tagY = y + TILE_HEIGHT / 2 - 15;
+      this.add.rectangle(tagX, tagY, 36, 16, GB.DARKEST);
+      this.add
+        .text(tagX + 1, tagY + 1, "NEW", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#abb18c" })
         .setOrigin(0.5);
     }
 

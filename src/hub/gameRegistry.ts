@@ -22,6 +22,9 @@ export interface GameMeta {
   ownTitle?: boolean;
   /** Word shown before the lobby tile number instead of "BEST". */
   bestLabel?: string;
+  /** Shows a NEW tag on the lobby tile for the first few weeks (see
+   * HubScene.isStillNew). Remove the flag when adding the next new game. */
+  isNew?: boolean;
 }
 
 export const GAMES: GameMeta[] = [
@@ -101,6 +104,7 @@ export const GAMES: GameMeta[] = [
     tagline: "Bat, bowl, win the cup",
     howToPlay: "Bat: arrows aim, A hits low, B lofts.\nSwing as the ball arrives.\nBowl: arrows aim, A pace, B spin.",
     entryScene: "RetroCricket.Game",
+    isNew: true,
     ownTitle: true,
     bestLabel: "CUPS",
   },
@@ -110,6 +114,7 @@ export const GAMES: GameMeta[] = [
     tagline: "Six-a-side cup",
     howToPlay: "Arrows run. A passes or tackles.\nB shoots or switches player.\nCup draws go to penalties.",
     entryScene: "RetroKick.Game",
+    isNew: true,
     ownTitle: true,
     bestLabel: "CUPS",
   },
