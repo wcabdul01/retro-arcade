@@ -30,6 +30,7 @@ export class GameScene extends Phaser.Scene {
   private dropTimer!: Phaser.Time.TimerEvent;
   private risingTimer!: Phaser.Time.TimerEvent;
   private risingIntervalMs = RISING.INITIAL_INTERVAL_MS;
+  private lastGapCol = -1;
   private score = 0;
   private lines = 0;
   private level = 1;
@@ -49,6 +50,7 @@ export class GameScene extends Phaser.Scene {
     this.lines = 0;
     this.level = 1;
     this.risingIntervalMs = RISING.INITIAL_INTERVAL_MS;
+    this.lastGapCol = -1;
     this.gameOver = false;
     this.nextType = randomPieceType();
   }
@@ -247,10 +249,15 @@ export class GameScene extends Phaser.Scene {
 
   private insertRisingRow(): void {
     if (this.gameOver) return;
+    // Holes usually stay in the same column as the row below, so a row can
+    // be cleared by dropping one piece down a well, not by filling scattered
+    // single holes.
     const gapCount = Phaser.Math.Between(RISING.MIN_GAPS, RISING.MAX_GAPS);
     const gaps = new Set<number>();
+    if (this.lastGapCol < 0 || Math.random() < 0.3) this.lastGapCol = Phaser.Math.Between(0, COLS - 1);
+    gaps.add(this.lastGapCol);
     while (gaps.size < gapCount) {
-      gaps.add(Phaser.Math.Between(0, COLS - 1));
+      gaps.add(Phaser.Math.Clamp(this.lastGapCol + (Math.random() < 0.5 ? -1 : 1), 0, COLS - 1));
     }
     const newRow = Array.from({ length: COLS }, (_, x) => (gaps.has(x) ? 0 : RISING.GARBAGE_COLOR_INDEX));
     this.board.grid.shift();

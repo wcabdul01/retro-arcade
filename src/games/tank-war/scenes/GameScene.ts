@@ -43,6 +43,7 @@ interface GameSceneData {
   levelIndex?: number;
   score?: number;
   lives?: number;
+  continued?: boolean;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -59,6 +60,7 @@ export class GameScene extends Phaser.Scene {
   private levelIndex = 0;
   private score = 0;
   private levelStartedAt = 0;
+  private continued = false;
   private base!: Phaser.GameObjects.Rectangle;
   private baseLost = false;
   private lives = GAMEPLAY.START_LIVES;
@@ -81,6 +83,7 @@ export class GameScene extends Phaser.Scene {
     this.lastPlayerFire = 0;
     this.touchDirection = null;
     this.levelIndex = data.levelIndex ?? 0;
+    this.continued = data.continued ?? false;
     this.score = data.score ?? 0;
     this.lives = data.lives ?? GAMEPLAY.START_LIVES;
     this.gameOver = false;
@@ -197,6 +200,12 @@ export class GameScene extends Phaser.Scene {
   private buildBase(col: number): void {
     const x = cellToX(col);
     const y = cellToY(ARENA.ROWS - 1);
+    // Brick wall round the flag (left, top-left, top, top-right, right).
+    [[-1, 0], [-1, -1], [0, -1], [1, -1], [1, 0]].forEach(([dc, dr]) => {
+      const c = col + dc;
+      const r = ARENA.ROWS - 1 + dr;
+      if (c >= 0 && c < ARENA.COLS) this.walls.push(new Wall(this, cellToX(c), cellToY(r)));
+    });
     this.base = this.add.rectangle(x, y, 26, 26, APP_COLORS.BACKGROUND).setStrokeStyle(3, TW_COLORS.PLAYER);
     this.physics.add.existing(this.base, true);
     // Flag: pole and pennant.
@@ -381,7 +390,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.pause();
     sfx.win();
     this.time.delayedCall(1200, () => {
-      this.scene.restart({ levelIndex: nextIndex, score: this.score, lives: this.lives });
+      this.scene.restart({ levelIndex: nextIndex, score: this.score, lives: this.lives, continued: this.continued });
     });
   }
 
@@ -399,6 +408,6 @@ export class GameScene extends Phaser.Scene {
     const updated = { ...saved, highScores: { ...saved.highScores, "tank-war": highScore } };
     await adapter.saveData(updated);
     this.registry.set("saveData", updated);
-    this.scene.start("TankWar.GameOver", { win, score: this.score, highScore, levelIndex: this.levelIndex, baseLost: this.baseLost });
+    this.scene.start("TankWar.GameOver", { win, score: this.score, highScore, levelIndex: this.levelIndex, baseLost: this.baseLost, continued: this.continued });
   }
 }

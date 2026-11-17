@@ -14,6 +14,7 @@ import {
   PLAYFIELD_WIDTH,
   PLAYFIELD_HEIGHT,
   PLAYFIELD_BOTTOM,
+  HUD_ROW_Y,
   DPAD_X,
   DPAD_Y,
   BUTTON_X,
@@ -40,6 +41,9 @@ export class GameScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private gameOver = false;
   private boosting = false;
+  private lives = 3;
+  private safeUntil = 0;
+  private livesText!: Phaser.GameObjects.Text;
 
   constructor() {
     super("FormulaRacing.Game");
@@ -57,6 +61,8 @@ export class GameScene extends Phaser.Scene {
     this.score = 0;
     this.gameOver = false;
     this.boosting = false;
+    this.lives = 3;
+    this.safeUntil = 0;
   }
 
   create(): void {
@@ -186,10 +192,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   private drawRoad(): void {
-    const boxCenterX = PLAYFIELD_X + PLAYFIELD_WIDTH / 2;
     this.scoreText = this.add
-      .text(boxCenterX, 40, "Score: 0", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
-      .setOrigin(0.5);
+      .text(PLAYFIELD_X, HUD_ROW_Y, "Score: 0", { fontFamily: FONT_FAMILY, fontSize: "12px", color: "#16170f" })
+      .setOrigin(0, 0.5);
+    this.livesText = this.add
+      .text(PLAYFIELD_X + PLAYFIELD_WIDTH, HUD_ROW_Y, "Lives: 3", { fontFamily: FONT_FAMILY, fontSize: "12px", color: "#16170f" })
+      .setOrigin(1, 0.5);
     this.add
       .rectangle(
         PLAYFIELD_X + PLAYFIELD_WIDTH / 2,
@@ -262,6 +270,18 @@ export class GameScene extends Phaser.Scene {
 
   private handleCrash: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = () => {
     if (this.gameOver) return;
+    if (this.time.now < this.safeUntil) return;
+    // Three cars per race: a crash costs one and clears the road ahead.
+    this.lives -= 1;
+    this.livesText.setText(`Lives: ${this.lives}`);
+    if (this.lives > 0) {
+      sfx.hurt();
+      this.safeUntil = this.time.now + 1500;
+      this.obstacles.forEach((o) => o.destroy());
+      this.obstacles.length = 0;
+      this.tweens.add({ targets: this.player, alpha: 0.2, duration: 120, yoyo: true, repeat: 5, onComplete: () => this.player.setAlpha(1) });
+      return;
+    }
     this.gameOver = true;
     this.spawnTimer?.remove();
     this.physics.pause();

@@ -31,6 +31,8 @@ interface ContinueState {
   current: Grid;
   filledCount: number;
   totalEmpty: number;
+  /** Clock start of the original game (time bonus keeps counting). */
+  startedAt?: number;
 }
 
 interface GameSceneData {
@@ -113,7 +115,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.startedAt = this.time.now;
+    // A continued puzzle keeps its clock (no fresh time bonus).
+    this.startedAt = this.continueState?.startedAt ?? this.time.now;
     this.cameras.main.setBackgroundColor(APP_COLORS.BACKGROUND);
     this.drawHeader();
     createPauseButton(this);
@@ -585,7 +588,8 @@ export class GameScene extends Phaser.Scene {
           current: this.current,
           filledCount: this.filledCount,
           totalEmpty: this.totalEmpty,
+          startedAt: this.startedAt,
         };
-    this.scene.start("Sudoku.GameOver", { win, score: this.score, highScore, resumeState });
+    this.scene.start("Sudoku.GameOver", { win, score: this.score, highScore, resumeState, continued: this.continueState !== null });
   }
 }

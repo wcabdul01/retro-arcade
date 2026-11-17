@@ -32,9 +32,12 @@ import { getGameMeta } from "../../../hub/gameRegistry";
 interface GameSceneData {
   levelIndex?: number;
   scoreManager?: ScoreManager;
+  /** This run has used its continue. */
+  continued?: boolean;
 }
 
 export class GameScene extends Phaser.Scene {
+  private continued = false;
   private paddle!: Paddle;
   private balls: Ball[] = [];
   private bricks: Brick[] = [];
@@ -50,6 +53,7 @@ export class GameScene extends Phaser.Scene {
 
   init(data: GameSceneData): void {
     this.levelIndex = data.levelIndex ?? 0;
+    this.continued = data.continued ?? false;
     this.balls = [];
     this.bricks = [];
     this.ending = false;
@@ -244,7 +248,7 @@ export class GameScene extends Phaser.Scene {
     sfx.lineClear();
     const nextIndex = this.levelIndex + 1;
     this.time.delayedCall(1200, () => {
-      this.scene.restart({ levelIndex: nextIndex, scoreManager: this.scoreManager });
+      this.scene.restart({ levelIndex: nextIndex, scoreManager: this.scoreManager, continued: this.continued });
     });
   }
 
@@ -273,6 +277,7 @@ export class GameScene extends Phaser.Scene {
       score: this.scoreManager.score,
       highScore,
       levelIndex: this.levelIndex,
+      continued: this.continued,
     });
   }
 }

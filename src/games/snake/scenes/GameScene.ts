@@ -75,16 +75,26 @@ export class GameScene extends Phaser.Scene {
     });
 
     // Swipe anywhere on the playfield to turn.
-    this.input.on("pointerup", (p: Phaser.Input.Pointer) => {
-      const downY = gameUnits(p.downY);
-      if (downY < PLAYFIELD_Y || downY > PLAYFIELD_Y + PLAYFIELD_HEIGHT) return;
-      const dx = gameUnits(p.upX - p.downX);
-      const dy = gameUnits(p.upY - p.downY);
+    // Swipe anywhere on the playfield to turn: the turn happens as soon as
+    // the finger has moved 24 units, and each further 24 units can turn again.
+    let swipeFrom: { x: number; y: number } | null = null;
+    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
+      const y = gameUnits(p.y);
+      swipeFrom = y >= PLAYFIELD_Y && y <= PLAYFIELD_Y + PLAYFIELD_HEIGHT ? { x: gameUnits(p.x), y } : null;
+    });
+    this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
+      if (!swipeFrom || !p.isDown) return;
+      const x = gameUnits(p.x);
+      const y = gameUnits(p.y);
+      const dx = x - swipeFrom.x;
+      const dy = y - swipeFrom.y;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
       sfx.move();
       if (Math.abs(dx) > Math.abs(dy)) this.setDirection(dx < 0 ? -1 : 1, 0);
       else this.setDirection(0, dy < 0 ? -1 : 1);
+      swipeFrom = { x, y };
     });
+    this.input.on("pointerup", () => (swipeFrom = null));
 
     this.createControls();
     createPauseButton(this);
@@ -180,6 +190,9 @@ export class GameScene extends Phaser.Scene {
     this.gameOver = true;
     this.tickTimer.remove();
     sfx.gameOver();
+    // A short flash so the crash is seen before the game-over screen.
+    this.cameras.main.flash(250, 22, 23, 15);
+    await new Promise<void>((resolve) => this.time.delayedCall(650, () => resolve()));
     const adapter = getPlatformAdapter();
     const saved = await adapter.loadData();
     const highScore = Math.max(saved.highScores["snake"] ?? 0, this.score);

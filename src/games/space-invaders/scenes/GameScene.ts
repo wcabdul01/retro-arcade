@@ -29,6 +29,7 @@ interface GameSceneData {
   score?: number;
   wave?: number;
   lives?: number;
+  continued?: boolean;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -39,6 +40,8 @@ export class GameScene extends Phaser.Scene {
   private shields: Phaser.GameObjects.Rectangle[] = [];
   private saucer: Phaser.GameObjects.Rectangle | null = null;
   private saucerTimer: Phaser.Time.TimerEvent | null = null;
+  private targetX: number | null = null;
+  private continued = false;
   private fleetDir = 1;
   private stepMs = FLEET.MAX_STEP_MS;
   private stepTimer!: Phaser.Time.TimerEvent;
@@ -56,9 +59,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   init(data: GameSceneData): void {
+    this.continued = data.continued ?? false;
     this.invaders.length = 0;
     this.playerBullets.length = 0;
     this.invaderBullets.length = 0;
+    this.targetX = null;
     this.shields.length = 0;
     this.saucer = null;
     this.fleetDir = 1;
@@ -83,11 +88,11 @@ export class GameScene extends Phaser.Scene {
     // D-pad, FIRE, pause and help buttons never drag it across the screen.
     const inField = (y: number): boolean => y >= PLAYFIELD_Y && y <= PLAYFIELD_BOTTOM;
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
-      if (inField(gameUnits(p.isDown ? p.downY : p.y))) this.player.moveTo(gameUnits(p.x));
+      if (inField(gameUnits(p.isDown ? p.downY : p.y))) this.targetX = gameUnits(p.x);
     });
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
       if (!inField(gameUnits(p.y))) return;
-      this.player.moveTo(gameUnits(p.x));
+      this.targetX = gameUnits(p.x);
       this.tryFire();
     });
     this.input.keyboard?.on("keydown-LEFT", () => this.player.moveTo(this.player.x - 30));
@@ -177,8 +182,15 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  update(): void {
+  update(_time: number, delta: number): void {
     if (this.gameOver) return;
+    // The ship glides to the finger (fast, but not an instant jump).
+    if (this.targetX !== null) {
+      const dx = this.targetX - this.player.x;
+      const step = Math.sign(dx) * Math.min(Math.abs(dx), (700 * delta) / 1000);
+      this.player.moveTo(this.player.x + step);
+      if (Math.abs(dx) < 1) this.targetX = null;
+    }
     if (this.saucer && (this.saucer.x < PLAYFIELD_X + 17 || this.saucer.x > PLAYFIELD_X + PLAYFIELD_WIDTH - 17)) {
       this.saucer.destroy();
       this.saucer = null;
@@ -278,7 +290,17 @@ export class GameScene extends Phaser.Scene {
       }
     }
     if (maxY >= this.player.y - 40) {
-      this.endGame();
+      // The fleet reaching the ship costs a life and sends it back up.
+      sfx.hurt();
+      this.lives -= 1;
+      this.livesText.setText(`Lives: ${this.lives}`);
+      if (this.lives <= 0) {
+        this.endGame();
+        return;
+      }
+      const lift = Math.min(maxY - (PLAYFIELD_Y + FLEET.TOP_OFFSET + FLEET.CELL_H / 2), FLEET.STEP_DOWN * 8);
+      this.invaders.forEach((inv) => inv.moveBy(0, -lift));
+      this.buildShields();
       return;
     }
 
@@ -363,6 +385,6 @@ export class GameScene extends Phaser.Scene {
     };
     await adapter.saveData(updated);
     this.registry.set("saveData", updated);
-    this.scene.start("SpaceInvaders.GameOver", { score: this.score, highScore, wave: this.wave });
+    this.scene.start("SpaceInvaders.GameOver", { score: this.score, highScore, wave: this.wave, continued: this.continued });
   }
 }

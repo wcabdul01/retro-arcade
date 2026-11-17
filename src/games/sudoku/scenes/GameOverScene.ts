@@ -20,6 +20,7 @@ interface GameOverData {
   score: number;
   highScore: number;
   resumeState?: ResumeState;
+  continued?: boolean;
 }
 
 export class GameOverScene extends Phaser.Scene {
@@ -52,8 +53,8 @@ export class GameOverScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     let nextY = 420;
-    // Remove Ads owners continue for free, with no ad.
-    if (!data.win && data.resumeState) {
+    // One continue per run (free for Remove Ads owners).
+    if (!data.continued && !data.win && data.resumeState) {
       const resumeState = data.resumeState;
       const adText = this.add
         .text(GAME_WIDTH / 2, nextY - 34, "", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#545a41" })
@@ -81,6 +82,6 @@ export class GameOverScene extends Phaser.Scene {
     createButton(this, GAME_WIDTH / 2, nextY + 70, "MAIN MENU", () => {
       AdsManager.showInterstitial(() => this.scene.start("Hub"));
     });
-    addGameOverExtras(this, "sudoku", data.score, nextY + 140, "SHARE SCORE");
+    addGameOverExtras(this, "sudoku", data.score, nextY + 140, "SHARE SCORE", !data.continued);
   }
 }

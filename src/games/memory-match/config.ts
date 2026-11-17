@@ -18,7 +18,7 @@ export const DIFFICULTIES: MemoryDifficulty[] = [
 export const GRID_GAP = 6;
 
 export const TIMING = {
-  FLIP_BACK_DELAY_MS: 700,
+  FLIP_BACK_DELAY_MS: 550,
 };
 
 export const TILE_BACK_COLOR = GB.DARK;

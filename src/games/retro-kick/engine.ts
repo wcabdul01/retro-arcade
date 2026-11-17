@@ -107,7 +107,7 @@ const DIFFS = ['EASY', 'NORMAL', 'HARD'];
 const DIFF = {
   EASY: { cpuSpd: .84, cpuTackle: 1, cpuErr: 14, cpuGk: .75, myGk: .76, mySteal: .66, autoSteal: 1.3, gkGuess: .2, cpuShoot: .85, press: .85, mateSteal: .25, cpuRange: 170, cpuPass: .3 },
   NORMAL: { cpuSpd: .88, cpuTackle: 1, cpuErr: 11, cpuGk: .8, myGk: .76, mySteal: .62, autoSteal: 1, gkGuess: .3, cpuShoot: .8, press: .75, mateSteal: .16, cpuRange: 165, cpuPass: .34 },
-  HARD: { cpuSpd: .94, cpuTackle: 1.3, cpuErr: 8, cpuGk: .88, myGk: .68, mySteal: .52, autoSteal: .8, gkGuess: .4, cpuShoot: .98, press: .68, mateSteal: .12, cpuRange: 185, cpuPass: .4 } };
+  HARD: { cpuSpd: .96, cpuTackle: 1.7, cpuErr: 8, cpuGk: .88, myGk: .68, mySteal: .46, autoSteal: .8, gkGuess: .4, cpuShoot: .98, press: .62, mateSteal: .1, cpuRange: 185, cpuPass: .4 } };
 let diffName = 'EASY'; try { diffName = localStorage.getItem('ra-football-diff') || 'EASY'; } catch (e) {}
 if (!DIFF[diffName]) diffName = 'EASY';
 const dif = () => DIFF[diffName];
@@ -370,7 +370,7 @@ function matchUpdate(dt) {
         ball.tried[p.idx] = 1;
         if (rand() < gkSkill(p.team) * (sp > 215 ? .85 : 1.05) * (ball.shotFrom < 30 ? .85 : 1)) {
           if (sp < 225 && rand() < .6) { give(p); p.hold = 800; G.grace = 1200; say('SAVED!', '', 900); }
-          else { ball.vy = -ball.vy * .45; ball.vx = (rand() - .5) * 170; ball.last = p.team; p.kcool = 300; say('GREAT SAVE!', '', 900); }
+          else { ball.vy = -ball.vy * .3; ball.vx = (rand() - .5) * 120; ball.last = p.team; p.kcool = 300; say('GREAT SAVE!', '', 900); }
           tone(700, .06); return;
         }
         p.kcool = 200; continue;
@@ -435,7 +435,9 @@ function pensShoot() {
     // The keeper cannot see the aim; he leans toward where you have been
     // putting your kicks, so varying them pays.
     const hist = pn.hist || (pn.hist = []);
-    const guess = hist.length && rand() < dif().gkGuess * 1.6 ? pick(hist.slice(-2)).c : Math.floor(rand() * 3);
+    const counts = [0, 0, 0]; hist.forEach(k => counts[k.c]++);
+    const fav = counts.indexOf(Math.max(...counts));
+    const guess = hist.length && rand() < dif().gkGuess * 1.6 ? (rand() < .6 ? fav : pick(hist.slice(-3)).c) : Math.floor(rand() * 3);
     const gr = hist.length && rand() < .5 ? pick(hist.slice(-2)).r : (rand() < .4 ? 1 : 0);
     pn.dive = { c: guess, r: gr }; hist.push({ ...pn.kz });
   }
@@ -498,7 +500,7 @@ function endMatch() {
   if (G.mode === 'cup') {
     if (result > 0) opts = [G.round < 2 ? { label: 'NEXT ROUND', fn: () => { G.round++; bracket(); } } : { label: 'LIFT THE CUP', fn: champion }];
     else { clearCup(); lines.push(`OUT IN THE ${['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round]}`); opts = [{ label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }]; }
-  } else opts = [{ label: 'PLAY AGAIN', fn: () => hooks.leaveResult(() => startQuick(G.you)) }, { label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }];
+  } else opts = [{ label: 'PLAY AGAIN', fn: () => startQuick(G.you) }, { label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }];
   G.pensWinner = -1;
   const myGoals = G.score[0];
   if (hooks.canShare()) opts.push({ label: 'SHARE SCORE', fn: () => hooks.share(myGoals) });
@@ -734,7 +736,7 @@ function drawHelp() {
   sec('ON THE BALL', 176); rows([['ARROWS', 'RUN WITH THE BALL'], ['A', 'PASS THE WAY YOU FACE'], ['B', 'SHOOT'], ['B + LEFT', 'AIM AT THE LEFT POST']], 206, 84);
   sec('DEFENDING', 340); rows([['A', 'TACKLE'], ['B', 'SWITCH PLAYER']], 370, 84);
   txt('THE ARROW SHOWS YOUR PLAYER', 240, 436, 10); txt('YOUR NEAREST TEAM-MATE HELPS DEFEND', 240, 454, 9, D);
-  sec('PENALTIES', 480); rows([['ARROWS', 'AIM, A TO SHOOT'], ['ARROWS', 'DIVE, THEN UP = HIGH']], 510, 84);
+  sec('PENALTIES', 480); rows([['ARROWS', 'AIM, A TO SHOOT'], ['ARROWS', 'DIVE AS THE KICKER RUNS IN']], 510, 84);
   button({ x: 60, y: 720, w: 360, h: 50 }, true, 'CLOSE');
   drawControls('OK', 'BACK', 'A OR B TO CLOSE');
 }
@@ -779,7 +781,7 @@ function drawPensScreen() {
   else txt(pn.turn === 0 ? 'YOUR KICK' : 'YOU IN GOAL', 340, 818, 10);
   let aL = '', bL = '', hint = '';
   if (pn.turn === 0 && pn.phase === 'aim') { aL = 'SHOOT'; hint = 'ARROWS AIM   A SHOOT'; }
-  else if (pn.turn === 1 && (pn.phase === 'run' || pn.phase === 'fly')) { aL = 'STAY'; hint = 'LEFT/RIGHT DIVE  THEN UP = HIGH  A STAY'; }
+  else if (pn.turn === 1 && pn.phase === 'run') { aL = 'STAY'; hint = 'LEFT/RIGHT DIVE  THEN UP = HIGH  A STAY'; }
   drawControls(aL, bL, hint);
 }
 function render() {
@@ -797,9 +799,9 @@ function menuDir(dx, dy) {
   if (G.scr === 'pens' && !G.paused) {
     const pn = G.pens;
     if (pn.turn === 0 && pn.phase === 'aim') { pn.zone.c = clamp(pn.zone.c + dx, 0, 2); pn.zone.r = clamp(pn.zone.r - dy, 0, 1); tone(660, .02); }
-    else if (pn.turn === 1 && !pn.dive && (pn.phase === 'run' || (pn.phase === 'fly' && pn.t < 360))) { pn.dive = dx < 0 ? { c: 0, r: 0 } : dx > 0 ? { c: 2, r: 0 } : { c: 1, r: dy < 0 ? 1 : 0 }; tone(500, .03); }
+    else if (pn.turn === 1 && !pn.dive && pn.phase === 'run') { pn.dive = dx < 0 ? { c: 0, r: 0 } : dx > 0 ? { c: 2, r: 0 } : { c: 1, r: dy < 0 ? 1 : 0 }; tone(500, .03); }
     // A second press of UP during the dive makes it a high dive.
-    else if (pn.turn === 1 && pn.dive && dy < 0 && (pn.phase === 'run' || (pn.phase === 'fly' && pn.t < 360))) { pn.dive.r = 1; tone(560, .03); }
+    else if (pn.turn === 1 && pn.dive && dy < 0 && pn.phase === 'run') { pn.dive.r = 1; tone(560, .03); }
   }
 }
 function btn(id) {
@@ -809,7 +811,7 @@ function btn(id) {
   if (G.scr === 'pens') {
     const pn = G.pens;
     if (id === 'A' && pn.turn === 0 && pn.phase === 'aim') pensShoot();
-    else if (id === 'A' && pn.turn === 1 && !pn.dive && (pn.phase === 'run' || pn.phase === 'fly')) pn.dive = { c: 1, r: 0 };
+    else if (id === 'A' && pn.turn === 1 && !pn.dive && pn.phase === 'run') pn.dive = { c: 1, r: 0 };
     return;
   }
   if (G.scr === 'play' && G.pause <= 0) { if (id === 'A') userA(); else userB(); }

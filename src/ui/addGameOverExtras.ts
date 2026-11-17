@@ -63,7 +63,9 @@ export function addGameOverExtras(
   gameId: GameId,
   score: number,
   shareY: number,
-  label = "Share Score"
+  label = "Share Score",
+  /** False for a run that used a continue: it is not sent to the leaderboard. */
+  ranked = true
 ): void {
   const gameTitle = GAMES.find((g) => g.id === gameId)?.title ?? "Retro Arcade";
 
@@ -75,7 +77,7 @@ export function addGameOverExtras(
 
   countFinishedGame(scene);
   if (Stats.recordGame(gameId, score)) showDailyDone(scene, shareY + 62);
-  PlayServices.afterGame(gameId, score);
+  PlayServices.afterGame(gameId, ranked ? score : 0);
   void Reminders.askAfterFirstGame().then(() => Reminders.reschedule());
 }
 

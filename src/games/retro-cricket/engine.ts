@@ -433,7 +433,7 @@ const DIFFS = ['EASY', 'NORMAL', 'HARD'];
 // cpuBat: added to the danger the CPU batter feels (higher = wickets fall
 // faster). cpuAggro: how hard the CPU bats in the first innings. cpuMiss
 // scales how often the CPU misses the ball completely.
-const DIFF = { EASY: { win: [95, 170, 260], slow: 1.3, edge: .5, cpuBat: .12, cpuBowl: -1, cpuAggro: .45, cpuMiss: 1.1, cpuSmart: .62, cpuEdge: .7, guide: true },
+const DIFF = { EASY: { win: [95, 170, 260], slow: 1.3, edge: .5, cpuBat: .12, cpuBowl: -1, cpuAggro: .55, cpuMiss: .9, cpuSmart: .62, cpuEdge: .7, guide: true },
   NORMAL: { win: [62, 128, 200], slow: 1.1, edge: .8, cpuBat: 0, cpuBowl: 0, cpuAggro: .7, cpuMiss: .65, cpuSmart: .78, cpuEdge: .5, guide: true },
   HARD: { win: [50, 105, 170], slow: 1, edge: 1, cpuBat: -.04, cpuBowl: 1, cpuAggro: .85, cpuMiss: .5, cpuSmart: .9, cpuEdge: .35, guide: false } };
 let diffName = 'EASY'; try { diffName = localStorage.getItem('ra-cricket-diff') || 'EASY'; } catch (e) {}
@@ -506,7 +506,7 @@ function cpuSwing() {
     for (const dir of ['leg', 'straight', 'off']) for (const lf of [false, true]) { const sp = shotSpec(dir, lf), v = suit(sp, d.eff, d.len) + (lf ? aggro * .22 - .1 : 0) + rand() * .1; if (v > bv) { bv = v; spec = sp; } }
   } else spec = shotSpec(pick(['leg', 'straight', 'off']), rand() < .35);
   // A ball the batter has seen twice running is timed better as well.
-  const r = rand(), miss = (CPU_MISS[0] + CPU_MISS[1] * danger) * dif().cpuMiss, ok = Math.max(.04, .1 + .16 * danger - .08 * d.rep), good = .38;
+  const r = rand(), miss = (CPU_MISS[0] + CPU_MISS[1] * danger) * dif().cpuMiss * (d.acc > 0 ? 1.35 : d.acc < 0 ? .75 : 1), ok = Math.max(.04, .1 + .16 * danger - .08 * d.rep), good = .38;
   const q = r < miss ? 0 : r < miss + ok ? .45 : r < miss + ok + good ? .75 : 1;
   G.swung = true; startSwing(spec);
   if (q === 0) return;
@@ -516,7 +516,7 @@ function cpuSwing() {
 }
 function startAnim() {
   const o = G.out, r = Math.hypot(o.end.x, o.end.y);
-  G.anim = { t: 0, dur: 450 + 900 * Math.min(r, 1.15), start: o.chaser >= 0 ? fpos(o.chaser) : null };
+  G.anim = { t: 0, dur: o.runs === 0 && !o.wicket ? 300 : 450 + 900 * Math.min(r, 1.15), start: o.chaser >= 0 ? fpos(o.chaser) : null };
   G.view = 'field'; G.phase = 'field';
 }
 function finish(o) {
@@ -766,7 +766,7 @@ function endMatch() {
   if (G.mode === 'cup') {
     if (won) opts = [G.round < 2 ? { label: 'NEXT ROUND', fn: () => { G.round++; bracket(); } } : { label: 'LIFT THE CUP', fn: champion }];
     else { clearCup(); lines.push(`OUT IN THE ${['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round]}`); opts = [{ label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }]; }
-  } else opts = [{ label: 'PLAY AGAIN', fn: () => hooks.leaveResult(() => startQuick(G.you)) }, { label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }];
+  } else opts = [{ label: 'PLAY AGAIN', fn: () => startQuick(G.you) }, { label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }];
   const myRuns = so ? so.runs : (A.team === G.you ? A : B).runs;
   if (hooks.canShare()) opts.push({ label: 'SHARE SCORE', fn: () => hooks.share(myRuns) });
   G.phase = 'over';

@@ -68,7 +68,7 @@ export const GAMES: GameMeta[] = [
     id: "formula-racing",
     title: "Racing",
     tagline: "Dodge the traffic",
-    howToPlay: "Dodge the traffic. Hold BOOST to score faster.\nA close pass and each diamond pay a bonus.",
+    howToPlay: "Dodge the traffic. Hold BOOST to score faster.\nA close pass and each diamond pay a bonus.\nYou have three cars.",
     entryScene: "FormulaRacing.Game",
   },
   {

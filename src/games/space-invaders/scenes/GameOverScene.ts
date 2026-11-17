@@ -8,6 +8,7 @@ interface GameOverData {
   score: number;
   highScore: number;
   wave: number;
+  continued?: boolean;
 }
 
 export class GameOverScene extends Phaser.Scene {
@@ -39,8 +40,8 @@ export class GameOverScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     let nextY = 420;
-    // Remove Ads owners continue for free, with no ad.
-    {
+    // One continue per run (free for Remove Ads owners).
+    if (!data.continued) {
       const adText = this.add
         .text(GAME_WIDTH / 2, nextY - 34, "", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#545a41" })
         .setOrigin(0.5);
@@ -50,7 +51,7 @@ export class GameOverScene extends Phaser.Scene {
         AdsManager.showRewarded(
           "continue",
           () => {
-            this.scene.start("SpaceInvaders.Game", { score: data.score, wave: data.wave, lives: 1 });
+            this.scene.start("SpaceInvaders.Game", { score: data.score, wave: data.wave, lives: 1, continued: true });
           },
           () => {
             this.continuing = false;
@@ -67,6 +68,6 @@ export class GameOverScene extends Phaser.Scene {
     createButton(this, GAME_WIDTH / 2, nextY + 70, "Main Menu", () => {
       AdsManager.showInterstitial(() => this.scene.start("Hub"));
     });
-    addGameOverExtras(this, "space-invaders", data.score, nextY + 140);
+    addGameOverExtras(this, "space-invaders", data.score, nextY + 140, undefined, !data.continued);
   }
 }
