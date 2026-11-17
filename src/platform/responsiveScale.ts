@@ -113,7 +113,7 @@ function paintSurroundTexture(canvas: HTMLCanvasElement, left: number, top: numb
 }
 
 // Cards that dim the whole game behind them, and how dark (alpha of #16170f).
-const DIM_SCENES: Record<string, number> = { Pause: 0.55, HowToPlay: 0.55, RemoveAds: 0.6 };
+const DIM_SCENES: Record<string, number> = { Pause: 0.55, HowToPlay: 0.55, RemoveAds: 0.6, Update: 0.55 };
 
 /** The space around the canvas dims together with Pause, help and the No
  * Ads offer, so no light frame shows round a darkened game. */

@@ -11,6 +11,7 @@ import { createButton } from "../ui/createButton";
 import { drawGearIcon, drawNoAdsIcon } from "../ui/icons";
 import { canExitApp, exitApp } from "../platform/exitApp";
 import { Stats } from "../systems/Stats";
+import { AppUpdate } from "../systems/AppUpdate";
 import { gameYAboveScreenBottom } from "../platform/responsiveScale";
 import { Capacitor } from "@capacitor/core";
 
@@ -138,10 +139,14 @@ export class HubScene extends Phaser.Scene {
       EventBus.off(AD_FREE_CHANGED, redraw);
     });
 
-    // Now and then (see Purchases.shouldOffer), pop up the No Ads offer.
+    // A newer version on Play comes first; otherwise, now and then (see
+    // Purchases.shouldOffer), the No Ads offer.
+    void AppUpdate.shouldOffer().then((offer) => {
+      if (offer && this.scene.isActive() && !this.scene.isActive("RemoveAds")) this.scene.launch("Update");
+    });
     if (Purchases.shouldOffer()) {
       this.time.delayedCall(500, () => {
-        if (this.scene.isActive() && !this.scene.isActive("Settings") && !this.scene.isActive("Stats")) this.scene.launch("RemoveAds");
+        if (this.scene.isActive() && !this.scene.isActive("Settings") && !this.scene.isActive("Stats") && !this.scene.isActive("Update")) this.scene.launch("RemoveAds");
       });
     }
 

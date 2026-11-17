@@ -11,6 +11,7 @@ import { canPromptReview, requestReview, storePageUrl } from "../systems/Store";
 import { shouldPromptReview } from "../systems/reviewPrompt";
 import { Stats } from "../systems/Stats";
 import { PlayServices } from "../systems/PlayServices";
+import { Reminders } from "../systems/Reminders";
 import { FONT_FAMILY } from "../config/AppConfig";
 
 // Delay before the review sheet so the player sees their score first.
@@ -75,6 +76,7 @@ export function addGameOverExtras(
   countFinishedGame(scene);
   if (Stats.recordGame(gameId, score)) showDailyDone(scene, shareY + 62);
   PlayServices.afterGame(gameId, score);
+  void Reminders.askAfterFirstGame().then(() => Reminders.reschedule());
 }
 
 /** A line under the game-over buttons when this game completed today's challenge. */

@@ -9,6 +9,7 @@ import { canOpenStorePage, openFeedbackEmail, openStorePage } from "../systems/S
 import { AD_FREE_CHANGED, Purchases } from "../systems/Purchases";
 import { AdsManager } from "../systems/AdsManager";
 import { EventBus } from "../systems/EventBus";
+import { Reminders } from "../systems/Reminders";
 
 const ROW_STEP = 70;
 const PANEL_WIDTH = 300;
@@ -30,7 +31,7 @@ export class SettingsScene extends Phaser.Scene {
   create(data: SettingsSceneData): void {
     this.busy = false;
     const canBuy = Purchases.isSupported && !AdsManager.isAdFree;
-    const rowCount = 6 + (canBuy ? 1 : 0) + (canOpenStorePage() ? 1 : 0) + (Purchases.isSupported ? 1 : 0);
+    const rowCount = 6 + (Reminders.isSupported ? 1 : 0) + (canBuy ? 1 : 0) + (canOpenStorePage() ? 1 : 0) + (Purchases.isSupported ? 1 : 0);
     const panelHeight = TITLE_SPACE + rowCount * ROW_STEP + STATUS_SPACE;
     const centerY = GAME_HEIGHT / 2;
     const top = centerY - panelHeight / 2;
@@ -68,6 +69,16 @@ export class SettingsScene extends Phaser.Scene {
     );
 
     this.createCycleControl(next(), "CONTRAST", () => `${Settings.contrastPercent}%`, () => Settings.cycleContrast());
+
+    // Daily challenge and streak reminders (phone notifications).
+    if (Reminders.isSupported) {
+      this.createToggle(
+        next(),
+        "REMINDERS",
+        () => Reminders.enabled,
+        () => void Reminders.setEnabled(!Reminders.enabled)
+      );
+    }
 
     // Left-handed layout swaps the D-pad and the action buttons. A game
     // already open picks it up the next time it starts.

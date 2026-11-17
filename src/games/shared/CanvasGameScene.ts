@@ -12,6 +12,7 @@ import { canShare, countFinishedGame, shareScore } from "../../ui/addGameOverExt
 import { getGameMeta, type GameId } from "../../hub/gameRegistry";
 import { Stats } from "../../systems/Stats";
 import { PlayServices } from "../../systems/PlayServices";
+import { Reminders } from "../../systems/Reminders";
 import type { Engine, EngineHooks } from "./engine";
 
 export type EngineFactory = (canvas: HTMLCanvasElement, hooks: EngineHooks) => Engine;
@@ -126,6 +127,7 @@ export class CanvasGameScene extends Phaser.Scene {
         Stats.recordGame(this.gameId, score);
         // Leaderboards take Normal and Hard results only (Easy is farmable).
         PlayServices.afterGame(this.gameId, ranked ? score : 0);
+        void Reminders.askAfterFirstGame().then(() => Reminders.reschedule());
         show();
       },
       leaveResult: (done) => void AdsManager.showInterstitial(done),

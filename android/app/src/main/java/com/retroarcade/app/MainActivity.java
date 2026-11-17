@@ -38,6 +38,12 @@ public class MainActivity extends BridgeActivity {
         } catch (ClassNotFoundException ignored) {
             // Ad-free build.
         }
+        // In-app update prompt: Play build only (src/play).
+        try {
+            registerPlugin((Class<? extends Plugin>) Class.forName("com.retroarcade.app.AppUpdatePlugin"));
+        } catch (ClassNotFoundException ignored) {
+            // Huawei build: AppGallery handles updates itself.
+        }
         // Cloud save: only in the Play build once a Play Games project ID is set.
         try {
             registerPlugin((Class<? extends Plugin>) Class.forName("com.retroarcade.app.PlayGamesPlugin"));

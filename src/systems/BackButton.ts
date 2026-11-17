@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { openPause } from "../ui/createPauseButton";
+import { Reminders } from "./Reminders";
 
 /** A scene that wants the Android back button implements this. Return true
  * when the press was used. */
@@ -58,8 +59,12 @@ export function installBackButton(game: Phaser.Game): void {
     void App.addListener("backButton", () => onBack(game));
     // Leaving the app mid-game (a call, the home button) pauses the game.
     void App.addListener("appStateChange", ({ isActive }) => {
-      if (!isActive) pauseRunningGame(game);
+      if (!isActive) {
+        pauseRunningGame(game);
+        void Reminders.reschedule();
+      }
     });
+    void Reminders.reschedule();
   } else {
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) pauseRunningGame(game);

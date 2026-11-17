@@ -143,6 +143,8 @@ dependencies {
         implementation "com.huawei.hms:iap:6.16.6.305"
     } else {
         implementation "com.android.billingclient:billing:9.1.0"
+        // In-app update prompt (AppUpdatePlugin.java in src/play).
+        implementation "com.google.android.play:app-update:2.1.0"
     }
     if (playGamesEnabled) {
         implementation "com.google.android.gms:play-services-games-v2:22.1.0"
