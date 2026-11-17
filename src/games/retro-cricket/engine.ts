@@ -296,7 +296,7 @@ function bigSprite(rows, px, py, s, map = { '#': K, '+': M }) { rows.forEach((r,
 const TEAMS = [
   { name: 'CORAL COAST', code: 'CCT', bat: 4, bowl: 3 }, { name: 'NORTHFIELD', code: 'NFD', bat: 3, bowl: 4 },
   { name: 'SANDHAVEN', code: 'SHV', bat: 5, bowl: 2 }, { name: 'IRONBRIDGE', code: 'IRB', bat: 2, bowl: 5 },
-  { name: 'MONSOON BAY', code: 'MNB', bat: 4, bowl: 4 }, { name: 'HIGHVELD', code: 'HVD', bat: 3, bowl: 3 },
+  { name: 'MONSOON BAY', code: 'MNB', bat: 4, bowl: 4 }, { name: 'ZEYLAN', code: 'ZEY', bat: 3, bowl: 3 },
   { name: 'LAGOON ISLES', code: 'LGI', bat: 2, bowl: 3 }, { name: 'REDFORT', code: 'RDF', bat: 3, bowl: 2 }];
 function flag(i, fx0, fy0, w = 36, h = 24) {
   x.save(); x.beginPath(); x.rect(fx0, fy0, w, h); x.clip();

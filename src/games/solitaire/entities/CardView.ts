@@ -60,7 +60,7 @@ export class CardView extends Phaser.GameObjects.Container {
     this.bg.setStrokeStyle(on ? 3 : 2, on ? SOL_COLORS.HIGHLIGHT : SOL_COLORS.BORDER);
   }
 
-  onTap(handler: () => void): void {
+  onTap(handler: (pointer: Phaser.Input.Pointer) => void): void {
     this.bg.on("pointerdown", handler);
   }
 

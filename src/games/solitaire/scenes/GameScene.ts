@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { gameUnits } from "../../../platform/sharpRendering";
 import { GAME_WIDTH, GAME_HEIGHT, FONT_FAMILY, COLORS as APP_COLORS } from "../../../config/AppConfig";
 import { CARD, SOL_COLORS, GAMEPLAY } from "../config";
 import {
@@ -120,6 +121,9 @@ export class GameScene extends Phaser.Scene {
     const meta = getGameMeta("solitaire");
     createInfoButton(this, meta.title, meta.howToPlay);
     this.buildResourceButtons();
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => this.moveDrag(p));
+    this.input.on(Phaser.Input.Events.POINTER_UP, (p: Phaser.Input.Pointer) => this.endDrag(p));
+    this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, (p: Phaser.Input.Pointer) => this.endDrag(p));
   }
 
   private drawHeader(): void {
@@ -334,7 +338,10 @@ export class GameScene extends Phaser.Scene {
     ];
     allCards.forEach((card) => {
       const view = new CardView(this, card);
-      view.onTap(() => this.handleCardTap(card.id));
+      view.onTap((pointer) => {
+        this.handleCardTap(card.id);
+        this.startDrag(card.id, pointer);
+      });
       this.views.set(card.id, view);
     });
   }
@@ -401,6 +408,65 @@ export class GameScene extends Phaser.Scene {
     const stockIdx = this.board.stock.findIndex((c) => c.id === id);
     if (stockIdx >= 0) return { pile: "stock", col: -1, index: stockIdx };
     return null;
+  }
+
+  // ---- Drag and drop: press a card (or the run under it) and slide it onto
+  // a column or foundation. A press that does not move stays a tap.
+
+  private drag: { views: { view: CardView; dx: number; dy: number }[]; x: number; y: number; moved: boolean } | null = null;
+
+  private startDrag(id: number, pointer: Phaser.Input.Pointer): void {
+    this.drag = null;
+    if (this.ended || this.autoRunning || !this.selection || this.selection.cards[0].id !== id) return;
+    const x = gameUnits(pointer.x);
+    const y = gameUnits(pointer.y);
+    const views = this.selection.cards.map((c) => {
+      const view = this.views.get(c.id)!;
+      return { view, dx: view.x - x, dy: view.y - y };
+    });
+    this.drag = { views, x, y, moved: false };
+  }
+
+  private moveDrag(pointer: Phaser.Input.Pointer): void {
+    if (!this.drag || !pointer.isDown) return;
+    const x = gameUnits(pointer.x);
+    const y = gameUnits(pointer.y);
+    if (!this.drag.moved && Math.hypot(x - this.drag.x, y - this.drag.y) < 10) return;
+    this.drag.moved = true;
+    this.drag.views.forEach(({ view, dx, dy }, i) => view.setPosition(x + dx, y + dy).setDepth(2000 + i));
+  }
+
+  private endDrag(pointer: Phaser.Input.Pointer): void {
+    const drag = this.drag;
+    this.drag = null;
+    if (!drag || !drag.moved || !this.selection) return;
+    // Drop point: the middle of the top card being carried.
+    const lead = drag.views[0];
+    const x = gameUnits(pointer.x) + lead.dx;
+    const y = gameUnits(pointer.y) + lead.dy;
+    const reach = CARD.WIDTH / 2 + CARD.GAP;
+    let moved = false;
+    if (y < TOP_ROW_Y + CARD.HEIGHT) {
+      const f = FOUNDATION_COLS.findIndex((col) => Math.abs(x - colX(col)) < reach);
+      if (f >= 0) moved = this.tryMoveSelectionToFoundation(f);
+    }
+    if (!moved) {
+      let best = -1;
+      let bestDist = Infinity;
+      for (let col = 0; col < this.board.tableau.length; col++) {
+        const d = Math.abs(x - colX(col));
+        if (d < reach && d < bestDist) {
+          best = col;
+          bestDist = d;
+        }
+      }
+      if (best >= 0 && y > TOP_ROW_Y + CARD.HEIGHT / 2) moved = this.tryMoveSelectionToTableau(best);
+    }
+    if (!moved) {
+      // Not a legal spot: the cards slide back and the selection is dropped.
+      this.clearSelection();
+      this.renderBoard();
+    }
   }
 
   private handleCardTap(id: number): void {

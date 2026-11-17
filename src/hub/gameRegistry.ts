@@ -96,7 +96,7 @@ export const GAMES: GameMeta[] = [
     id: "solitaire",
     title: "Solitaire",
     tagline: "Ace to king",
-    howToPlay: "Tap a card, then tap where it goes.\nTap it again to send it home.\nBuild the foundations ace to king.\nStuck? Use NEW DEAL.",
+    howToPlay: "Drag a card where it goes, or tap it\nthen tap the spot. Tap it again to\nsend it home. Build ace to king.\nStuck? Use NEW DEAL.",
     entryScene: "Solitaire.Game",
   },
   {

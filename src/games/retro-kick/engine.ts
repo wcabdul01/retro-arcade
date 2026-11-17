@@ -78,7 +78,7 @@ function heads(xx, yy, s) { R(xx - 1, yy + 2, 4, 2, [L, T, K, L, M][Math.floor(s
 const TEAMS = [
   { name: 'CORAL COAST', code: 'CCT', atk: 4, def: 3 }, { name: 'NORTHFIELD', code: 'NFD', atk: 3, def: 4 },
   { name: 'SANDHAVEN', code: 'SHV', atk: 5, def: 2 }, { name: 'IRONBRIDGE', code: 'IRB', atk: 2, def: 5 },
-  { name: 'MONSOON BAY', code: 'MNB', atk: 4, def: 4 }, { name: 'HIGHVELD', code: 'HVD', atk: 3, def: 3 },
+  { name: 'MONSOON BAY', code: 'MNB', atk: 4, def: 4 }, { name: 'ZEYLAN', code: 'ZEY', atk: 3, def: 3 },
   { name: 'LAGOON ISLES', code: 'LGI', atk: 2, def: 3 }, { name: 'REDFORT', code: 'RDF', atk: 3, def: 2 }];
 function flag(i, fx0, fy0, w = 36, h = 24) {
   x.save(); x.beginPath(); x.rect(fx0, fy0, w, h); x.clip();
