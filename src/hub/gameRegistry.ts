@@ -59,22 +59,22 @@ export const GAMES: GameMeta[] = [
   {
     id: "tank-war",
     title: "Tank War",
-    tagline: "Blast through walls and foes",
-    howToPlay: "Drive your tank and fire on enemies.\nWalls can be blasted through, so watch your flank.",
+    tagline: "Defend the base, wave after wave",
+    howToPlay: "Destroy every enemy tank to clear a wave.\nProtect your base: one hit on the flag ends the game.\nWalls can be blasted through.",
     entryScene: "TankWar.Game",
   },
   {
     id: "formula-racing",
     title: "Racing",
     tagline: "Dodge traffic, survive the lanes",
-    howToPlay: "Steer between lanes to dodge oncoming traffic.\nHold BOOST to go faster and score faster.",
+    howToPlay: "Dodge the traffic. Hold BOOST to score faster.\nA close pass and each diamond pay a bonus.",
     entryScene: "FormulaRacing.Game",
   },
   {
     id: "space-invaders",
     title: "Star Defender",
     tagline: "Hold the line against the fleet",
-    howToPlay: "Drag or use the arrows to move.\nFIRE or a tap shoots.\nDon't let the fleet reach the bottom.",
+    howToPlay: "Drag or use the arrows to move.\nFIRE or a tap shoots.\nHide behind the bunkers.\nShoot the bonus ship at the top.",
     entryScene: "SpaceInvaders.Game",
   },
   {

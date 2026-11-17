@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { ARENA, TANK } from "../config";
 
-export const LEVEL_COUNT = 5;
+// Waves are endless: each one adds enemies, walls and speed up to a cap.
 
 const TOP_CLEAR = 3;
 const BOTTOM_CLEAR = 4;
@@ -27,7 +27,7 @@ export function generateWallLayout(levelIndex: number): string[] {
   const rows = ARENA.ROWS;
   const cols = ARENA.COLS;
   const grid: string[][] = Array.from({ length: rows }, () => Array(cols).fill("."));
-  const clusterPairs = 2 + levelIndex;
+  const clusterPairs = Math.min(2 + levelIndex, 8);
   const halfCols = Math.floor(cols / 2);
   const maxRow = rows - BOTTOM_CLEAR - 2;
   const maxCol = halfCols - 2;

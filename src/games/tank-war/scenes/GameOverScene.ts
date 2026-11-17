@@ -9,6 +9,7 @@ interface GameOverData {
   score: number;
   highScore: number;
   levelIndex: number;
+  baseLost?: boolean;
 }
 
 export class GameOverScene extends Phaser.Scene {
@@ -21,10 +22,17 @@ export class GameOverScene extends Phaser.Scene {
   create(data: GameOverData): void {
     this.continuing = false;
     this.cameras.main.setBackgroundColor(COLORS.BACKGROUND);
-    const title = data.win ? "VICTORY!" : "TANK DESTROYED";
+    const title = data.win ? "VICTORY!" : data.baseLost ? "BASE DESTROYED" : "TANK DESTROYED";
     const color = data.win ? "#545a41" : "#16170f";
 
     this.add.text(GAME_WIDTH / 2, 220, title, { fontFamily: FONT_FAMILY, fontSize: "18px", color }).setOrigin(0.5);
+    this.add
+      .text(GAME_WIDTH / 2, 252, `Reached wave ${data.levelIndex + 1}`, {
+        fontFamily: FONT_FAMILY,
+        fontSize: "10px",
+        color: "#16170f",
+      })
+      .setOrigin(0.5);
     this.add
       .text(GAME_WIDTH / 2, 280, `Score: ${data.score}`, {
         fontFamily: FONT_FAMILY,

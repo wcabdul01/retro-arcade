@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { FONT_FAMILY, COLORS as APP_COLORS } from "../../../config/AppConfig";
 import { ARENA, BULLET, GAMEPLAY, TW_COLORS } from "../config";
-import { LEVEL_COUNT, generateWallLayout, enemyCountForLevel, enemySpawnCols, enemySpeedForLevel } from "../data/levels";
+import { generateWallLayout, enemyCountForLevel, enemySpawnCols, enemySpeedForLevel } from "../data/levels";
 import { Tank, Direction } from "../entities/Tank";
 import { Bullet } from "../entities/Bullet";
 import { Wall } from "../entities/Wall";
@@ -58,6 +58,8 @@ export class GameScene extends Phaser.Scene {
   private levelIndex = 0;
   private score = 0;
   private levelStartedAt = 0;
+  private base!: Phaser.GameObjects.Rectangle;
+  private baseLost = false;
   private lives = GAMEPLAY.START_LIVES;
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
@@ -82,6 +84,7 @@ export class GameScene extends Phaser.Scene {
     this.lives = data.lives ?? GAMEPLAY.START_LIVES;
     this.gameOver = false;
     this.ending = false;
+    this.baseLost = false;
   }
 
   create(): void {
@@ -92,10 +95,16 @@ export class GameScene extends Phaser.Scene {
     this.buildWalls();
 
     const startCol = Math.floor(ARENA.COLS / 2);
-    this.player = new Tank(this, cellToX(startCol), cellToY(ARENA.ROWS - 1), TW_COLORS.PLAYER);
+    this.buildBase(startCol);
+    // The player starts beside the base it has to defend.
+    this.player = new Tank(this, cellToX(startCol - 2), cellToY(ARENA.ROWS - 1), TW_COLORS.PLAYER);
 
     this.spawnEnemies();
 
+    this.physics.add.collider(this.player, this.base);
+    this.physics.add.collider(this.enemies, this.base);
+    this.physics.add.overlap(this.enemyBullets, this.base, this.handleEnemyBulletHitBase, undefined, this);
+    this.physics.add.overlap(this.playerBullets, this.base, this.handlePlayerBulletHitBase, undefined, this);
     this.physics.add.collider(this.player, this.walls);
     this.physics.add.collider(this.enemies, this.walls);
     this.physics.add.collider(this.enemies, this.enemies);
@@ -157,7 +166,7 @@ export class GameScene extends Phaser.Scene {
   private drawHeader(): void {
     const boxCenterX = PLAYFIELD_X + PLAYFIELD_WIDTH / 2;
     this.add
-      .text(boxCenterX, HUD_ROW_Y, `Level ${this.levelIndex + 1}/${LEVEL_COUNT}`, {
+      .text(boxCenterX, HUD_ROW_Y, `Wave ${this.levelIndex + 1}`, {
         fontFamily: FONT_FAMILY,
         fontSize: "9px",
         color: "#545a41",
@@ -180,6 +189,52 @@ export class GameScene extends Phaser.Scene {
     this.add
       .rectangle(boxCenterX, PLAYFIELD_Y + PLAYFIELD_HEIGHT / 2, PLAYFIELD_WIDTH + 4, PLAYFIELD_HEIGHT + 4, 0x000000, 0)
       .setStrokeStyle(2, APP_COLORS.ACCENT);
+  }
+
+  /** The base: a flag block at the bottom centre. One enemy shell on it
+   * ends the game, whatever lives are left. */
+  private buildBase(col: number): void {
+    const x = cellToX(col);
+    const y = cellToY(ARENA.ROWS - 1);
+    this.base = this.add.rectangle(x, y, 26, 26, APP_COLORS.BACKGROUND).setStrokeStyle(3, TW_COLORS.PLAYER);
+    this.physics.add.existing(this.base, true);
+    // Flag: pole and pennant.
+    const g = this.add.graphics();
+    g.fillStyle(TW_COLORS.PLAYER, 1);
+    g.fillRect(x - 6, y - 9, 3, 18);
+    g.fillTriangle(x - 3, y - 9, x + 8, y - 4, x - 3, y + 1);
+  }
+
+  private handleEnemyBulletHitBase: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = (a, b) => {
+    if (this.ending) return;
+    const bullet = (a instanceof Bullet ? a : b) as unknown as Bullet;
+    this.removeBullet(bullet);
+    sfx.hurt();
+    this.baseLost = true;
+    void this.endGame(false);
+  };
+
+  private handlePlayerBulletHitBase: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = (a, b) => {
+    // The player's own shells stop at the base without harming it.
+    this.removeBullet((a instanceof Bullet ? a : b) as unknown as Bullet);
+  };
+
+  /** Direction that takes `enemy` toward a target point along the longer axis. */
+  private dirToward(enemy: Tank, tx: number, ty: number): Direction {
+    const dx = tx - enemy.x;
+    const dy = ty - enemy.y;
+    if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? "left" : "right";
+    return dy < 0 ? "up" : "down";
+  }
+
+  /** Enemies hunt: mostly the player, sometimes the base, sometimes at
+   * random. They get more single-minded with every wave. */
+  private enemyDir(enemy: Tank): Direction {
+    const focus = Math.min(0.35 + this.levelIndex * 0.07, 0.8);
+    if (Math.random() > focus) return this.randomDir();
+    return Math.random() < 0.7
+      ? this.dirToward(enemy, this.player.x, this.player.y)
+      : this.dirToward(enemy, this.base.x, this.base.y);
   }
 
   private buildWalls(): void {
@@ -217,7 +272,7 @@ export class GameScene extends Phaser.Scene {
       delay,
       callback: () => {
         if (this.gameOver || !this.enemies.includes(enemy)) return;
-        enemy.setVelocityDir(this.randomDir());
+        enemy.setVelocityDir(this.enemyDir(enemy));
         this.scheduleEnemyDirectionChange(enemy);
       },
     });
@@ -232,6 +287,11 @@ export class GameScene extends Phaser.Scene {
       delay,
       callback: () => {
         if (this.gameOver || !this.enemies.includes(enemy)) return;
+        // Lined up with the player (same row or column)? Turn and shoot at them.
+        const half = ARENA.CELL / 2;
+        if (Math.abs(enemy.x - this.player.x) < half || Math.abs(enemy.y - this.player.y) < half) {
+          enemy.setVelocityDir(this.dirToward(enemy, this.player.x, this.player.y));
+        }
         const bullet = new Bullet(this, enemy.x, enemy.y, enemy.facing, "enemy");
         this.enemyBullets.push(bullet);
         this.scheduleEnemyFire(enemy);
@@ -317,10 +377,6 @@ export class GameScene extends Phaser.Scene {
     this.score += Math.max(0, 300 - Math.floor(seconds) * 5) + this.lives * 50;
     this.scoreText.setText(`Score: ${this.score}`);
     const nextIndex = this.levelIndex + 1;
-    if (nextIndex >= LEVEL_COUNT) {
-      this.endGame(true);
-      return;
-    }
     this.physics.pause();
     sfx.win();
     this.time.delayedCall(1200, () => {
@@ -341,6 +397,6 @@ export class GameScene extends Phaser.Scene {
     const updated = { ...saved, highScores: { ...saved.highScores, "tank-war": highScore } };
     await adapter.saveData(updated);
     this.registry.set("saveData", updated);
-    this.scene.start("TankWar.GameOver", { win, score: this.score, highScore, levelIndex: this.levelIndex });
+    this.scene.start("TankWar.GameOver", { win, score: this.score, highScore, levelIndex: this.levelIndex, baseLost: this.baseLost });
   }
 }

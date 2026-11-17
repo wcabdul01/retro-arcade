@@ -31,6 +31,9 @@ export class GameScene extends Phaser.Scene {
   private spawnTimer!: Phaser.Time.TimerEvent;
   private elapsedMs = 0;
   private distance = 0;
+  private bonus = 0;
+  private pickups: Phaser.GameObjects.Rectangle[] = [];
+  private nextPickupAt = 0;
   private speed = RACE.BASE_SPEED;
   private score = 0;
   private scoreText!: Phaser.GameObjects.Text;
@@ -46,6 +49,9 @@ export class GameScene extends Phaser.Scene {
     this.col = Math.floor(MAX_COL / 2);
     this.elapsedMs = 0;
     this.distance = 0;
+    this.bonus = 0;
+    this.pickups.length = 0;
+    this.nextPickupAt = 6000;
     this.speed = RACE.BASE_SPEED;
     this.score = 0;
     this.gameOver = false;
@@ -82,7 +88,7 @@ export class GameScene extends Phaser.Scene {
     this.elapsedMs += delta;
     // Score is distance driven, so holding BOOST (faster, riskier) pays.
     this.distance += (this.currentSpeed() * delta) / 1000;
-    const newScore = Math.floor(this.distance / (RACE.BASE_SPEED / 10));
+    const newScore = Math.floor(this.distance / (RACE.BASE_SPEED / 10)) + this.bonus;
     if (newScore !== this.score) {
       this.score = newScore;
       this.scoreText.setText(`Score: ${this.score}`);
@@ -90,14 +96,65 @@ export class GameScene extends Phaser.Scene {
     this.speed = Math.min(RACE.MAX_SPEED, RACE.BASE_SPEED + (this.elapsedMs / 1000) * RACE.SPEED_RAMP_PER_SEC);
 
     const effectiveSpeed = this.currentSpeed();
+    this.updatePickups(effectiveSpeed);
     const halfHeight = RACE.OBSTACLE_HEIGHT / 2;
     for (let i = this.obstacles.length - 1; i >= 0; i--) {
       const obstacle = this.obstacles[i];
       (obstacle.body as Phaser.Physics.Arcade.Body).setVelocityY(effectiveSpeed);
       obstacle.updateRowVisibility(PLAYFIELD_Y, PLAYFIELD_BOTTOM);
+      // Near miss: a car that clears the player with no more than one
+      // column to spare pays a bonus (double while boosting).
+      if (!obstacle.getData("passed") && obstacle.y - halfHeight > this.player.y + RACE.CAR_HEIGHT / 2) {
+        obstacle.setData("passed", true);
+        if (Math.abs(obstacle.x - this.player.x) <= RACE.CAR_WIDTH + CELL + 1) {
+          this.award(this.boosting ? 40 : 20, "CLOSE!");
+        }
+      }
       if (obstacle.y - halfHeight > PLAYFIELD_BOTTOM) {
         obstacle.destroy();
         this.obstacles.splice(i, 1);
+      }
+    }
+  }
+
+  /** Adds bonus points and floats a short label up from the player's car. */
+  private award(points: number, label: string): void {
+    this.bonus += points;
+    sfx.score();
+    const text = this.add
+      .text(this.player.x, this.player.y - RACE.CAR_HEIGHT / 2 - 10, `${label} +${points}`, {
+        fontFamily: FONT_FAMILY,
+        fontSize: "9px",
+        color: "#16170f",
+      })
+      .setOrigin(0.5);
+    // Keep the label inside the playfield at the edges.
+    const half = text.width / 2;
+    text.x = Phaser.Math.Clamp(text.x, PLAYFIELD_X + half + 4, PLAYFIELD_X + PLAYFIELD_WIDTH - half - 4);
+    this.tweens.add({ targets: text, y: text.y - 26, alpha: 0, duration: 700, onComplete: () => text.destroy() });
+  }
+
+  /** Bonus tokens (small diamonds) drift down the road every few seconds. */
+  private updatePickups(speed: number): void {
+    if (this.elapsedMs >= this.nextPickupAt) {
+      this.nextPickupAt = this.elapsedMs + Phaser.Math.Between(6000, 10000);
+      const col = Phaser.Math.Between(0, MAX_COL);
+      const token = this.add.rectangle(this.colX(col), PLAYFIELD_Y - 12, 14, 14, RACE_COLORS.PLAYER).setAngle(45);
+      token.setStrokeStyle(2, APP_COLORS.BACKGROUND);
+      this.physics.add.existing(token);
+      (token.body as Phaser.Physics.Arcade.Body).setSize(20, 20);
+      this.pickups.push(token);
+    }
+    for (let i = this.pickups.length - 1; i >= 0; i--) {
+      const token = this.pickups[i];
+      (token.body as Phaser.Physics.Arcade.Body).setVelocityY(speed);
+      token.setVisible(token.y > PLAYFIELD_Y + 8 && token.y < PLAYFIELD_BOTTOM - 8);
+      const caught =
+        Math.abs(token.x - this.player.x) < RACE.CAR_WIDTH / 2 + 8 && Math.abs(token.y - this.player.y) < RACE.CAR_HEIGHT / 2 + 8;
+      if (caught) this.award(50, "BONUS");
+      if (caught || token.y > PLAYFIELD_BOTTOM) {
+        token.destroy();
+        this.pickups.splice(i, 1);
       }
     }
   }

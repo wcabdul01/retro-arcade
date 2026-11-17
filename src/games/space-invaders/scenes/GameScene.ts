@@ -35,6 +35,9 @@ export class GameScene extends Phaser.Scene {
   private invaders: Invader[] = [];
   private playerBullets: Bullet[] = [];
   private invaderBullets: Bullet[] = [];
+  private shields: Phaser.GameObjects.Rectangle[] = [];
+  private saucer: Phaser.GameObjects.Rectangle | null = null;
+  private saucerTimer: Phaser.Time.TimerEvent | null = null;
   private fleetDir = 1;
   private stepMs = FLEET.MAX_STEP_MS;
   private stepTimer!: Phaser.Time.TimerEvent;
@@ -55,6 +58,8 @@ export class GameScene extends Phaser.Scene {
     this.invaders.length = 0;
     this.playerBullets.length = 0;
     this.invaderBullets.length = 0;
+    this.shields.length = 0;
+    this.saucer = null;
     this.fleetDir = 1;
     this.score = data.score ?? 0;
     this.lives = data.lives ?? GAMEPLAY.START_LIVES;
@@ -93,15 +98,90 @@ export class GameScene extends Phaser.Scene {
     const meta = getGameMeta("space-invaders");
     createInfoButton(this, meta.title, meta.howToPlay);
 
-    this.fireTimer = this.time.addEvent({
-      delay: BULLET.INVADER_FIRE_INTERVAL_MS,
-      loop: true,
-      callback: () => this.invaderFire(),
+    this.buildShields();
+    this.physics.add.overlap(this.playerBullets, this.shields, this.handleShieldHit, undefined, this);
+    this.physics.add.overlap(this.invaderBullets, this.shields, this.handleShieldHit, undefined, this);
+    this.scheduleFire();
+    this.scheduleSaucer();
+  }
+
+  /** The fleet fires faster with every wave (900 ms down to 350 ms). */
+  private scheduleFire(): void {
+    this.fireTimer?.remove();
+    const delay = Math.max(350, BULLET.INVADER_FIRE_INTERVAL_MS - (this.wave - 1) * 70);
+    this.fireTimer = this.time.addEvent({ delay, loop: true, callback: () => this.invaderFire() });
+  }
+
+  /** Three bunkers of small blocks above the ship. Shots from either side
+   * chip them away one block at a time. They are rebuilt for every wave. */
+  private buildShields(): void {
+    this.shields.forEach((b) => b.destroy());
+    this.shields.length = 0;
+    const size = 9;
+    const cols = 6;
+    const rows = 3;
+    const top = this.player.y - 78;
+    for (let s = 0; s < 3; s++) {
+      const centerX = PLAYFIELD_X + (PLAYFIELD_WIDTH * (s + 1)) / 4;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          // Notch in the bottom middle, like a classic bunker.
+          if (r === rows - 1 && (c === 2 || c === 3)) continue;
+          const block = this.add.rectangle(centerX + (c - (cols - 1) / 2) * size, top + r * size, size, size, SI_COLORS.PLAYER);
+          this.physics.add.existing(block, true);
+          this.shields.push(block);
+        }
+      }
+    }
+  }
+
+  private handleShieldHit: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = (a, b) => {
+    const bullet = (a instanceof Bullet ? a : b) as unknown as Bullet;
+    const block = (a instanceof Bullet ? b : a) as unknown as Phaser.GameObjects.Rectangle;
+    this.removeBullet(bullet);
+    const idx = this.shields.indexOf(block);
+    if (idx >= 0) this.shields.splice(idx, 1);
+    block.destroy();
+  };
+
+  /** A bonus ship crosses the top of the screen every 15 to 25 seconds. */
+  private scheduleSaucer(): void {
+    this.saucerTimer?.remove();
+    this.saucerTimer = this.time.addEvent({
+      delay: Phaser.Math.Between(15000, 25000),
+      callback: () => {
+        if (this.gameOver) return;
+        const fromLeft = Math.random() < 0.5;
+        const saucer = this.add.rectangle(fromLeft ? PLAYFIELD_X + 20 : PLAYFIELD_X + PLAYFIELD_WIDTH - 20, PLAYFIELD_Y + 10, 34, 10, SI_COLORS.PLAYER);
+        this.physics.add.existing(saucer);
+        (saucer.body as Phaser.Physics.Arcade.Body).setVelocityX(fromLeft ? 95 : -95);
+        this.saucer = saucer;
+        this.physics.add.overlap(this.playerBullets, saucer, (x, y) => {
+          const bullet = (x instanceof Bullet ? x : y) as unknown as Bullet;
+          this.removeBullet(bullet);
+          if (this.saucer !== saucer) return;
+          const points = 150 + this.wave * 50;
+          sfx.score();
+          this.score += points;
+          this.scoreText.setText(`Score: ${this.score}`);
+          const label = this.add
+            .text(Phaser.Math.Clamp(saucer.x, PLAYFIELD_X + 30, PLAYFIELD_X + PLAYFIELD_WIDTH - 30), saucer.y + 14, `+${points}`, { fontFamily: FONT_FAMILY, fontSize: "9px", color: "#16170f" })
+            .setOrigin(0.5);
+          this.tweens.add({ targets: label, alpha: 0, duration: 800, onComplete: () => label.destroy() });
+          saucer.destroy();
+          this.saucer = null;
+        });
+        this.scheduleSaucer();
+      },
     });
   }
 
   update(): void {
     if (this.gameOver) return;
+    if (this.saucer && (this.saucer.x < PLAYFIELD_X + 17 || this.saucer.x > PLAYFIELD_X + PLAYFIELD_WIDTH - 17)) {
+      this.saucer.destroy();
+      this.saucer = null;
+    }
     for (let i = this.playerBullets.length - 1; i >= 0; i--) {
       const b = this.playerBullets[i];
       if (b.y < PLAYFIELD_Y) this.removeBullet(b);
@@ -189,6 +269,13 @@ export class GameScene extends Phaser.Scene {
     this.invaders.forEach((inv) => inv.moveBy(dx, dy));
 
     const maxY = Math.max(...this.invaders.map((i) => i.y));
+    // The fleet flattens any bunker it reaches.
+    for (let i = this.shields.length - 1; i >= 0; i--) {
+      if (maxY + FLEET.CELL_H / 2 >= this.shields[i].y - 5) {
+        this.shields[i].destroy();
+        this.shields.splice(i, 1);
+      }
+    }
     if (maxY >= this.player.y - 40) {
       this.endGame();
       return;
@@ -206,7 +293,7 @@ export class GameScene extends Phaser.Scene {
 
   private invaderFire(): void {
     if (this.gameOver || this.invaders.length === 0) return;
-    if (this.invaderBullets.length >= BULLET.MAX_INVADER_BULLETS) return;
+    if (this.invaderBullets.length >= Math.min(6, BULLET.MAX_INVADER_BULLETS + Math.floor((this.wave - 1) / 3))) return;
     const shooter = Phaser.Utils.Array.GetRandom(this.invaders);
     const bullet = new Bullet(this, shooter.x, shooter.y + FLEET.CELL_H / 2, "invader");
     this.invaderBullets.push(bullet);
@@ -241,7 +328,11 @@ export class GameScene extends Phaser.Scene {
     invader.destroy();
     if (this.invaders.length === 0) {
       this.wave += 1;
-      this.time.delayedCall(1000, () => this.spawnWave());
+      this.time.delayedCall(1000, () => {
+        this.spawnWave();
+        this.buildShields();
+        this.scheduleFire();
+      });
     }
   };
 
@@ -260,6 +351,7 @@ export class GameScene extends Phaser.Scene {
     this.gameOver = true;
     this.stepTimer?.remove();
     this.fireTimer?.remove();
+    this.saucerTimer?.remove();
     sfx.gameOver();
     const adapter = getPlatformAdapter();
     const saved = await adapter.loadData();
