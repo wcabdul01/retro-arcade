@@ -309,7 +309,9 @@ function matchUpdate(dt) {
       if (p.think <= 0) {
         p.think = 260;
         const dg = hyp(CX - p.x, own(0) - p.y);
-        if (dg < 150 && rand() < (dg < 90 ? .55 : .2) * d.cpuShoot) { shoot(p, pick([GL + 5, GR - 5]), d.cpuErr); return; }
+        if (dg < 150 && rand() < (dg < 90 ? .55 : .2) * d.cpuShoot) { const gk0 = PL.find(q => q.team === 0 && q.gk); const far = gk0 && gk0.x > CX ? GL + 5 : GR - 5; shoot(p, rand() < .7 ? far : pick([GL + 5, GR - 5]), d.cpuErr); return; }
+        // An open team-mate further up the pitch gets the ball.
+        if (rand() < .22) { const q = bestPass(p); if (q >= 0 && PL[q].y > p.y + 25 && oppDist(PL[q]) > 22) { pass(p, PL[q]); return; } }
         if (oppDist(p) < 16 && rand() < .45) { const q = bestPass(p); if (q >= 0) { pass(p, PL[q]); return; } }
         p.weave = (rand() - .5) * 70;
       }
@@ -367,6 +369,13 @@ function matchUpdate(dt) {
     }
   }
   G.cam = lerp(G.cam, ball.y, .14); G.camX = lerp(G.camX, ball.x, .14);
+}
+/** The team-mate a pass would go to right now (null when the user is not on the ball). */
+function passTarget() {
+  const c = PL[G.ctrl];
+  if (!c || ball.owner !== c.idx || G.scr !== 'play') return null;
+  const q = bestPass(c, { x: held.x || c.fx, y: held.y || c.fy });
+  return q >= 0 ? PL[q] : null;
 }
 function userA() {
   const c = PL[G.ctrl];
@@ -524,6 +533,14 @@ function renderMatch() {
   disc(bx, by - bz, 4, K); disc(bx, by - bz, 3, L); R(bx - 1, by - bz - 1, 2, 2, K); P(bx + 2, by - bz + 1, K); P(bx - 2, by - bz + 2, K);
   const c = PL[G.ctrl];
   if (c) { const mx = Math.round((c.x - cm.x) * 2), my = Math.round((c.y - cm.y) * 2) - 32; if (Math.floor(blink / 250) % 3) { R(mx - 5, my, 11, 2, K); R(mx - 3, my + 2, 7, 2, K); R(mx - 1, my + 4, 3, 2, K); R(mx - 3, my, 7, 2, L); } }
+  // Pass target: a bar over the receiver, or a marker on the screen edge
+  // pointing to him when he is out of view.
+  const pt = passTarget();
+  if (pt) {
+    const tx = Math.round((pt.x - cm.x) * 2), ty = Math.round((pt.y - cm.y) * 2);
+    if (tx >= 0 && tx <= BW && ty >= 26 && ty <= BH) { R(tx - 5, ty - 29, 11, 3, K); R(tx - 4, ty - 28, 9, 1, L); }
+    else { const ex = clamp(tx, 7, BW - 7), ey = clamp(ty, 7, BH - 7); R(ex - 4, ey - 4, 9, 9, K); R(ex - 2, ey - 2, 5, 5, L); }
+  }
   // off-screen arrow toward the ball when the camera lags
   if (bx < 0 || bx > BW || by < 0 || by > BH) { const ax = clamp(bx, 6, BW - 6), ay = clamp(by, 6, BH - 6); disc(ax, ay, 3, K); }
 }
@@ -584,16 +601,19 @@ function renderPens() {
   spr(KICKER, kxk - 14, kyk - 40, 2, kitMap(kickerTeam, false));
 }
 function radar() {
-  const rx = 418, ry = 786, rw = 24, rh = 66;
+  const rx = 410, ry = 785, rw = 34, rh = 68;
   box(rx, ry, rw, rh, T, K, 2);
   const mx = v => rx + 2 + (v - X0) / (X1 - X0) * (rw - 4), my = v => ry + 2 + (v - Y0) / (Y1 - Y0) * (rh - 4);
-  PL.forEach(p => { x.fillStyle = p.team ? D : K; x.fillRect(Math.round(mx(p.x)) - 1, Math.round(my(p.y)) - 1, 2, 2); });
-  if (Math.floor(blink / 200) % 2) { x.fillStyle = L; x.fillRect(Math.round(mx(ball.x)) - 1, Math.round(my(ball.y)) - 1, 3, 3); }
+  PL.forEach(p => { x.fillStyle = p.team ? D : K; x.fillRect(Math.round(mx(p.x)) - 1, Math.round(my(p.y)) - 1, 3, 3); });
+  const pt = passTarget(); if (pt) { x.strokeStyle = K; x.lineWidth = 1; x.strokeRect(Math.round(mx(pt.x)) - 3.5, Math.round(my(pt.y)) - 3.5, 7, 7); }
+  if (Math.floor(blink / 200) % 2) { x.fillStyle = L; x.fillRect(Math.round(mx(ball.x)) - 2, Math.round(my(ball.y)) - 2, 4, 4); }
   const cm = camFor(G.camX, G.cam); x.strokeStyle = D; x.lineWidth = 1; x.strokeRect(mx(Math.max(X0, cm.x)), my(Math.max(Y0, cm.y)), (Math.min(X1, cm.x + VW) - Math.max(X0, cm.x)) / (X1 - X0) * (rw - 4), VH / (Y1 - Y0) * (rh - 4));
 }
 
 /* ---------- screens ---------- */
-const DPAD = { x: 130, y: 932, size: 136 }, BTN_A = { x: 320, y: 932 }, BTN_B = { x: 420, y: 932 };
+// Left-handed layout (Settings) mirrors the controls: D-pad right, A/B left.
+const LH = hooks.leftHanded();
+const DPAD = { x: LH ? 350 : 130, y: 932, size: 136 }, BTN_A = { x: LH ? 160 : 320, y: 932 }, BTN_B = { x: LH ? 60 : 420, y: 932 };
 let pressFx = null;
 function drawControls(aL, bL, hint) {
   const s = DPAD.size, a = s / 3, cx = DPAD.x, cy = DPAD.y;

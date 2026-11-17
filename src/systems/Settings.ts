@@ -11,6 +11,8 @@ interface SettingsData {
   soundEnabled: boolean;
   vibrationEnabled: boolean;
   contrastIndex: number;
+  /** Left-handed layout: D-pad on the right, action buttons on the left. */
+  leftHanded: boolean;
   /** Game titles whose how-to-play card has auto-shown once already. */
   seenHowToPlay: string[];
   /** Finished games (any game over / win), for review prompt timing. */
@@ -22,6 +24,7 @@ const DEFAULT_SETTINGS: SettingsData = {
   soundEnabled: true,
   vibrationEnabled: true,
   contrastIndex: DEFAULT_CONTRAST_INDEX,
+  leftHanded: false,
   seenHowToPlay: [],
   gamesCompleted: 0,
   reviewPromptsShown: 0,
@@ -58,6 +61,15 @@ class SettingsStore {
 
   get vibrationEnabled(): boolean {
     return this.data.vibrationEnabled;
+  }
+
+  get leftHanded(): boolean {
+    return this.data.leftHanded === true;
+  }
+
+  setLeftHanded(value: boolean): void {
+    this.data.leftHanded = value;
+    this.persist();
   }
 
   get contrastIndex(): number {

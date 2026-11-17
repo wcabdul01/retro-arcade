@@ -400,6 +400,9 @@ export class GameScene extends Phaser.Scene {
     const digit = this.solution[row][col];
     this.current[row][col] = digit;
     cell.text.setText(String(digit));
+    cell.notes.clear();
+    this.drawNotes(cell);
+    this.clearNotesFor(row, col, digit);
     this.filledCount += 1;
     this.moveHistory.push({ row, col, prevValue, wasMistake: false, scoreDelta: 0, filledDelta: 1 });
     this.hintsLeft -= 1;

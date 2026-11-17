@@ -414,7 +414,7 @@ function ballPos(d, p) {
 /* ---------- state ---------- */
 const G = { scr: 'title', panel: null, overs: 5, maxW: 5, mode: 'quick', you: 0, opp: 1, inn: [], cur: 0, view: 'pitch',
   phase: '', t: 0, del: null, out: null, swung: false, shot: 'straight', swing: null, pc: 0, anim: null, hold: 0,
-  help: false, bowlType: 'PACE', lastKeys: [], marker: { lane: 0, len: 1 }, fx: { bowled: 0, ump: 0, cel: 0 }, banner: '', sub: '', paused: false, coin: null };
+  help: false, superOver: null, bowlType: 'PACE', lastKeys: [], marker: { lane: 0, len: 1 }, fx: { bowled: 0, ump: 0, cel: 0 }, banner: '', sub: '', paused: false, coin: null };
 let blink = 0;
 const inn = () => G.inn[G.cur];
 const userBatting = () => G.inn.length > 0 && inn().team === G.you;
@@ -452,11 +452,24 @@ function nextBall(sub = '') {
     G.phase = 'runup';
   } else G.phase = 'aim';
 }
-function bowlNow(type) {
+// After choosing the ball, a marker sweeps a bar: stop it in the middle for
+// a ball that lands exactly where aimed and is harder to play. A poor stop
+// drifts off line and is easier to hit.
+const METER_MS = 850;
+const meterPos = () => { const u = (G.t % (METER_MS * 2)) / METER_MS; return u <= 1 ? u : 2 - u; };
+function startMeter(type) { G.phase = 'meter'; G.t = 0; G.bowlType = type; tone(520, .03); }
+function stopMeter() {
+  const off = Math.abs(meterPos() - .5), acc = off < .09 ? 1 : off < .24 ? 0 : -1;
+  bowlNow(G.bowlType, acc);
+  G.sub = acc > 0 ? 'ON THE SPOT!' : acc < 0 ? 'STRAYED OFF LINE' : G.sub;
+  tone(acc > 0 ? 980 : acc < 0 ? 200 : 660, .05);
+}
+function bowlNow(type, acc = 0) {
+  if (acc < 0) { if (rand() < .5) G.marker.lane = clamp(G.marker.lane + pick([-1, 1]), -1, 1); else G.marker.len = clamp(G.marker.len + pick([-1, 1]), 0, 3); }
   const key = G.marker.lane + ',' + G.marker.len, len = LENS[G.marker.len];
   const rep = G.lastKeys.slice(-2).filter(v => v === key).length;
   G.lastKeys.push(key);
-  G.del = makeDel(G.marker.lane, len, type, TEAMS[G.you].bowl); G.del.rep = rep;
+  G.del = makeDel(G.marker.lane, len, type, TEAMS[G.you].bowl); G.del.rep = rep; G.del.acc = acc;
   if (len === 'yorker' && rand() < .25) { G.del.fullToss = true; G.del.b = .99; G.del.hb = .35; }
   G.phase = 'runup'; G.t = 0; G.bowlType = type;
   G.sub = rep ? 'SAME BALL AGAIN - THEY READ IT' : '';
@@ -477,7 +490,7 @@ function userSwing(loft) {
 function cpuSwing() {
   const d = G.del, bt = TEAMS[inn().team];
   let danger = d.fullToss ? .1 : DANGER[d.len][d.eff] + (d.type === 'SPIN' ? (d.len === 'good' ? .05 : d.len === 'short' ? -.1 : 0) : (d.speed - 134) / 120);
-  danger = clamp(danger - REP_READ * d.rep + (TEAMS[G.you].bowl - bt.bat) * .05 + dif().cpuBat, .05, 1);
+  danger = clamp(danger + (d.acc || 0) * .12 - REP_READ * d.rep + (TEAMS[G.you].bowl - bt.bat) * .05 + dif().cpuBat, .05, 1);
   let aggro;
   if (G.cur === 1) { const need = G.inn[0].runs + 1 - inn().runs, left = G.overs * 6 - inn().balls; aggro = clamp(need / Math.max(1, left) - 1.2, 0, 1.5); }
   else aggro = inn().balls >= G.overs * 6 - 6 ? dif().cpuAggro + .3 : dif().cpuAggro;
@@ -534,6 +547,10 @@ function update(dt) {
   if (G.swing) G.swing.t += dt;
   const d = G.del;
   switch (G.phase) {
+    case 'meter':
+      G.t += dt;
+      if (G.t >= METER_MS * 4) stopMeter();
+      break;
     case 'runup':
       G.t += dt;
       if (G.t >= (inn().balls % 6 === 0 ? 950 : 700)) { G.phase = 'flight'; G.t = 0; tone(220, .05, 'triangle'); if (!G.sub || G.sub.startsWith('END')) G.sub = `${d.type} ${d.speed} KM/H${d.fullToss ? ' - FULL TOSS' : ''}`; }
@@ -662,6 +679,7 @@ function renderField() {
 /* ---------- menus (panels) ---------- */
 function panel(p) { G.panel = Object.assign({ sel: 0, lines: [], opts: [] }, p); G.scr = 'panel'; }
 function mainMenu() {
+  if (G.superOver) { G.overs = G.superOver.overs; G.maxW = G.superOver.maxW; G.superOver = null; }
   G.inn = []; G.coin = null; G.paused = false; G.fx.cel = 0;
   const sc = savedCup();
   panel({ kind: 'title', back: () => hooks.exit(), opts: [
@@ -698,7 +716,7 @@ function tossFlip(call) {
 function startMatch(youBatFirst) {
   const a = youBatFirst ? G.you : G.opp, bb = youBatFirst ? G.opp : G.you;
   G.inn = [{ team: a, bowl: bb, runs: 0, wk: 0, balls: 0, log: [] }, { team: bb, bowl: a, runs: 0, wk: 0, balls: 0, log: [] }];
-  G.coin = null; beginInnings(0);
+  G.coin = null; G.superOver = null; beginInnings(0);
 }
 function beginInnings(i) {
   G.cur = i; G.scr = 'play'; G.panel = null; G.paused = false; G.lastKeys = []; G.shot = 'straight';
@@ -709,8 +727,23 @@ function inningsBreak() {
   panel({ title: 'INNINGS BREAK', kind: 'card', lines: [`${TEAMS[G.inn[1].team].code} NEED ${A.runs + 1} TO WIN`, `OFF ${G.overs * 6} BALLS`],
     opts: [{ label: 'START CHASE', fn: () => beginInnings(1) }] });
 }
+// A tied match is settled by a super over: one over each, two wickets, the
+// side that batted second in the match bats first.
+function startSuperOver() {
+  const A = G.inn[0], B = G.inn[1];
+  G.superOver = { overs: G.overs, maxW: G.maxW, runs: (A.team === G.you ? A : B).runs, score: `${A.runs} ALL` };
+  tune([659, 784, 988], .09);
+  panel({ title: 'MATCH TIED', kind: 'card', lines: ['SUPER OVER DECIDES IT', '6 BALLS EACH - 2 WICKETS'], opts: [{ label: 'SUPER OVER', fn: () => {
+    G.overs = 1; G.maxW = 2;
+    G.inn = [{ team: B.team, bowl: A.team, runs: 0, wk: 0, balls: 0, log: [] }, { team: A.team, bowl: B.team, runs: 0, wk: 0, balls: 0, log: [] }];
+    beginInnings(0);
+  } }] });
+}
 function endMatch() {
   const A = G.inn[0], B = G.inn[1];
+  if (A.runs === B.runs && !G.superOver) return startSuperOver();
+  const so = G.superOver; G.superOver = null;
+  if (so) { G.overs = so.overs; G.maxW = so.maxW; }
   let win, how;
   if (B.runs > A.runs) { win = B.team; const w = G.maxW - B.wk; how = `WON BY ${w} WICKET${w === 1 ? '' : 'S'}`; }
   else if (A.runs > B.runs) { win = A.team; const r = A.runs - B.runs; how = `WON BY ${r} RUN${r === 1 ? '' : 'S'}`; }
@@ -722,13 +755,14 @@ function endMatch() {
   }
   const won = win === G.you;
   won ? tune([523, 659, 784, 1046, 1318], .13) : tune([392, 349, 330, 262], .17);
+  if (so && !how.startsWith('TIE')) how = 'WON THE SUPER OVER';
   const lines = [`${TEAMS[win].name}`, how];
   let opts;
   if (G.mode === 'cup') {
     if (won) opts = [G.round < 2 ? { label: 'NEXT ROUND', fn: () => { G.round++; bracket(); } } : { label: 'LIFT THE CUP', fn: champion }];
     else { clearCup(); lines.push(`OUT IN THE ${['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round]}`); opts = [{ label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }]; }
   } else opts = [{ label: 'PLAY AGAIN', fn: () => hooks.leaveResult(() => startQuick(G.you)) }, { label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }];
-  const myRuns = (A.team === G.you ? A : B).runs;
+  const myRuns = so ? so.runs : (A.team === G.you ? A : B).runs;
   if (hooks.canShare()) opts.push({ label: 'SHARE SCORE', fn: () => hooks.share(myRuns) });
   G.phase = 'over';
   hooks.matchOver(myRuns, () => panel({ title: won ? 'YOU WIN!' : 'YOU LOSE', kind: 'card', lines, opts }));
@@ -759,7 +793,9 @@ function champion() {
 }
 
 /* ---------- screen rendering ---------- */
-const DPAD = { x: 130, y: 932, size: 136 }, BTN_A = { x: 320, y: 932 }, BTN_B = { x: 420, y: 932 };
+// Left-handed layout (Settings) mirrors the controls: D-pad right, A/B left.
+const LH = hooks.leftHanded();
+const DPAD = { x: LH ? 350 : 130, y: 932, size: 136 }, BTN_A = { x: LH ? 160 : 320, y: 932 }, BTN_B = { x: LH ? 60 : 420, y: 932 };
 let pressFx = null;
 function drawControls(aL, bL, hint) {
   const s = DPAD.size, a = s / 3, cx = DPAD.x, cy = DPAD.y;
@@ -893,8 +929,8 @@ function drawHelp() {
   [['UP/DOWN', 'LENGTH'], ['LEFT/RIGHT', 'LINE'], ['A', 'BOWL PACE'], ['B', 'BOWL SPIN']].forEach(([k, v], i) => {
     const yy = 454 + i * 28; box(60, yy - 11, 108, 22, L, K, 2); txt(k, 114, yy + 1, 8); txt(v, 184, yy + 1, 10, D, 'left');
   });
-  txt('MIX IT UP OR THEY READ YOU', 240, 574, 10);
-  txt('A SKIPS THE REPLAY AFTER A BALL', 240, 596, 9, D);
+  txt('THEN STOP THE MARKER IN THE DARK BAND', 240, 566, 9); txt('MIX IT UP OR THEY READ YOU', 240, 582, 9);
+  txt('A SKIPS THE REPLAY AFTER A BALL', 240, 602, 9, D);
   button({ x: 60, y: 720, w: 360, h: 50 }, true, 'CLOSE');
   drawControls('OK', 'BACK', 'A OR B TO CLOSE');
 }
@@ -922,7 +958,15 @@ function drawPlay() {
   let top;
   if (G.phase === 'aim') top = `${LENS[G.marker.len].toUpperCase()} - ${['LEG SIDE', 'AT THE STUMPS', 'OUTSIDE OFF'][G.marker.lane + 1]}`;
   else top = big ? G.banner : G.sub;
-  if (big) txtS(top, 240, 806, 18); else txt(top, 240, 805, 10, K);
+  if (G.phase === 'meter') {
+    // Accuracy bar: dark band in the middle is the sweet spot.
+    const bx0 = 90, bw = 300, by0 = 797, bh = 16;
+    box(bx0, by0, bw, bh, T, K, 2);
+    x.fillStyle = M; x.fillRect(bx0 + bw * .26, by0 + 2, bw * .48, bh - 4);
+    x.fillStyle = K; x.fillRect(bx0 + bw * .41, by0 + 2, bw * .18, bh - 4);
+    const px0 = bx0 + 3 + meterPos() * (bw - 6);
+    x.fillStyle = L; x.fillRect(px0 - 3, by0 - 4, 6, bh + 8); x.strokeStyle = K; x.lineWidth = 2; x.strokeRect(px0 - 3, by0 - 4, 6, bh + 8);
+  } else if (big) txtS(top, 240, 806, 18); else txt(top, 240, 805, 10, K);
   if (big && G.sub) txt(G.sub, 240, 838, 10, D);
   else {
     overBalls(I, 52, 837);
@@ -932,6 +976,7 @@ function drawPlay() {
   let aL = '', bL = '', hint = '';
   if (userBatting()) { aL = 'HIT'; bL = 'LOFT'; hint = `SHOT: ${G.shot === 'leg' ? 'LEG SIDE' : G.shot === 'off' ? 'OFF SIDE' : G.shot === 'block' ? 'BLOCK' : 'STRAIGHT'}   A GROUND  B AIR`; }
   else if (G.phase === 'aim') { aL = 'PACE'; bL = 'SPIN'; hint = 'ARROWS AIM   A PACE   B SPIN'; }
+  else if (G.phase === 'meter') { aL = 'STOP'; bL = 'STOP'; hint = 'STOP THE MARKER IN THE DARK BAND'; }
   else if (G.phase === 'field' || G.phase === 'result') { aL = 'SKIP'; hint = 'A SKIPS THE REPLAY'; }
   drawControls(aL, bL, hint);
 }
@@ -969,7 +1014,8 @@ function btn(id) {
   if (id === 'A' && G.phase === 'field' && G.anim) { G.anim.t = G.anim.dur; return; }
   if (id === 'A' && G.phase === 'result' && G.t > 300) { G.t = G.hold; return; }
   if (userBatting()) { if (G.phase === 'flight' && !G.swung) userSwing(id === 'B'); }
-  else if (G.phase === 'aim') bowlNow(id === 'A' ? 'PACE' : 'SPIN');
+  else if (G.phase === 'aim') startMeter(id === 'A' ? 'PACE' : 'SPIN');
+  else if (G.phase === 'meter' && G.t > 120) stopMeter();
 }
 function stopHold() { clearTimeout(holdT); clearInterval(holdI); holdT = holdI = null; }
 function pointerDown(gx, gy) {

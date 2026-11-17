@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { GB } from "../config/AppConfig";
 import { sfx } from "../systems/SoundManager";
+import { controlX } from "./controlLayout";
 
 export type DPadDirection = "up" | "down" | "left" | "right";
 
@@ -25,7 +26,8 @@ const REPEAT_EVERY_MS = 75;
  * the angle of the thumb from the centre, and sliding from one arrow to
  * another switches direction without lifting. The pressed arm lights up.
  */
-export function createDPad(scene: Phaser.Scene, centerX: number, centerY: number, options: DPadOptions): void {
+export function createDPad(scene: Phaser.Scene, x: number, centerY: number, options: DPadOptions): void {
+  const centerX = controlX(x);
   const size = options.size ?? 136;
   const arm = size / 3;
   const half = size / 2;

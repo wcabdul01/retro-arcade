@@ -6,6 +6,8 @@
 export interface EngineHooks {
   /** The app's sound setting (Settings.soundEnabled). */
   soundOn(): boolean;
+  /** Left-handed layout: D-pad on the right, A/B on the left. */
+  leftHanded(): boolean;
   /** Vibrate (if the player has vibration on). `strong` for goals, sixes,
    * wickets and trophies. */
   buzz(strong: boolean): void;

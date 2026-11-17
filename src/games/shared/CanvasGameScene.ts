@@ -111,6 +111,7 @@ export class CanvasGameScene extends Phaser.Scene {
   private hooks(): EngineHooks {
     return {
       soundOn: () => Settings.soundEnabled,
+      leftHanded: () => Settings.leftHanded,
       buzz: (strong) => vibrate(strong ? ImpactStyle.Heavy : ImpactStyle.Light),
       matchOver: (_score, show) => {
         // Result first; any ad waits until the player leaves the result.

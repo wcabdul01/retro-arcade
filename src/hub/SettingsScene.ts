@@ -30,7 +30,7 @@ export class SettingsScene extends Phaser.Scene {
   create(data: SettingsSceneData): void {
     this.busy = false;
     const canBuy = Purchases.isSupported && !AdsManager.isAdFree;
-    const rowCount = 5 + (canBuy ? 1 : 0) + (canOpenStorePage() ? 1 : 0) + (Purchases.isSupported ? 1 : 0);
+    const rowCount = 6 + (canBuy ? 1 : 0) + (canOpenStorePage() ? 1 : 0) + (Purchases.isSupported ? 1 : 0);
     const panelHeight = TITLE_SPACE + rowCount * ROW_STEP + STATUS_SPACE;
     const centerY = GAME_HEIGHT / 2;
     const top = centerY - panelHeight / 2;
@@ -68,6 +68,15 @@ export class SettingsScene extends Phaser.Scene {
     );
 
     this.createCycleControl(next(), "CONTRAST", () => `${Settings.contrastPercent}%`, () => Settings.cycleContrast());
+
+    // Left-handed layout swaps the D-pad and the action buttons. A game
+    // already open picks it up the next time it starts.
+    this.createCycleControl(
+      next(),
+      "HAND",
+      () => (Settings.leftHanded ? "LEFT" : "RIGHT"),
+      () => Settings.setLeftHanded(!Settings.leftHanded)
+    );
 
     // One-time purchase; hidden once owned (and on iOS/web, which have no ads).
     if (canBuy) {

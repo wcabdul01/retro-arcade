@@ -1,3 +1,6 @@
+import { GAME_WIDTH } from "../config/AppConfig";
+import { Settings } from "../systems/Settings";
+
 // Shared playfield bounding box for continuous-space games (Brick Breaker,
 // Star Defender, Racing). Tetris/Block Rise and Snake/Tank War size their own
 // grid independently (see their config.ts CELL constants).
@@ -10,6 +13,15 @@ export const PLAYFIELD_BOTTOM = PLAYFIELD_Y + PLAYFIELD_HEIGHT;
 // Score / level / lives row: below the help + pause buttons (y 20-52),
 // above the playfield frame.
 export const HUD_ROW_Y = 70;
+
+/**
+ * Mirrors a control's x position for the left-handed layout (Settings):
+ * D-pad on the right, action buttons on the left. Controls call this with
+ * their normal position, so every game follows the setting.
+ */
+export function controlX(x: number): number {
+  return Settings.leftHanded ? GAME_WIDTH - x : x;
+}
 
 export const DPAD_X = 130;
 export const DPAD_Y = PLAYFIELD_BOTTOM + 158;

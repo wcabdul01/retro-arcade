@@ -1,14 +1,17 @@
 import Phaser from "phaser";
 import { GB, FONT_FAMILY } from "../config/AppConfig";
+import { controlX } from "./controlLayout";
 
 export function createRoundButton(
   scene: Phaser.Scene,
-  x: number,
+  normalX: number,
   y: number,
   label: string,
   onClick: () => void,
   radius = 30
 ): Phaser.GameObjects.Arc {
+  // Follows the left-handed setting (see controlX).
+  const x = controlX(normalX);
   const btn = scene.add
     .circle(x, y, radius, GB.DARK)
     .setStrokeStyle(3, GB.DARKEST)
