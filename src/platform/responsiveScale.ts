@@ -1,4 +1,4 @@
-import Phaser from "phaser";
+import type Phaser from "phaser";
 import { GAME_WIDTH, GAME_HEIGHT, CONTENT_MARGIN } from "../config/AppConfig";
 
 /**
@@ -94,21 +94,45 @@ const LCD_LINE = "rgba(0, 0, 0, 0.05)";
  * grid as the canvas, at the same scale and starting from the canvas's own
  * corner, so the texture runs unbroken from edge to edge of the screen.
  */
-function paintSurroundTexture(canvas: HTMLCanvasElement, left: number, top: number, scale: number): void {
+function paintSurroundTexture(canvas: HTMLCanvasElement, left: number, top: number, width: number, height: number): void {
   const root = canvas.parentElement;
   if (!root) return;
-  const cell = LCD_CELL * scale;
-  const line = scale;
+  // Use the canvas's real (rounded) size, so the grid outside lines up with
+  // the grid inside at every edge, not only at the top-left corner.
+  const cellX = (LCD_CELL * width) / GAME_WIDTH;
+  const cellY = (LCD_CELL * height) / GAME_HEIGHT;
+  const lineX = width / GAME_WIDTH;
+  const lineY = height / GAME_HEIGHT;
   root.style.backgroundColor = "#abb18c";
   root.style.backgroundImage =
-    `linear-gradient(to right, ${LCD_LINE} 0, ${LCD_LINE} ${line}px, transparent ${line}px),` +
-    `linear-gradient(to bottom, ${LCD_LINE} 0, ${LCD_LINE} ${line}px, transparent ${line}px)`;
-  root.style.backgroundSize = `${cell}px ${cell}px`;
+    `linear-gradient(to right, ${LCD_LINE} 0, ${LCD_LINE} ${lineX}px, transparent ${lineX}px),` +
+    `linear-gradient(to bottom, ${LCD_LINE} 0, ${LCD_LINE} ${lineY}px, transparent ${lineY}px)`;
+  root.style.backgroundSize = `${cellX}px ${cellX}px, ${cellY}px ${cellY}px`;
   root.style.backgroundPosition = `${left}px ${top}px`;
   root.style.backgroundRepeat = "repeat";
 }
 
+// Cards that dim the whole game behind them, and how dark (alpha of #16170f).
+const DIM_SCENES: Record<string, number> = { Pause: 0.55, HowToPlay: 0.55, RemoveAds: 0.6 };
+
+/** The space around the canvas dims together with Pause, help and the No
+ * Ads offer, so no light frame shows round a darkened game. */
+function syncSurroundDim(game: Phaser.Game, root: HTMLElement): void {
+  let alpha = 0;
+  for (const [key, a] of Object.entries(DIM_SCENES)) {
+    if (game.scene.isActive(key)) alpha = Math.max(alpha, a);
+  }
+  const shadow = alpha ? `inset 0 0 0 100vmax rgba(22, 23, 15, ${alpha})` : "";
+  if (root.style.boxShadow !== shadow) root.style.boxShadow = shadow;
+}
+
 export function applyResponsiveScale(game: Phaser.Game): void {
+  // "poststep" = Phaser.Core.Events.POST_STEP (a string, so this module
+  // does not load Phaser itself and stays testable).
+  game.events.on("poststep", () => {
+    const root = game.canvas?.parentElement;
+    if (root) syncSurroundDim(game, root);
+  });
   const layout = (): void => {
     const canvas = game.canvas;
     if (!canvas) return;
@@ -116,13 +140,15 @@ export function applyResponsiveScale(game: Phaser.Game): void {
     current = computeFit(window.innerWidth, window.innerHeight, safeInsets());
 
     canvas.style.position = "fixed";
-    canvas.style.width = `${Math.round(GAME_WIDTH * current.scale)}px`;
-    canvas.style.height = `${Math.round(GAME_HEIGHT * current.scale)}px`;
+    const width = Math.round(GAME_WIDTH * current.scale);
+    const height = Math.round(GAME_HEIGHT * current.scale);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
     const left = Math.round(current.left);
     const top = Math.round(current.top);
     canvas.style.left = `${left}px`;
     canvas.style.top = `${top}px`;
-    paintSurroundTexture(canvas, left, top, current.scale);
+    paintSurroundTexture(canvas, left, top, width, height);
   };
 
   layout();

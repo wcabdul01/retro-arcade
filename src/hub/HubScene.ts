@@ -253,7 +253,7 @@ export class HubScene extends Phaser.Scene {
 
     if (highScore !== undefined && highScore > 0) {
       this.add
-        .text(x, y + TILE_HEIGHT / 2 - 12, `${bestLabel} ${highScore}`, {
+        .text(x, y + TILE_HEIGHT / 2 - 12, bestLabel === "BEST" ? `BEST ${highScore}` : `${highScore} ${bestLabel}`, {
           fontFamily: FONT_FAMILY,
           fontSize: "8px",
           color: "#16170f",

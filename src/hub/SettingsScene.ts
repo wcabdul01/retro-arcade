@@ -75,7 +75,10 @@ export class SettingsScene extends Phaser.Scene {
       next(),
       "HAND",
       () => (Settings.leftHanded ? "LEFT" : "RIGHT"),
-      () => Settings.setLeftHanded(!Settings.leftHanded)
+      () => {
+        Settings.setLeftHanded(!Settings.leftHanded);
+        this.setStatus("Controls move next game");
+      }
     );
 
     // One-time purchase; hidden once owned (and on iOS/web, which have no ads).

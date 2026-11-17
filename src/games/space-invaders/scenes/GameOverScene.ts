@@ -65,7 +65,7 @@ export class GameOverScene extends Phaser.Scene {
       this.scene.start("SpaceInvaders.Game");
     });
     createButton(this, GAME_WIDTH / 2, nextY + 70, "Main Menu", () => {
-      this.scene.start("Hub");
+      AdsManager.showInterstitial(() => this.scene.start("Hub"));
     });
     addGameOverExtras(this, "space-invaders", data.score, nextY + 140);
   }

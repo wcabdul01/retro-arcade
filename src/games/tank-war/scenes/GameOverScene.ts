@@ -75,7 +75,7 @@ export class GameOverScene extends Phaser.Scene {
       this.scene.start("TankWar.Game");
     });
     createButton(this, GAME_WIDTH / 2, nextY + 70, "Main Menu", () => {
-      this.scene.start("Hub");
+      AdsManager.showInterstitial(() => this.scene.start("Hub"));
     });
     addGameOverExtras(this, "tank-war", data.score, nextY + 140);
   }

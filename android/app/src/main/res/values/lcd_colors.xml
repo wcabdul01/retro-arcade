@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same as the game's LCD background (#abb18c). -->
+    <color name="lcd_screen">#ABB18C</color>
+</resources>

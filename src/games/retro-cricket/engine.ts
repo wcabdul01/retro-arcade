@@ -810,9 +810,9 @@ function drawControls(aL, bL, hint) {
     const on = pressFx && pressFx.btn === id;
     x.beginPath(); x.arc(bt.x, bt.y, 30, 0, Math.PI * 2); x.fillStyle = on ? K : D; x.fill(); x.strokeStyle = K; x.lineWidth = 3; x.stroke();
     x.globalAlpha = .3; x.beginPath(); x.arc(bt.x - 8.4, bt.y - 9.6, 9.6, 0, Math.PI * 2); x.fillStyle = M; x.fill(); x.globalAlpha = 1;
-    txt(lab, bt.x, bt.y, 8, T); txt(id, bt.x, bt.y + 46, 10, D);
+    txt(lab, bt.x, bt.y, lab.length > 4 ? 9 : 10, L); txt(id, bt.x, bt.y + 46, 10, D);
   });
-  if (hint) txt(hint, 240, 1010, 9, D);
+  if (hint) txt(hint, 240, 1012, 10, K);
 }
 // The app's own pause and help buttons sit in the top-right corner.
 function drawTop(title) {

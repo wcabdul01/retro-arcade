@@ -74,7 +74,7 @@ export class GameOverScene extends Phaser.Scene {
       this.scene.start("BrickBreaker.Game", { levelIndex: 0 });
     });
     createButton(this, GAME_WIDTH / 2, nextY + 70, "Main Menu", () => {
-      this.scene.start("Hub");
+      AdsManager.showInterstitial(() => this.scene.start("Hub"));
     });
     addGameOverExtras(this, "brick-breaker", data.score, nextY + 140);
   }

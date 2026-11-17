@@ -22,9 +22,9 @@ export function createInfoButton(
   const bg = scene.add
     .rectangle(INFO_BUTTON_X, INFO_BUTTON_Y, SIZE, SIZE, GB.DARK)
     .setStrokeStyle(3, GB.DARKEST)
-    // Touch area is larger than the drawn button (40 x 56 game units).
+    // Touch area is larger than the drawn button (44 x 72 game units).
     .setInteractive({
-      hitArea: new Phaser.Geom.Rectangle(-4, -12, SIZE + 8, SIZE + 24),
+      hitArea: new Phaser.Geom.Rectangle(-8, -20, SIZE + 12, SIZE + 40),
       hitAreaCallback: Phaser.Geom.Rectangle.Contains,
       useHandCursor: true,
     })

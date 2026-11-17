@@ -17,8 +17,8 @@ import type { Engine, EngineHooks } from "./engine";
 export type EngineFactory = (canvas: HTMLCanvasElement, hooks: EngineHooks) => Engine;
 
 // Taps on the app's pause / help buttons (top-right) must not reach the engine.
-const TOP_BUTTONS_LEFT = PAUSE_BUTTON_X - 32 - 8 - 24;
-const TOP_BUTTONS_BOTTOM = PAUSE_BUTTON_Y + 30;
+const TOP_BUTTONS_LEFT = PAUSE_BUTTON_X - 16 - 40 - 8;
+const TOP_BUTTONS_BOTTOM = PAUSE_BUTTON_Y + 38;
 // The store review prompt waits until the result card has been read.
 const REVIEW_DELAY_MS = 2500;
 

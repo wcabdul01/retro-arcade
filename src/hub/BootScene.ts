@@ -13,6 +13,8 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
+    // The LCD grid is on screen from the very first frame.
+    this.scene.launch("Overlay");
     this.add
       .text(GAME_WIDTH / 2, GAME_HEIGHT / 2, "LOADING...", {
         fontFamily: FONT_FAMILY,
@@ -36,7 +38,6 @@ export class BootScene extends Phaser.Scene {
     AdsManager.initialize();
     adapter.reportLoadingProgress(100);
     await adapter.notifyReady();
-    this.scene.launch("Overlay");
     this.scene.start("Hub");
 
     // Pull the Play Games cloud save in the background; the Hub redraws if

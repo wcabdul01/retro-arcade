@@ -13,6 +13,9 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Any strip the page does not cover (for example beside a camera
+             cut-out) shows the LCD screen colour, never white or black. -->
+        <item name="android:windowBackground">@color/lcd_screen</item>
     </style>
 
 

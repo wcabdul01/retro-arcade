@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { AdsManager } from "../../../systems/AdsManager";
 import { GAME_WIDTH, FONT_FAMILY, COLORS } from "../../../config/AppConfig";
 import { createButton } from "../../../ui/createButton";
 import { addGameOverExtras } from "../../../ui/addGameOverExtras";
@@ -46,7 +47,7 @@ export class GameOverScene extends Phaser.Scene {
       this.scene.start("Solitaire.Game");
     });
     createButton(this, GAME_WIDTH / 2, 530, "Main Menu", () => {
-      this.scene.start("Hub");
+      AdsManager.showInterstitial(() => this.scene.start("Hub"));
     });
     addGameOverExtras(this, "solitaire", data.score, 600);
   }

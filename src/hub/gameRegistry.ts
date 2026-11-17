@@ -12,6 +12,7 @@ export type GameId =
   | "retro-cricket"
   | "retro-kick";
 
+// Taglines fit one line on a lobby tile (19 characters at most).
 export interface GameMeta {
   id: GameId;
   title: string;
@@ -31,77 +32,77 @@ export const GAMES: GameMeta[] = [
   {
     id: "brick-breaker",
     title: "Brick Breaker",
-    tagline: "Bounce, break, clear the board",
+    tagline: "Bounce and break",
     howToPlay: "Drag on the screen or use the arrows to move the paddle.\nGO or a tap launches the ball.\nClear every brick.",
     entryScene: "BrickBreaker.Game",
   },
   {
     id: "tetris",
     title: "Block Drop",
-    tagline: "Stack and clear the lines",
+    tagline: "Stack, clear lines",
     howToPlay: "Arrows move. UP or ROT turns the block. DRP drops it.\nFill a full row to clear it.",
     entryScene: "Tetris.Game",
   },
   {
     id: "inverted-tetris",
     title: "Block Rise",
-    tagline: "Rows push up from below",
+    tagline: "Rows push up",
     howToPlay: "Arrows move. UP or ROT turns the block. DRP drops it.\nClear rows before they reach the top.",
     entryScene: "InvertedTetris.Game",
   },
   {
     id: "snake",
     title: "Snake",
-    tagline: "Grow long, don't bite yourself",
+    tagline: "Grow, don't bite",
     howToPlay: "Swipe or use the arrows to steer.\nEat food to grow.\nAvoid the walls and your own tail.",
     entryScene: "Snake.Game",
   },
   {
     id: "tank-war",
     title: "Tank War",
-    tagline: "Defend the base, wave after wave",
+    tagline: "Defend the base",
     howToPlay: "Destroy every enemy tank to clear a wave.\nProtect your base: one hit on the flag ends the game.\nWalls can be blasted through.",
     entryScene: "TankWar.Game",
   },
   {
     id: "formula-racing",
     title: "Racing",
-    tagline: "Dodge traffic, survive the lanes",
+    tagline: "Dodge the traffic",
     howToPlay: "Dodge the traffic. Hold BOOST to score faster.\nA close pass and each diamond pay a bonus.",
     entryScene: "FormulaRacing.Game",
   },
   {
     id: "space-invaders",
     title: "Star Defender",
-    tagline: "Hold the line against the fleet",
+    tagline: "Hold the line",
     howToPlay: "Drag or use the arrows to move.\nFIRE or a tap shoots.\nHide behind the bunkers.\nShoot the bonus ship at the top.",
     entryScene: "SpaceInvaders.Game",
   },
   {
     id: "memory-match",
     title: "Memory Match",
-    tagline: "Find every pair before time runs out",
+    tagline: "Find every pair",
     howToPlay: "Flip two tiles at a time to find matching pairs.\nMatch every pair before time runs out.",
     entryScene: "MemoryMatch.Difficulty",
   },
   {
     id: "sudoku",
     title: "Sudoku",
-    tagline: "Fill the grid, five mistakes allowed",
+    tagline: "Fill the grid",
     howToPlay: "Fill every row, column and box with 1-9, no repeats.\nA wrong digit costs a life.\nNOTES lets you pencil in guesses safely.",
     entryScene: "Sudoku.Difficulty",
   },
   {
     id: "solitaire",
     title: "Solitaire",
-    tagline: "Clear the tableau, ace to king",
+    tagline: "Ace to king",
     howToPlay: "Tap a card, then tap where it goes.\nTap it again to send it home.\nBuild the foundations ace to king.\nStuck? Use NEW DEAL.",
     entryScene: "Solitaire.Game",
   },
   {
     id: "retro-cricket",
     title: "Retro Cricket",
-    tagline: "Bat, bowl, win the cup",
+    tagline: "Bat, bowl, win!",
     howToPlay: "Bat: arrows aim, A hits low, B lofts.\nSwing as the ball arrives.\nBowl: arrows aim, A pace, B spin.",
     entryScene: "RetroCricket.Game",
     isNew: true,

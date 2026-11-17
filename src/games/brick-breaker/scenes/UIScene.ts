@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { FONT_FAMILY, CONTENT_MARGIN, GAME_WIDTH } from "../../../config/AppConfig";
+import { FONT_FAMILY, CONTENT_MARGIN } from "../../../config/AppConfig";
 import { EventBus } from "../../../systems/EventBus";
 import { BB_EVENTS } from "../systems/events";
 import { ScoreManager } from "../systems/ScoreManager";
@@ -23,8 +23,7 @@ export class UIScene extends Phaser.Scene {
     this.scoreText = this.add.text(CONTENT_MARGIN, CONTENT_MARGIN, `Score: ${sm.score}`, style);
     this.livesText = this.add.text(CONTENT_MARGIN, CONTENT_MARGIN + 24, `Lives: ${sm.lives}`, style);
     this.levelText = this.add
-      .text(GAME_WIDTH - CONTENT_MARGIN, CONTENT_MARGIN + 40, `Level ${sm.levelIndex + 1}`, style)
-      .setOrigin(1, 0);
+      .text(CONTENT_MARGIN, CONTENT_MARGIN + 48, `Level ${sm.levelIndex + 1}`, style);
 
     EventBus.on(BB_EVENTS.SCORE_CHANGED, this.onScore, this);
     EventBus.on(BB_EVENTS.LIVES_CHANGED, this.onLives, this);

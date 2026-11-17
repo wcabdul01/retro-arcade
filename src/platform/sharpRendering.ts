@@ -22,14 +22,30 @@ function zoomCamera(scene: Phaser.Scene): void {
   cam.centerOn(GAME_WIDTH / 2, GAME_HEIGHT / 2);
 }
 
-/** Text is drawn into its own texture; draw it at the same higher scale. */
+/** Smallest text size anywhere in the app (game px). */
+export const MIN_FONT_PX = 10;
+
+/** Text is drawn into its own texture; draw it at the same higher scale.
+ * Every text is also kept at MIN_FONT_PX or larger and shown in capitals,
+ * so all 12 games read the same way. */
 function sharpenText(): void {
+  const proto = Phaser.GameObjects.Text.prototype as unknown as {
+    setText: (value: string | string[]) => Phaser.GameObjects.Text;
+  };
+  const originalSetText = proto.setText;
+  proto.setText = function (this: Phaser.GameObjects.Text, value: string | string[]) {
+    const upper = Array.isArray(value) ? value.map((v) => String(v).toUpperCase()) : String(value ?? "").toUpperCase();
+    return originalSetText.call(this, upper);
+  };
   const factory = Phaser.GameObjects.GameObjectFactory.prototype as unknown as {
     text: (...args: unknown[]) => Phaser.GameObjects.Text;
   };
   const original = factory.text;
   factory.text = function (this: Phaser.GameObjects.GameObjectFactory, ...args: unknown[]) {
-    return original.apply(this, args).setResolution(RENDER_SCALE);
+    const text = original.apply(this, args).setResolution(RENDER_SCALE);
+    const size = parseFloat(String(text.style.fontSize));
+    if (Number.isFinite(size) && size < MIN_FONT_PX) text.setFontSize(MIN_FONT_PX);
+    return text;
   };
 }
 

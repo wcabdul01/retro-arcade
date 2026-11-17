@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { AdsManager } from "../../../systems/AdsManager";
 import { GAME_WIDTH, FONT_FAMILY, COLORS } from "../../../config/AppConfig";
 import { createButton } from "../../../ui/createButton";
 import { addGameOverExtras } from "../../../ui/addGameOverExtras";
@@ -37,7 +38,7 @@ export class GameOverScene extends Phaser.Scene {
       this.scene.start("FormulaRacing.Game");
     });
     createButton(this, GAME_WIDTH / 2, 510, "Main Menu", () => {
-      this.scene.start("Hub");
+      AdsManager.showInterstitial(() => this.scene.start("Hub"));
     });
     addGameOverExtras(this, "formula-racing", data.score, 580);
   }
