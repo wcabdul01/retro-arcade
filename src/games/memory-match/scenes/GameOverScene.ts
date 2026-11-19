@@ -37,7 +37,7 @@ export class GameOverScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     createButton(this, GAME_WIDTH / 2, 440, "Play Again", () => {
-      this.scene.start("MemoryMatch.Difficulty");
+      AdsManager.showBreak(() => this.scene.start("MemoryMatch.Difficulty"));
     });
     createButton(this, GAME_WIDTH / 2, 510, "Main Menu", () => {
       AdsManager.showInterstitial(() => this.scene.start("Hub"));

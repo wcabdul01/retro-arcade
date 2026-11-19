@@ -72,3 +72,51 @@ export async function renderShareCard(gameTitle: string, score: number): Promise
 
   return canvas.toDataURL("image/png").split(",")[1];
 }
+
+/** Square card for sharing the app itself (the rate-and-share card), in the
+ * same style as the score card. Base64 PNG, no data: prefix. */
+export async function renderAppCard(): Promise<string> {
+  await document.fonts.load(`48px ${FONT_FAMILY}`).catch(() => undefined);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = SIZE;
+  canvas.height = SIZE;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("2D canvas unavailable");
+
+  ctx.fillStyle = LIGHTEST;
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  ctx.fillStyle = "rgba(84, 90, 65, 0.08)";
+  for (let i = 0; i < SIZE; i += 12) {
+    ctx.fillRect(i, 0, 2, SIZE);
+    ctx.fillRect(0, i, SIZE, 2);
+  }
+  ctx.strokeStyle = DARKEST;
+  ctx.lineWidth = 16;
+  ctx.strokeRect(40, 40, SIZE - 80, SIZE - 80);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const text = (value: string, y: number, px: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.font = `${px}px ${FONT_FAMILY}`;
+    ctx.fillText(value, SIZE / 2, y, SIZE - 160);
+  };
+
+  text("RETRO", 190, 88, DARKEST);
+  text("ARCADE", 300, 88, DARKEST);
+
+  ctx.fillStyle = DARK;
+  ctx.fillRect(140, 400, SIZE - 280, 140);
+  ctx.strokeStyle = DARKEST;
+  ctx.lineWidth = 8;
+  ctx.strokeRect(140, 400, SIZE - 280, 140);
+  text("12 CLASSIC GAMES", 470, 40, LIGHTEST);
+
+  text("CRICKET - FOOTBALL - SNAKE", 620, 28, DARKEST);
+  text("BLOCKS - SOLITAIRE - SUDOKU", 680, 28, DARKEST);
+  text("PLAYS OFFLINE", 790, 40, DARKEST);
+  text(storeLine(), 920, 30, DARK);
+
+  return canvas.toDataURL("image/png").split(",")[1];
+}

@@ -18,6 +18,15 @@ export interface EngineHooks {
    * cup won). The host may show an interstitial, then calls `done`. Never
    * called between the rounds of a cup. */
   leaveResult(done: () => void): void;
+  /** A natural break inside play (play again, the next cup round, the
+   * innings break). The host may show an interstitial (rarely: see
+   * AdsManager.showBreak), then calls `done`. */
+  adBreak(done: () => void): void;
+  /** A rewarded video. `onReward` runs only when it was watched to the end
+   * (or at once for Remove Ads owners); otherwise `onFail`. */
+  rewarded(onReward: () => void, onFail: () => void): void;
+  /** True when the player owns Remove Ads: reward buttons drop "AD". */
+  adFree(): boolean;
   /** Cups won so far, from the app's (cloud-synced) save. */
   cups(): number;
   /** A cup was won; `total` is the new number of cups. */

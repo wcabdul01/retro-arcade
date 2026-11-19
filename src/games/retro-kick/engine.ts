@@ -498,15 +498,25 @@ function endMatch() {
   result > 0 ? tune([523, 659, 784, 1046, 1318], .13) : result < 0 ? tune([392, 349, 330, 262], .17) : tone(500, .2);
   let opts;
   if (G.mode === 'cup') {
-    if (result > 0) opts = [G.round < 2 ? { label: 'NEXT ROUND', fn: () => { G.round++; bracket(); } } : { label: 'LIFT THE CUP', fn: champion }];
-    else { clearCup(); lines.push(`OUT IN THE ${['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round]}`); opts = [{ label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }]; }
-  } else opts = [{ label: 'PLAY AGAIN', fn: () => startQuick(G.you) }, { label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }];
+    if (result > 0) opts = [G.round < 2 ? { label: 'NEXT ROUND', fn: () => hooks.adBreak(() => { G.round++; bracket(); }) } : { label: 'LIFT THE CUP', fn: champion }];
+    else { clearCup(); lines.push(`OUT IN THE ${['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round]}`); opts = [replayOpt(), { label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }]; }
+  } else opts = [{ label: 'PLAY AGAIN', fn: () => hooks.adBreak(() => startQuick(G.you)) }, { label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }];
   G.pensWinner = -1;
   const myGoals = G.score[0];
   if (hooks.canShare()) opts.push({ label: 'SHARE SCORE', fn: () => hooks.share(myGoals) });
   // Freeze the match (or shootout) behind the result card.
   G.pause = 1e9; G.after = null; if (G.pens) G.pens.phase = 'done';
   hooks.matchOver(myGoals, () => panel({ title: result > 0 ? 'YOU WIN!' : result < 0 ? 'YOU LOSE' : 'FULL TIME', kind: 'card', lines, opts }), diffName !== 'EASY');
+}
+// Knocked out of a cup: a rewarded video replays the same round (the cup
+// was cleared on the loss; bracket() saves it again).
+function replayOpt() {
+  const o = { label: hooks.adFree() ? 'REPLAY MATCH' : 'WATCH AD: REPLAY', fn: () => {
+    if (o.busy) return;
+    o.busy = true;
+    hooks.rewarded(() => bracket(), () => { o.busy = false; o.label = 'NO AD - TRY LATER'; });
+  } };
+  return o;
 }
 function simRes(a, bb) { const p = .5 + ((TEAMS[a].atk + TEAMS[a].def) - (TEAMS[bb].atk + TEAMS[bb].def)) * .06; return rand() < p ? { w: a, l: bb } : { w: bb, l: a }; }
 function startCup(i) {

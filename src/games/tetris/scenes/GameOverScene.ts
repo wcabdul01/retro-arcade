@@ -35,7 +35,7 @@ export class GameOverScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     createButton(this, GAME_WIDTH / 2, 440, "Play Again", () => {
-      this.scene.start("Tetris.Game");
+      AdsManager.showBreak(() => this.scene.start("Tetris.Game"));
     });
     createButton(this, GAME_WIDTH / 2, 510, "Main Menu", () => {
       AdsManager.showInterstitial(() => this.scene.start("Hub"));

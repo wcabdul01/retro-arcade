@@ -1,24 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { shouldPromptReview } from "./reviewPrompt";
+import { shouldShowRateShare } from "./reviewPrompt";
 
-describe("shouldPromptReview", () => {
+describe("shouldShowRateShare", () => {
   it("waits for the 3rd finished game", () => {
-    expect(shouldPromptReview(1, 0)).toBe(false);
-    expect(shouldPromptReview(2, 0)).toBe(false);
-    expect(shouldPromptReview(3, 0)).toBe(true);
+    expect(shouldShowRateShare(1, 0, false)).toBe(false);
+    expect(shouldShowRateShare(2, 0, false)).toBe(false);
+    expect(shouldShowRateShare(3, 0, false)).toBe(true);
   });
 
-  it("asks a second time only after the 15th game", () => {
-    expect(shouldPromptReview(4, 1)).toBe(false);
-    expect(shouldPromptReview(14, 1)).toBe(false);
-    expect(shouldPromptReview(15, 1)).toBe(true);
+  it("after NOT NOW, shows once more only from the 20th game", () => {
+    expect(shouldShowRateShare(4, 1, false)).toBe(false);
+    expect(shouldShowRateShare(19, 1, false)).toBe(false);
+    expect(shouldShowRateShare(20, 1, false)).toBe(true);
   });
 
-  it("never asks more than twice", () => {
-    expect(shouldPromptReview(100, 2)).toBe(false);
+  it("never shows more than twice", () => {
+    expect(shouldShowRateShare(500, 2, false)).toBe(false);
   });
 
-  it("catches up if a threshold was passed while prompts were unavailable", () => {
-    expect(shouldPromptReview(7, 0)).toBe(true);
+  it("never shows again once the player rated or shared", () => {
+    expect(shouldShowRateShare(3, 0, true)).toBe(false);
+    expect(shouldShowRateShare(20, 1, true)).toBe(false);
+  });
+
+  it("catches up for players already past a threshold", () => {
+    expect(shouldShowRateShare(57, 0, false)).toBe(true);
   });
 });

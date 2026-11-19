@@ -77,7 +77,7 @@ export class GameOverScene extends Phaser.Scene {
     }
 
     createButton(this, GAME_WIDTH / 2, nextY, "PLAY AGAIN", () => {
-      this.scene.start("Sudoku.Difficulty");
+      AdsManager.showBreak(() => this.scene.start("Sudoku.Difficulty"));
     });
     createButton(this, GAME_WIDTH / 2, nextY + 70, "MAIN MENU", () => {
       AdsManager.showInterstitial(() => this.scene.start("Hub"));

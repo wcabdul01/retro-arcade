@@ -20,8 +20,6 @@ export type EngineFactory = (canvas: HTMLCanvasElement, hooks: EngineHooks) => E
 // Taps on the app's pause / help buttons (top-right) must not reach the engine.
 const TOP_BUTTONS_LEFT = PAUSE_BUTTON_X - 16 - 40 - 8;
 const TOP_BUTTONS_BOTTOM = PAUSE_BUTTON_Y + 38;
-// The store review prompt waits until the result card has been read.
-const REVIEW_DELAY_MS = 2500;
 
 /**
  * Hosts a canvas-drawn game engine inside Phaser. The engine draws the whole
@@ -123,7 +121,7 @@ export class CanvasGameScene extends Phaser.Scene {
       buzz: (strong) => vibrate(strong ? ImpactStyle.Heavy : ImpactStyle.Light),
       matchOver: (score, show, ranked = true) => {
         // Result first; any ad waits until the player leaves the result.
-        countFinishedGame(this, REVIEW_DELAY_MS);
+        countFinishedGame();
         Stats.recordGame(this.gameId, score);
         // Leaderboards take Normal and Hard results only (Easy is farmable).
         PlayServices.afterGame(this.gameId, ranked ? score : 0);
@@ -131,6 +129,9 @@ export class CanvasGameScene extends Phaser.Scene {
         show();
       },
       leaveResult: (done) => void AdsManager.showInterstitial(done),
+      adBreak: (done) => AdsManager.showBreak(done),
+      rewarded: (onReward, onFail) => void AdsManager.showRewarded("continue", onReward, onFail),
+      adFree: () => AdsManager.isAdFree,
       cups: () => (this.registry.get("saveData") as SaveData | undefined)?.highScores[this.gameId] ?? 0,
       cupWon: (total) => {
         PlayServices.cupWon();

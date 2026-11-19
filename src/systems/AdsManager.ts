@@ -16,8 +16,12 @@ import { LevelPlay, type RewardKind } from "../platform/LevelPlay";
 // Android platform specifically -- the iOS build ships ad-free for now.
 
 const INTERSTITIAL_MIN_INTERVAL_MS = 60_000;
+// Ads at breaks inside play (see showBreak) wait longer than the exit ad.
+const BREAK_MIN_INTERVAL_MS = 150_000;
 
 class AdsManagerImpl {
+  private readonly startedAt = Date.now();
+  private breakBusy = false;
   private ready = false;
   private initializing: Promise<void> | null = null;
   private bannerVisible = false;
@@ -150,6 +154,29 @@ class AdsManagerImpl {
       // ignore; onDone still fires below so navigation isn't blocked.
     }
     onDone();
+  }
+
+  /**
+   * An interstitial at a natural break inside play: "Play Again", the next
+   * cup round, the cricket innings break. Rarer than the exit ad: at most
+   * one every BREAK_MIN_INTERVAL_MS, counted from the last interstitial of
+   * any kind (or from app start), so a short game never meets an ad and a
+   * long session gets one every few minutes.
+   */
+  showBreak(onDone: () => void): void {
+    // A second tap while the ad is loading or showing is dropped, so a
+    // double-tapped NEXT ROUND can't skip a round.
+    if (this.breakBusy) return;
+    const since = Date.now() - Math.max(this.lastInterstitialAt, this.startedAt);
+    if (since < BREAK_MIN_INTERVAL_MS) {
+      onDone();
+      return;
+    }
+    this.breakBusy = true;
+    void this.showInterstitial(() => {
+      this.breakBusy = false;
+      onDone();
+    });
   }
 }
 

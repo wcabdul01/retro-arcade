@@ -18,6 +18,10 @@ interface SettingsData {
   /** Finished games (any game over / win), for review prompt timing. */
   gamesCompleted: number;
   reviewPromptsShown: number;
+  /** Times the rate-and-share card has shown (see reviewPrompt.ts). */
+  rateShareShown: number;
+  /** The player rated or shared from that card: it never shows again. */
+  rateShareDone: boolean;
 }
 
 const DEFAULT_SETTINGS: SettingsData = {
@@ -28,6 +32,8 @@ const DEFAULT_SETTINGS: SettingsData = {
   seenHowToPlay: [],
   gamesCompleted: 0,
   reviewPromptsShown: 0,
+  rateShareShown: 0,
+  rateShareDone: false,
 };
 
 function applyContrast(percent: number): void {
@@ -105,6 +111,24 @@ class SettingsStore {
 
   recordReviewPromptShown(): void {
     this.data.reviewPromptsShown += 1;
+    this.persist();
+  }
+
+  get rateShareShown(): number {
+    return this.data.rateShareShown;
+  }
+
+  get rateShareDone(): boolean {
+    return this.data.rateShareDone;
+  }
+
+  recordRateShareShown(): void {
+    this.data.rateShareShown += 1;
+    this.persist();
+  }
+
+  markRateShareDone(): void {
+    this.data.rateShareDone = true;
     this.persist();
   }
 

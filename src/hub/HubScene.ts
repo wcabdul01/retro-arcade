@@ -12,6 +12,7 @@ import { drawGearIcon, drawNoAdsIcon } from "../ui/icons";
 import { canExitApp, exitApp } from "../platform/exitApp";
 import { Stats } from "../systems/Stats";
 import { AppUpdate } from "../systems/AppUpdate";
+import { rateShareDue } from "./RateShareScene";
 import { gameYAboveScreenBottom } from "../platform/responsiveScale";
 import { Capacitor } from "@capacitor/core";
 
@@ -142,11 +143,19 @@ export class HubScene extends Phaser.Scene {
     // A newer version on Play comes first; otherwise, now and then (see
     // Purchases.shouldOffer), the No Ads offer.
     void AppUpdate.shouldOffer().then((offer) => {
-      if (offer && this.scene.isActive() && !this.scene.isActive("RemoveAds")) this.scene.launch("Update");
+      if (offer && this.scene.isActive() && !this.scene.isActive("RemoveAds") && !this.scene.isActive("RateShare")) this.scene.launch("Update");
     });
-    if (Purchases.shouldOffer()) {
+    // The thanks-for-playing card (rate and share) takes its turn before the
+    // No Ads offer; only one of them on a lobby visit.
+    const noOtherCard = (): boolean =>
+      this.scene.isActive() && !["Settings", "Stats", "Update", "RemoveAds", "RateShare"].some((k) => this.scene.isActive(k));
+    if (rateShareDue()) {
+      this.time.delayedCall(600, () => {
+        if (noOtherCard()) this.scene.launch("RateShare");
+      });
+    } else if (Purchases.shouldOffer()) {
       this.time.delayedCall(500, () => {
-        if (this.scene.isActive() && !this.scene.isActive("Settings") && !this.scene.isActive("Stats") && !this.scene.isActive("Update")) this.scene.launch("RemoveAds");
+        if (noOtherCard()) this.scene.launch("RemoveAds");
       });
     }
 
