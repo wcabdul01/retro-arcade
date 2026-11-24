@@ -3,6 +3,7 @@ import { GAME_WIDTH, FONT_FAMILY, COLORS } from "../../../config/AppConfig";
 import { createButton } from "../../../ui/createButton";
 import { addGameOverExtras } from "../../../ui/addGameOverExtras";
 import { AdsManager } from "../../../systems/AdsManager";
+import { leaveOnce } from "../../../ui/leaveOnce";
 
 interface GameOverData {
   win: boolean;
@@ -58,9 +59,11 @@ export class GameOverScene extends Phaser.Scene {
       createButton(this, GAME_WIDTH / 2, nextY, AdsManager.isAdFree ? "Continue" : "Watch Ad: Continue", () => {
         if (this.continuing) return;
         this.continuing = true;
+        if (!AdsManager.isAdFree) adText.setText("Loading ad...");
         AdsManager.showRewarded(
           "continue",
           () => {
+            if (!this.sys.isActive()) return; // player already left this screen
             this.scene.start("TankWar.Game", { levelIndex: data.levelIndex, score: data.score, lives: 1, continued: true });
           },
           () => {
@@ -73,10 +76,10 @@ export class GameOverScene extends Phaser.Scene {
     }
 
     createButton(this, GAME_WIDTH / 2, nextY, "Play Again", () => {
-      AdsManager.showBreak(() => this.scene.start("TankWar.Game"));
+      leaveOnce(this, (done) => AdsManager.showBreak(done), () => this.scene.start("TankWar.Game"));
     });
     createButton(this, GAME_WIDTH / 2, nextY + 70, "Main Menu", () => {
-      AdsManager.showInterstitial(() => this.scene.start("Hub"));
+      leaveOnce(this, (done) => void AdsManager.showInterstitial(done), () => this.scene.start("Hub"));
     });
     addGameOverExtras(this, "tank-war", data.score, nextY + 140, undefined, !data.continued);
   }

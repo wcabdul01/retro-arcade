@@ -56,7 +56,7 @@ import java.util.concurrent.TimeUnit;
 @CapacitorPlugin(name = "LevelPlay")
 public class LevelPlayPlugin extends Plugin {
 
-    private static final long LOAD_TIMEOUT_MS = 10_000;
+    private static final long LOAD_TIMEOUT_MS = 6_000; // only rewarded videos still wait for a load
     private static final long MAX_RETRY_BACKOFF_MS = 64_000;
     // Some networks report the reward just after the close event.
     private static final long REWARD_GRACE_MS = 1_500;
@@ -188,6 +188,13 @@ public class LevelPlayPlugin extends Plugin {
     }
 
     // ---- Interstitial / rewarded -----------------------------------------
+
+    /** Tells the game a full-screen ad is really on screen. Some ad screens
+     * are translucent, so the app never goes to the background behind them
+     * and the game cannot tell from that alone (see AdsManager.fullscreen). */
+    private void notifyAdDisplayed() {
+        notifyListeners("adDisplayed", new JSObject());
+    }
 
     @PluginMethod
     public void showInterstitial(PluginCall call) {
@@ -331,7 +338,7 @@ public class LevelPlayPlugin extends Plugin {
             ad.setListener(new LevelPlayInterstitialAdListener() {
                 @Override public void onAdLoaded(LevelPlayAdInfo adInfo) { mainHandler.post(() -> onLoaded()); }
                 @Override public void onAdLoadFailed(LevelPlayAdError error) { mainHandler.post(() -> onLoadFailed()); }
-                @Override public void onAdDisplayed(LevelPlayAdInfo adInfo) {}
+                @Override public void onAdDisplayed(LevelPlayAdInfo adInfo) { mainHandler.post(() -> notifyAdDisplayed()); }
                 @Override public void onAdDisplayFailed(LevelPlayAdError error, LevelPlayAdInfo adInfo) { mainHandler.post(() -> onDisplayFailed()); }
                 @Override public void onAdClosed(LevelPlayAdInfo adInfo) { mainHandler.post(() -> onClosed()); }
             });
@@ -352,7 +359,7 @@ public class LevelPlayPlugin extends Plugin {
             ad.setListener(new LevelPlayRewardedAdListener() {
                 @Override public void onAdLoaded(LevelPlayAdInfo adInfo) { mainHandler.post(() -> onLoaded()); }
                 @Override public void onAdLoadFailed(LevelPlayAdError error) { mainHandler.post(() -> onLoadFailed()); }
-                @Override public void onAdDisplayed(LevelPlayAdInfo adInfo) {}
+                @Override public void onAdDisplayed(LevelPlayAdInfo adInfo) { mainHandler.post(() -> notifyAdDisplayed()); }
                 @Override public void onAdDisplayFailed(LevelPlayAdError error, LevelPlayAdInfo adInfo) { mainHandler.post(() -> onDisplayFailed()); }
                 @Override public void onAdRewarded(LevelPlayReward reward, LevelPlayAdInfo adInfo) { mainHandler.post(() -> onRewarded()); }
                 @Override public void onAdClosed(LevelPlayAdInfo adInfo) { mainHandler.post(() -> onClosed()); }

@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { AdsManager } from "../../../systems/AdsManager";
+import { leaveOnce } from "../../../ui/leaveOnce";
 import { GAME_WIDTH, FONT_FAMILY, COLORS } from "../../../config/AppConfig";
 import { createButton } from "../../../ui/createButton";
 import { addGameOverExtras } from "../../../ui/addGameOverExtras";
@@ -35,10 +36,10 @@ export class GameOverScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     createButton(this, GAME_WIDTH / 2, 440, "Play Again", () => {
-      AdsManager.showBreak(() => this.scene.start("Tetris.Game"));
+      leaveOnce(this, (done) => AdsManager.showBreak(done), () => this.scene.start("Tetris.Game"));
     });
     createButton(this, GAME_WIDTH / 2, 510, "Main Menu", () => {
-      AdsManager.showInterstitial(() => this.scene.start("Hub"));
+      leaveOnce(this, (done) => void AdsManager.showInterstitial(done), () => this.scene.start("Hub"));
     });
     addGameOverExtras(this, "tetris", data.score, 580);
   }

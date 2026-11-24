@@ -60,6 +60,9 @@ export function installBackButton(game: Phaser.Game): void {
     void App.addListener("backButton", () => onBack(game));
     // Leaving the app mid-game (a call, the home button) pauses the game.
     void App.addListener("appStateChange", ({ isActive }) => {
+      // Back from our own ad: make sure the game carries on even if the ad
+      // SDK never reports the close (AdsManager.noteAppActive).
+      if (isActive && AdsManager.inFullscreenAd) AdsManager.noteAppActive();
       if (!isActive) {
         // Our own full-screen ad puts the app in the background too; that is
         // not the player leaving, so the game must not pause behind it.

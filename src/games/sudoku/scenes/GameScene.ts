@@ -452,6 +452,8 @@ export class GameScene extends Phaser.Scene {
     // Remove Ads owners get the refill straight away, with no ad.
     if (this.adRequestInProgress) return;
     this.adRequestInProgress = true;
+    // The button reads "..." while the video loads, so it never looks dead.
+    if (!AdsManager.isAdFree) (kind === "hint" ? this.hintButtonText : this.undoButtonText).setText("...");
     AdsManager.showRewarded(
       kind === "hint" ? "hints" : "undos",
       () => {
@@ -462,6 +464,7 @@ export class GameScene extends Phaser.Scene {
       },
       () => {
         this.adRequestInProgress = false;
+        this.updateResourceText();
       }
     );
   }

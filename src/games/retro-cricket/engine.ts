@@ -730,7 +730,7 @@ function beginInnings(i) {
 function inningsBreak() {
   const A = G.inn[0];
   panel({ title: 'INNINGS BREAK', kind: 'card', lines: [`${TEAMS[G.inn[1].team].code} NEED ${A.runs + 1} TO WIN`, `OFF ${G.overs * 6} BALLS`],
-    opts: [{ label: 'START CHASE', fn: () => hooks.adBreak(() => beginInnings(1)) }] });
+    opts: [{ label: 'START CHASE', fn: () => afterAd(hooks.adBreak, () => beginInnings(1)) }] });
 }
 // A tied match is settled by a super over: one over each, two wickets, the
 // side that batted second in the match bats first.
@@ -764,9 +764,9 @@ function endMatch() {
   const lines = [`${TEAMS[win].name}`, how];
   let opts;
   if (G.mode === 'cup') {
-    if (won) opts = [G.round < 2 ? { label: 'NEXT ROUND', fn: () => hooks.adBreak(() => { G.round++; bracket(); }) } : { label: 'LIFT THE CUP', fn: champion }];
-    else { clearCup(); lines.push(`OUT IN THE ${['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round]}`); opts = [replayOpt(), { label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }]; }
-  } else opts = [{ label: 'PLAY AGAIN', fn: () => hooks.adBreak(() => startQuick(G.you)) }, { label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }];
+    if (won) opts = [G.round < 2 ? { label: 'NEXT ROUND', fn: () => afterAd(hooks.adBreak, () => { G.round++; bracket(); }) } : { label: 'LIFT THE CUP', fn: champion }];
+    else { clearCup(); lines.push(`OUT IN THE ${['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round]}`); opts = [replayOpt(), { label: 'MAIN MENU', fn: () => afterAd(hooks.leaveResult, mainMenu) }]; }
+  } else opts = [{ label: 'PLAY AGAIN', fn: () => afterAd(hooks.adBreak, () => startQuick(G.you)) }, { label: 'MAIN MENU', fn: () => afterAd(hooks.leaveResult, mainMenu) }];
   const myRuns = so ? so.runs : (A.team === G.you ? A : B).runs;
   if (hooks.canShare()) opts.push({ label: 'SHARE SCORE', fn: () => hooks.share(myRuns) });
   G.phase = 'over';
@@ -774,11 +774,17 @@ function endMatch() {
 }
 // Knocked out of a cup: a rewarded video replays the same round (the cup
 // was cleared on the loss; bracket() saves it again).
+// Runs `fn` after an ad only if the same screen is still up: a late ad must
+// not undo a newer tap (PLAY AGAIN, then MAIN MENU before the ad came).
+function afterAd(show, fn) { const p = G.panel; show(() => { if (G.panel === p) fn(); }); }
 function replayOpt() {
+  let shown = null;
   const o = { label: hooks.adFree() ? 'REPLAY MATCH' : 'WATCH AD: REPLAY', fn: () => {
     if (o.busy) return;
+    shown = G.panel;
     o.busy = true;
-    hooks.rewarded(() => bracket(), () => { o.busy = false; o.label = 'NO AD - TRY LATER'; });
+    if (!hooks.adFree()) o.label = 'LOADING AD...';
+    hooks.rewarded(() => { if (G.panel === shown) bracket(); }, () => { o.busy = false; o.label = 'NO AD - TRY LATER'; });
   } };
   return o;
 }
@@ -804,7 +810,7 @@ function champion() {
   cups++; try { localStorage.setItem('ra-cricket-cups', String(cups)); } catch (e) {}
   clearCup(); hooks.cupWon(cups); hooks.buzz(true);
   tune([523, 659, 784, 1046, 784, 1046, 1318], .12); crowd(1.6, .06);
-  panel({ kind: 'trophy', title: 'CHAMPIONS!', lines: [TEAMS[G.you].name, `CUPS WON: ${cups}`], opts: [{ label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }] });
+  panel({ kind: 'trophy', title: 'CHAMPIONS!', lines: [TEAMS[G.you].name, `CUPS WON: ${cups}`], opts: [{ label: 'MAIN MENU', fn: () => afterAd(hooks.leaveResult, mainMenu) }] });
 }
 
 /* ---------- screen rendering ---------- */

@@ -3,6 +3,7 @@ import { GAME_WIDTH, FONT_FAMILY, COLORS } from "../../../config/AppConfig";
 import { createButton } from "../../../ui/createButton";
 import { addGameOverExtras } from "../../../ui/addGameOverExtras";
 import { AdsManager } from "../../../systems/AdsManager";
+import { leaveOnce } from "../../../ui/leaveOnce";
 import type { Grid } from "../engine";
 
 interface ResumeState {
@@ -62,9 +63,11 @@ export class GameOverScene extends Phaser.Scene {
       createButton(this, GAME_WIDTH / 2, nextY, AdsManager.isAdFree ? "CONTINUE" : "WATCH AD: CONTINUE", () => {
         if (this.continuing) return;
         this.continuing = true;
+        if (!AdsManager.isAdFree) adText.setText("Loading ad...");
         AdsManager.showRewarded(
           "continue",
           () => {
+            if (!this.sys.isActive()) return; // player already left this screen
             this.scene.start("Sudoku.Game", { continueState: resumeState });
           },
           () => {
@@ -77,10 +80,10 @@ export class GameOverScene extends Phaser.Scene {
     }
 
     createButton(this, GAME_WIDTH / 2, nextY, "PLAY AGAIN", () => {
-      AdsManager.showBreak(() => this.scene.start("Sudoku.Difficulty"));
+      leaveOnce(this, (done) => AdsManager.showBreak(done), () => this.scene.start("Sudoku.Difficulty"));
     });
     createButton(this, GAME_WIDTH / 2, nextY + 70, "MAIN MENU", () => {
-      AdsManager.showInterstitial(() => this.scene.start("Hub"));
+      leaveOnce(this, (done) => void AdsManager.showInterstitial(done), () => this.scene.start("Hub"));
     });
     addGameOverExtras(this, "sudoku", data.score, nextY + 140, "SHARE SCORE", !data.continued);
   }

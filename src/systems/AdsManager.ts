@@ -22,13 +22,19 @@ const BREAK_MIN_INTERVAL_MS = 150_000;
 const AD_APPEAR_TIMEOUT_MS = 4_000;
 // A rewarded video may still be loading natively (up to 10 s, see
 // LevelPlayPlugin LOAD_TIMEOUT_MS), so it gets longer before we give up.
-const REWARDED_APPEAR_TIMEOUT_MS = 12_000;
+const REWARDED_APPEAR_TIMEOUT_MS = 9_000;
+// After an ad closes, how long native gets to answer before we carry on.
+const AFTER_CLOSE_GRACE_MS = 3_000;
+// A native ad call is never treated as "ad up" for longer than this.
+const FULLSCREEN_HARD_CAP_MS = 120_000;
 
 class AdsManagerImpl {
   private readonly startedAt = Date.now();
   private breakBusy = false;
   private fullscreenDepth = 0;
   private adOnScreen = false;
+  private finishPending: (() => void) | null = null;
+  private listening = false;
   private ready = false;
   private initializing: Promise<void> | null = null;
   private bannerVisible = false;
@@ -61,12 +67,25 @@ class AdsManagerImpl {
       this.initializing = LevelPlay.initialize()
         .then(({ available }) => {
           this.ready = available;
+          if (available) this.listenForAdDisplayed();
         })
         .catch(() => {
           // Ads unavailable on this device/build; every call below no-ops safely.
         });
     }
     await this.initializing;
+  }
+
+  /** Native says when an ad is really on screen, including translucent ad
+   * screens that never send the app to the background. */
+  private listenForAdDisplayed(): void {
+    if (this.listening) return;
+    this.listening = true;
+    try {
+      void LevelPlay.addListener?.("adDisplayed", () => this.noteAdOnScreen())?.catch?.(() => undefined);
+    } catch {
+      // Older native build without the event: the background signal still works.
+    }
   }
 
   async showBanner(): Promise<void> {
@@ -112,8 +131,9 @@ class AdsManagerImpl {
       onUnavailable?.();
       return;
     }
-    await this.initialize();
+    // Never wait for the SDK to start (it could hang): say "no ad right now".
     if (!this.ready) {
+      void this.initialize();
       onUnavailable?.();
       return;
     }
@@ -182,31 +202,57 @@ class AdsManagerImpl {
    * the game carries on with `fallback` instead of waiting for a native
    * answer that may never come, so no button can stay dead.
    */
-  private async fullscreen<T>(call: Promise<T>, fallback: T, appearTimeoutMs = AD_APPEAR_TIMEOUT_MS): Promise<T> {
+  private fullscreen<T>(call: Promise<T>, fallback: T, appearTimeoutMs = AD_APPEAR_TIMEOUT_MS): Promise<T> {
     this.fullscreenDepth += 1;
     this.adOnScreen = false;
-    try {
-      return await new Promise<T>((resolve) => {
-        let settled = false;
-        const finish = (v: T): void => {
-          if (settled) return;
-          settled = true;
-          resolve(v);
-        };
-        void call.then(finish, () => finish(fallback));
-        const watchdog = (): void => {
-          if (settled) return;
-          if (!this.adOnScreen) finish(fallback);
-          else setTimeout(watchdog, appearTimeoutMs);
-        };
-        setTimeout(watchdog, appearTimeoutMs);
-      });
-    } finally {
-      // The "app is active again" event can arrive just after the ad closes.
+
+    // "An ad of ours is up" lasts until the NATIVE call ends (plus a short
+    // tail for a late "app active again" event), not until the game gives up
+    // waiting: an ad that appears late must still not pause the game behind
+    // it. A hard cap covers a native call that never ends.
+    let released = false;
+    const release = (): void => {
+      if (released) return;
+      released = true;
       setTimeout(() => {
         this.fullscreenDepth = Math.max(0, this.fullscreenDepth - 1);
       }, 800);
-    }
+    };
+    void call.then(release, release);
+    setTimeout(release, FULLSCREEN_HARD_CAP_MS);
+
+    return new Promise<T>((resolve) => {
+      let settled = false;
+      const finish = (v: T): void => {
+        if (settled) return;
+        settled = true;
+        if (this.finishPending === giveUp) this.finishPending = null;
+        resolve(v);
+      };
+      // Used by noteAppActive(): the ad closed but native never answered.
+      const giveUp = (): void => finish(fallback);
+      this.finishPending = giveUp;
+      void call.then(finish, () => finish(fallback));
+      // The ad never appeared at all: carry on without it.
+      const watchdog = (): void => {
+        if (settled) return;
+        if (!this.adOnScreen) finish(fallback);
+        else setTimeout(watchdog, appearTimeoutMs);
+      };
+      setTimeout(watchdog, appearTimeoutMs);
+    });
+  }
+
+  /** BackButton.ts: the app is active again during our ad, i.e. the ad has
+   * closed. Native should answer within a moment (a reward can arrive up to
+   * 1.5 s after the close); if it never does, carry on so no button stays
+   * dead. */
+  noteAppActive(): void {
+    const giveUp = this.finishPending;
+    if (!giveUp || !this.adOnScreen) return;
+    setTimeout(() => {
+      if (this.finishPending === giveUp) giveUp();
+    }, AFTER_CLOSE_GRACE_MS);
   }
 
   /**

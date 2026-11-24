@@ -498,9 +498,9 @@ function endMatch() {
   result > 0 ? tune([523, 659, 784, 1046, 1318], .13) : result < 0 ? tune([392, 349, 330, 262], .17) : tone(500, .2);
   let opts;
   if (G.mode === 'cup') {
-    if (result > 0) opts = [G.round < 2 ? { label: 'NEXT ROUND', fn: () => hooks.adBreak(() => { G.round++; bracket(); }) } : { label: 'LIFT THE CUP', fn: champion }];
-    else { clearCup(); lines.push(`OUT IN THE ${['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round]}`); opts = [replayOpt(), { label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }]; }
-  } else opts = [{ label: 'PLAY AGAIN', fn: () => hooks.adBreak(() => startQuick(G.you)) }, { label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }];
+    if (result > 0) opts = [G.round < 2 ? { label: 'NEXT ROUND', fn: () => afterAd(hooks.adBreak, () => { G.round++; bracket(); }) } : { label: 'LIFT THE CUP', fn: champion }];
+    else { clearCup(); lines.push(`OUT IN THE ${['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round]}`); opts = [replayOpt(), { label: 'MAIN MENU', fn: () => afterAd(hooks.leaveResult, mainMenu) }]; }
+  } else opts = [{ label: 'PLAY AGAIN', fn: () => afterAd(hooks.adBreak, () => startQuick(G.you)) }, { label: 'MAIN MENU', fn: () => afterAd(hooks.leaveResult, mainMenu) }];
   G.pensWinner = -1;
   const myGoals = G.score[0];
   if (hooks.canShare()) opts.push({ label: 'SHARE SCORE', fn: () => hooks.share(myGoals) });
@@ -510,11 +510,17 @@ function endMatch() {
 }
 // Knocked out of a cup: a rewarded video replays the same round (the cup
 // was cleared on the loss; bracket() saves it again).
+// Runs `fn` after an ad only if the same screen is still up: a late ad must
+// not undo a newer tap (PLAY AGAIN, then MAIN MENU before the ad came).
+function afterAd(show, fn) { const p = G.panel; show(() => { if (G.panel === p) fn(); }); }
 function replayOpt() {
+  let shown = null;
   const o = { label: hooks.adFree() ? 'REPLAY MATCH' : 'WATCH AD: REPLAY', fn: () => {
     if (o.busy) return;
+    shown = G.panel;
     o.busy = true;
-    hooks.rewarded(() => bracket(), () => { o.busy = false; o.label = 'NO AD - TRY LATER'; });
+    if (!hooks.adFree()) o.label = 'LOADING AD...';
+    hooks.rewarded(() => { if (G.panel === shown) bracket(); }, () => { o.busy = false; o.label = 'NO AD - TRY LATER'; });
   } };
   return o;
 }
@@ -535,7 +541,7 @@ function champion() {
   cups++; try { localStorage.setItem('ra-football-cups', String(cups)); } catch (e) {}
   clearCup(); hooks.cupWon(cups); hooks.buzz(true);
   tune([523, 659, 784, 1046, 784, 1046, 1318], .12); crowd(1.6, .06);
-  panel({ kind: 'trophy', title: 'CHAMPIONS!', lines: [TEAMS[G.you].name, `CUPS WON: ${cups}`], opts: [{ label: 'MAIN MENU', fn: () => hooks.leaveResult(mainMenu) }] });
+  panel({ kind: 'trophy', title: 'CHAMPIONS!', lines: [TEAMS[G.you].name, `CUPS WON: ${cups}`], opts: [{ label: 'MAIN MENU', fn: () => afterAd(hooks.leaveResult, mainMenu) }] });
 }
 
 /* ---------- rendering: match ---------- */

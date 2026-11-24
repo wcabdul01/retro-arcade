@@ -1,4 +1,4 @@
-import { registerPlugin } from "@capacitor/core";
+import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
 /** Which rewarded ad unit to use; each has its own LevelPlay ad unit for per-reward reporting. */
 export type RewardKind = "continue" | "hints" | "undos";
@@ -16,6 +16,8 @@ export interface LevelPlayPlugin {
   showInterstitial(): Promise<void>;
   /** Resolves { rewarded: true } only if the user watched to completion. */
   showRewarded(options: { kind: RewardKind }): Promise<{ rewarded: boolean }>;
+  /** Fired when a full-screen ad is actually on screen (also translucent ones). */
+  addListener(eventName: "adDisplayed", listener: () => void): Promise<PluginListenerHandle>;
 }
 
 export const LevelPlay = registerPlugin<LevelPlayPlugin>("LevelPlay");

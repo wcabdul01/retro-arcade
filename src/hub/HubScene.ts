@@ -68,10 +68,15 @@ function isStillNew(gameId: string): boolean {
   }
 }
 
+// Banners were taken out in 1.6.1 (they stalled cheap phones). Turning this
+// back on restores the room the lobby leaves for one.
+const BANNERS_ON = false;
+
 /** Vertical shift for the whole lobby block: centred, but moved up when the
  * banner ad would otherwise sit on or too near the EXIT button. */
 function layoutOffsetY(): number {
-  if (Capacitor.getPlatform() !== "android" || AdsManager.isAdFree) return CENTERED_OFFSET_Y;
+  // Banners are off for now (1.6.1), so the lobby is simply centred.
+  if (!BANNERS_ON || Capacitor.getPlatform() !== "android" || AdsManager.isAdFree) return CENTERED_OFFSET_Y;
   const limit = gameYAboveScreenBottom(BANNER_HEIGHT_PX + BANNER_CLEARANCE_PX);
   const highest = CONTENT_MARGIN - CONTENT_TOP + 4;
   return Math.max(highest, Math.min(CENTERED_OFFSET_Y, limit - CONTENT_BOTTOM));
