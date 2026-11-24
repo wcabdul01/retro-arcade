@@ -536,7 +536,12 @@ function resumeCup(c) {
   if (DIFF[c.diff]) diffName = c.diff;
   bracket();
 }
-function bracket() { saveCup(); G.opp = [G.slots[1], G.qf[0].w, G.sf.w][G.round]; panel({ kind: 'bracket', title: ['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round], opts: [{ label: 'PLAY', fn: preMatch }, { label: 'QUIT CUP', fn: () => { clearCup(); mainMenu(); } }] }); }
+// Quitting loses the cup run, so it asks first.
+function quitCupAsk() {
+  panel({ title: 'QUIT THE CUP?', kind: 'card', back: bracket, lines: ['YOUR CUP RUN WILL BE LOST'],
+    opts: [{ label: 'KEEP PLAYING', fn: bracket }, { label: 'QUIT CUP', fn: () => { clearCup(); mainMenu(); } }] });
+}
+function bracket() { saveCup(); G.opp = [G.slots[1], G.qf[0].w, G.sf.w][G.round]; panel({ kind: 'bracket', title: ['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round], opts: [{ label: 'PLAY', fn: preMatch }, { label: 'QUIT CUP', fn: quitCupAsk }] }); }
 function champion() {
   cups++; try { localStorage.setItem('ra-football-cups', String(cups)); } catch (e) {}
   clearCup(); hooks.cupWon(cups); hooks.buzz(true);

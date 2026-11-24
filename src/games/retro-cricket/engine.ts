@@ -470,7 +470,8 @@ function stopMeter() {
 function bowlNow(type, acc = 0) {
   if (acc < 0) { if (rand() < .5) G.marker.lane = clamp(G.marker.lane + pick([-1, 1]), -1, 1); else G.marker.len = clamp(G.marker.len + pick([-1, 1]), 0, 3); }
   const key = G.marker.lane + ',' + G.marker.len, len = LENS[G.marker.len];
-  const rep = G.lastKeys.slice(-2).filter(v => v === key).length;
+  // Looks back 3 balls, across overs: bowling one ball all match must not work.
+  const rep = G.lastKeys.slice(-3).filter(v => v === key).length;
   G.lastKeys.push(key);
   G.del = makeDel(G.marker.lane, len, type, TEAMS[G.you].bowl); G.del.rep = rep; G.del.acc = acc;
   // Yorkers are hard to land again and again: repeats slip into full tosses.
@@ -499,6 +500,8 @@ function cpuSwing() {
   let aggro;
   if (G.cur === 1) { const need = G.inn[0].runs + 1 - inn().runs, left = G.overs * 6 - inn().balls; aggro = clamp(need / Math.max(1, left) - 1.2, 0, 1.5); }
   else aggro = inn().balls >= G.overs * 6 - 6 ? dif().cpuAggro + .3 : dif().cpuAggro;
+  // A batter who has read the same ball again and again goes after it.
+  if (d.rep >= 2) aggro += .45;
   let spec;
   if (rand() < danger * .3 && aggro < .8) spec = shotSpec('block', false);
   else if (rand() < dif().cpuSmart) {
@@ -539,7 +542,7 @@ function afterBall() {
   const I = inn();
   if (G.cur === 1 && I.runs > G.inn[0].runs) return endMatch();
   if (I.wk >= G.maxW || I.balls >= G.overs * 6) return G.cur === 0 ? inningsBreak() : endMatch();
-  if (I.balls % 6 === 0) { G.lastKeys = []; return nextBall(`END OF OVER ${I.balls / 6}`); }
+  if (I.balls % 6 === 0) { return nextBall(`END OF OVER ${I.balls / 6}`); }
   nextBall();
 }
 
@@ -725,7 +728,8 @@ function startMatch(youBatFirst) {
 }
 function beginInnings(i) {
   G.cur = i; G.scr = 'play'; G.panel = null; G.paused = false; G.lastKeys = []; G.shot = 'straight';
-  nextBall(i === 1 ? `TARGET ${G.inn[0].runs + 1}` : '');
+  const so = G.superOver ? 'SUPER OVER' : '';
+  nextBall(i === 1 ? `${so ? so + ' - ' : ''}TARGET ${G.inn[0].runs + 1}` : so);
 }
 function inningsBreak() {
   const A = G.inn[0];
@@ -760,8 +764,11 @@ function endMatch() {
   }
   const won = win === G.you;
   won ? tune([523, 659, 784, 1046, 1318], .13) : tune([392, 349, 330, 262], .17);
-  if (so && !how.startsWith('TIE')) how = 'WON THE SUPER OVER';
+  // Keep the tied main-match score (e.g. "17 ALL") on the card, same line.
+  if (so && !how.startsWith('TIE')) how = `WON SUPER OVER (${so.score})`;
   const lines = [`${TEAMS[win].name}`, how];
+  // After a super over, keep the tied main-match score on the card too.
+  if (so) lines.push(`MATCH TIED ${so.score}`);
   let opts;
   if (G.mode === 'cup') {
     if (won) opts = [G.round < 2 ? { label: 'NEXT ROUND', fn: () => afterAd(hooks.adBreak, () => { G.round++; bracket(); }) } : { label: 'LIFT THE CUP', fn: champion }];
@@ -800,11 +807,16 @@ function resumeCup(c) {
   if (DIFF[c.diff]) diffName = c.diff;
   bracket();
 }
+// Quitting loses the cup run, so it asks first.
+function quitCupAsk() {
+  panel({ title: 'QUIT THE CUP?', kind: 'card', back: bracket, lines: ['YOUR CUP RUN WILL BE LOST'],
+    opts: [{ label: 'KEEP PLAYING', fn: bracket }, { label: 'QUIT CUP', fn: () => { clearCup(); mainMenu(); } }] });
+}
 function bracket() {
   G.inn = []; saveCup();
   const opp = [G.slots[1], G.qf[0].w, G.sf.w][G.round];
   G.opp = opp;
-  panel({ kind: 'bracket', title: ['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round], opts: [{ label: 'PLAY', fn: () => preMatch(opp) }, { label: 'QUIT CUP', fn: () => { clearCup(); mainMenu(); } }] });
+  panel({ kind: 'bracket', title: ['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round], opts: [{ label: 'PLAY', fn: () => preMatch(opp) }, { label: 'QUIT CUP', fn: quitCupAsk }] });
 }
 function champion() {
   cups++; try { localStorage.setItem('ra-cricket-cups', String(cups)); } catch (e) {}
@@ -1047,7 +1059,8 @@ function pointerDown(gx, gy) {
   if (Math.abs(ddx) <= DPAD.size / 2 + 10 && Math.abs(ddy) <= DPAD.size / 2 + 10 && (Math.abs(ddx) <= a / 2 + 10 || Math.abs(ddy) <= a / 2 + 10)) {
     let d = null;
     if (Math.abs(ddx) > Math.abs(ddy)) d = ddx > 0 ? [1, 0] : [-1, 0]; else if (Math.abs(ddy) > 8) d = ddy > 0 ? [0, 1] : [0, -1];
-    if (d) { dir(...d); holdDir = d; holdT = setTimeout(() => { holdI = setInterval(() => dir(...holdDir), 140); }, 300); }
+    // stopHold first: a second finger on the D-pad must not leave an old repeat running.
+    if (d) { stopHold(); dir(...d); holdDir = d; holdT = setTimeout(() => { holdI = setInterval(() => dir(...holdDir), 140); }, 300); }
     return;
   }
   if (Math.hypot(gx - BTN_A.x, gy - BTN_A.y) <= 44) { pressFx.btn = 'A'; return btn('A'); }

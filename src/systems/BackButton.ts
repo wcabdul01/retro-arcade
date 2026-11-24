@@ -37,7 +37,7 @@ function onBack(game: Phaser.Game): void {
     if (openPause(scene)) return;
     const key = scene.scene.key;
     if (key === "Hub") {
-      void App.minimizeApp();
+      void Promise.resolve().then(() => App.minimizeApp()).catch(() => undefined);
       return;
     }
     if (key.includes("GameOver") || key.includes("Difficulty")) {
