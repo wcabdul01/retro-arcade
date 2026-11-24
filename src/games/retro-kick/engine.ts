@@ -105,9 +105,9 @@ const DIFFS = ['EASY', 'NORMAL', 'HARD'];
 // cpuSpd is a share of the user's speed and is always below 1: a CPU
 // outfielder is never faster than the player's own man.
 const DIFF = {
-  EASY: { cpuSpd: .84, cpuTackle: 1, cpuErr: 14, cpuGk: .75, myGk: .76, mySteal: .66, autoSteal: 1.3, gkGuess: .2, cpuShoot: .85, press: .85, mateSteal: .25, cpuRange: 170, cpuPass: .3 },
-  NORMAL: { cpuSpd: .88, cpuTackle: 1, cpuErr: 11, cpuGk: .8, myGk: .76, mySteal: .62, autoSteal: 1, gkGuess: .3, cpuShoot: .8, press: .75, mateSteal: .16, cpuRange: 165, cpuPass: .34 },
-  HARD: { cpuSpd: .96, cpuTackle: 1.7, cpuErr: 8, cpuGk: .88, myGk: .68, mySteal: .46, autoSteal: .8, gkGuess: .4, cpuShoot: .98, press: .62, mateSteal: .1, cpuRange: 185, cpuPass: .4 } };
+  EASY: { cpuSpd: .84, chase: 1, centreSave: 1.1, cpuTackle: 1, cpuErr: 14, cpuGk: .75, myGk: .76, mySteal: .66, autoSteal: 1.3, gkGuess: .2, cpuShoot: .85, press: .85, mateSteal: .25, cpuRange: 170, cpuPass: .3 },
+  NORMAL: { cpuSpd: .88, chase: 1.06, centreSave: 1.22, cpuTackle: 1, cpuErr: 11, cpuGk: .8, myGk: .76, mySteal: .62, autoSteal: 1, gkGuess: .3, cpuShoot: .8, press: .75, mateSteal: .16, cpuRange: 165, cpuPass: .34 },
+  HARD: { cpuSpd: .96, chase: 1.1, centreSave: 1.32, cpuTackle: 1.7, cpuErr: 8, cpuGk: .88, myGk: .68, mySteal: .46, autoSteal: .8, gkGuess: .4, cpuShoot: .98, press: .62, mateSteal: .1, cpuRange: 185, cpuPass: .4 } };
 let diffName = 'EASY'; try { diffName = localStorage.getItem('ra-football-diff') || 'EASY'; } catch (e) {}
 if (!DIFF[diffName]) diffName = 'EASY';
 const dif = () => DIFF[diffName];
@@ -215,7 +215,7 @@ function target(p) {
 function steer(p, tx, ty, spd) { const dx = tx - p.x, dy = ty - p.y, d = hyp(dx, dy); if (d < 1.2) { p.vx = p.vy = 0; return; } const s = Math.min(spd, d * 6); p.vx = dx / d * s; p.vy = dy / d * s; }
 function kick(p, tx, ty, sp, lob = 0) {
   const dx = tx - ball.x, dy = ty - ball.y, d = hyp(dx, dy) || 1;
-  ball.owner = -1; ball.vx = dx / d * sp; ball.vy = dy / d * sp; ball.vz = lob; ball.z = lob ? 1 : 0; ball.last = p.team; ball.tried = {};
+  ball.owner = -1; ball.vx = dx / d * sp; ball.vy = dy / d * sp; ball.vz = lob; ball.z = lob ? 1 : 0; ball.last = p.team; ball.tried = {}; ball.unaimed = false;
   p.kcool = 320; tone(lob ? 300 : 420, .05, 'square', .04);
 }
 function bestPass(p, dir) {
@@ -333,10 +333,13 @@ function matchUpdate(dt) {
       steer(p, clamp(CX + p.weave, X0 + 10, X1 - 10), own(0) - 18, base * .9);
       return;
     }
-    if (p.team === 1 && p.idx === chase1 && (!owner || owner.team === 0)) { steer(p, ball.x + ball.vx * .2, ball.y + ball.vy * .2, base); return; }
+    // Defenders chasing the user's carrier get a burst on NORMAL and HARD, so a
+    // straight run at goal can be caught.
+    const chaseSpd = owner && owner.team === 0 ? Math.min(SPD * .99, base * d.chase) : base;
+    if (p.team === 1 && p.idx === chase1 && (!owner || owner.team === 0)) { steer(p, ball.x + ball.vx * .2, ball.y + ball.vy * .2, chaseSpd); return; }
     if (p.team === 1 && p.idx === cover1 && owner && owner.team === 0 && !owner.gk) {
       const near = hyp(owner.x - p.x, owner.y - p.y) < 14;
-      steer(p, near ? owner.x : lerp(owner.x, CX, .3), near ? owner.y : Math.max(Y0 + 14, owner.y - 24), base); return;
+      steer(p, near ? owner.x : lerp(owner.x, CX, .3), near ? owner.y : Math.max(Y0 + 14, owner.y - 24), chaseSpd); return;
     }
     if (p.team === 0 && p.idx === chase0 && (!owner || owner.team === 1)) {
       // Get goal-side of the carrier, then close in.
@@ -368,7 +371,7 @@ function matchUpdate(dt) {
       const dd = hyp(p.x - ball.x, p.y - ball.y);
       if (p.gk && dd < (ball.shotFrom < 80 ? 11 : 9) && sp > 100 && ball.last !== p.team && !ball.tried[p.idx]) {
         ball.tried[p.idx] = 1;
-        if (rand() < gkSkill(p.team) * (sp > 215 ? .85 : 1.05) * (ball.shotFrom < 30 ? .85 : 1)) {
+        if (rand() < gkSkill(p.team) * (sp > 215 ? .85 : 1.05) * (ball.shotFrom < 30 ? .85 : 1) * (p.team === 1 && ball.unaimed ? d.centreSave : 1)) {
           if (sp < 225 && rand() < .6) { give(p); p.hold = 800; G.grace = 1200; say('SAVED!', '', 900); }
           else { ball.vy = -ball.vy * .3; ball.vx = (rand() - .5) * 120; ball.last = p.team; p.kcool = 300; say('GREAT SAVE!', '', 900); }
           tone(700, .06); return;
@@ -405,7 +408,9 @@ function userA() {
 }
 function userB() {
   const c = PL[G.ctrl];
-  if (ball.owner === c.idx) { const aim = held.x < 0 ? GL + 5 : held.x > 0 ? GR - 5 : CX + (rand() - .5) * 18; shoot(c, aim, clamp(4.5 + (3 - TEAMS[G.you].atk) * .8, 2, 7) * (1 + hyp(CX - c.x, Y0 - c.y) / 110)); }
+  if (ball.owner === c.idx) { const aim = held.x < 0 ? GL + 5 : held.x > 0 ? GR - 5 : CX + (rand() - .5) * 18; shoot(c, aim, clamp(4.5 + (3 - TEAMS[G.you].atk) * .8, 2, 7) * (1 + hyp(CX - c.x, Y0 - c.y) / 110));
+    // A shot not aimed left or right goes at the keeper, who saves it more often.
+    ball.unaimed = !held.x; }
   else {
     // Prefer the nearest team-mate who is goal-side of the ball; the pick
     // then stays put until the ball is won (no automatic switch-back).
