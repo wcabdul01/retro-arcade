@@ -45,7 +45,7 @@ export class GameOverScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     createButton(this, GAME_WIDTH / 2, 460, "Play Again", () => {
-      leaveOnce(this, (done) => AdsManager.showBreak(done), () => this.scene.start("Solitaire.Game"));
+      leaveOnce(this, (done) => AdsManager.showBreak(done), () => this.scene.start("Solitaire.Game", {}));
     });
     createButton(this, GAME_WIDTH / 2, 530, "Main Menu", () => {
       leaveOnce(this, (done) => void AdsManager.showInterstitial(done), () => this.scene.start("Hub"));

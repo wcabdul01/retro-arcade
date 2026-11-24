@@ -360,6 +360,8 @@ export class GameScene extends Phaser.Scene {
   };
 
   private handlePlayerHit: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = (bulletObj) => {
+    // Bullets still in flight after game over must not end the game twice (QA F6).
+    if (this.gameOver) return;
     const bullet = bulletObj as unknown as Bullet;
     this.removeBullet(bullet);
     sfx.hurt();

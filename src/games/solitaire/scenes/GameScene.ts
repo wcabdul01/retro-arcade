@@ -22,6 +22,7 @@ import { createPauseButton } from "../../../ui/createPauseButton";
 import { createInfoButton } from "../../../ui/createInfoButton";
 import { getGameMeta } from "../../../hub/gameRegistry";
 import { AdsManager } from "../../../systems/AdsManager";
+import { showToast } from "../../../ui/toast";
 import { GB } from "../../../config/AppConfig";
 import { drawBulbIcon, drawUndoIcon } from "../../../ui/icons";
 
@@ -328,6 +329,7 @@ export class GameScene extends Phaser.Scene {
       () => {
         this.adRequestInProgress = false;
         this.updateResourceText();
+        if (!AdsManager.isAdFree) showToast(this, "NO AD RIGHT NOW");
       }
     );
   }

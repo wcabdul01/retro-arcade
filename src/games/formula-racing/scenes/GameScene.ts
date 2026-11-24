@@ -185,6 +185,12 @@ export class GameScene extends Phaser.Scene {
     }, 46);
     boostBtn.on("pointerup", () => (this.boosting = false));
     boostBtn.on("pointerout", () => (this.boosting = false));
+    // The finger lifts over the pause menu, so a pause must end BOOST too (QA F7).
+    const stopBoost = (): void => {
+      this.boosting = false;
+    };
+    this.events.on(Phaser.Scenes.Events.PAUSE, stopBoost);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.PAUSE, stopBoost));
   }
 
   private colX(col: number): number {

@@ -12,7 +12,9 @@ const BUTTON_GAP = 70;
 const BUTTON_HEIGHT = 56;
 
 const CONTENT_TOP = TITLE_Y - 30;
-const CONTENT_BOTTOM = BUTTONS_START_Y + (DIFFICULTIES.length - 1) * BUTTON_GAP + BUTTON_HEIGHT / 2;
+// One more row under the levels: BACK, a little apart from them.
+const BACK_GAP = 20;
+const CONTENT_BOTTOM = BUTTONS_START_Y + DIFFICULTIES.length * BUTTON_GAP + BACK_GAP + BUTTON_HEIGHT / 2;
 const OFFSET_Y = (GAME_HEIGHT - (CONTENT_BOTTOM - CONTENT_TOP)) / 2 - CONTENT_TOP;
 
 export class DifficultyScene extends Phaser.Scene {
@@ -42,6 +44,11 @@ export class DifficultyScene extends Phaser.Scene {
       createButton(this, GAME_WIDTH / 2, BUTTONS_START_Y + OFFSET_Y + index * BUTTON_GAP, level.name.toUpperCase(), () => {
         this.scene.start("MemoryMatch.Game", { difficultyIndex: index });
       });
+    });
+
+    // On-screen way back to the lobby (iOS and web have no back button).
+    createButton(this, GAME_WIDTH / 2, BUTTONS_START_Y + OFFSET_Y + DIFFICULTIES.length * BUTTON_GAP + BACK_GAP, "BACK", () => {
+      this.scene.start("Hub");
     });
   }
 }

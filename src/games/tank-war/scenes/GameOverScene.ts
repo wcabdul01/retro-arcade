@@ -76,7 +76,7 @@ export class GameOverScene extends Phaser.Scene {
     }
 
     createButton(this, GAME_WIDTH / 2, nextY, "Play Again", () => {
-      leaveOnce(this, (done) => AdsManager.showBreak(done), () => this.scene.start("TankWar.Game"));
+      leaveOnce(this, (done) => AdsManager.showBreak(done), () => this.scene.start("TankWar.Game", {}));
     });
     createButton(this, GAME_WIDTH / 2, nextY + 70, "Main Menu", () => {
       leaveOnce(this, (done) => void AdsManager.showInterstitial(done), () => this.scene.start("Hub"));

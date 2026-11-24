@@ -10,6 +10,8 @@ import { createInfoButton } from "../../../ui/createInfoButton";
 import { getGameMeta } from "../../../hub/gameRegistry";
 import { drawBulbIcon, drawUndoIcon } from "../../../ui/icons";
 import { AdsManager } from "../../../systems/AdsManager";
+import { showToast } from "../../../ui/toast";
+import { playClock } from "../../../ui/playClock";
 
 const START_HINTS = 5;
 const START_UNDOS = 5;
@@ -32,7 +34,8 @@ interface ContinueState {
   filledCount: number;
   totalEmpty: number;
   /** Clock start of the original game (time bonus keeps counting). */
-  startedAt?: number;
+  /** Play time so far in ms (paused time not counted). */
+  playedMs?: number;
 }
 
 interface GameSceneData {
@@ -76,7 +79,9 @@ export class GameScene extends Phaser.Scene {
   private filledCount = 0;
   private lives = GAMEPLAY.START_LIVES;
   private score = 0;
-  private startedAt = 0;
+  // Play time carried over from before a continue, plus this run's clock.
+  private carriedMs = 0;
+  private clock!: ReturnType<typeof playClock>;
   private notesMode = false;
   private notesButtonText!: Phaser.GameObjects.Text;
   private ended = false;
@@ -87,6 +92,8 @@ export class GameScene extends Phaser.Scene {
   private numberPadBottom = 0;
   private continueState: ContinueState | null = null;
   private moveHistory: SudokuMove[] = [];
+  /** Cells whose 10 points the player earned (not hint-filled). */
+  private earned = new Set<string>();
   private hintsLeft = START_HINTS;
   private undosLeft = START_UNDOS;
   private hintButtonText!: Phaser.GameObjects.Text;
@@ -109,6 +116,7 @@ export class GameScene extends Phaser.Scene {
     this.ended = false;
     this.notesMode = false;
     this.moveHistory = [];
+    this.earned = new Set();
     this.hintsLeft = START_HINTS;
     this.undosLeft = START_UNDOS;
     this.adRequestInProgress = false;
@@ -116,7 +124,8 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     // A continued puzzle keeps its clock (no fresh time bonus).
-    this.startedAt = this.continueState?.startedAt ?? this.time.now;
+    this.carriedMs = this.continueState?.playedMs ?? 0;
+    this.clock = playClock(this);
     this.cameras.main.setBackgroundColor(APP_COLORS.BACKGROUND);
     this.drawHeader();
     createPauseButton(this);
@@ -441,6 +450,9 @@ export class GameScene extends Phaser.Scene {
       this.cells[move.row][move.col].text.setText(move.prevValue ? String(move.prevValue) : "");
       this.filledCount -= move.filledDelta;
       this.score -= move.scoreDelta;
+      const key = `${move.row},${move.col}`;
+      if (move.scoreDelta > 0) this.earned.delete(key);
+      else if (move.scoreDelta < 0) this.earned.add(key);
       this.scoreText.setText(`Score: ${this.score}`);
     }
     this.undosLeft -= 1;
@@ -465,6 +477,7 @@ export class GameScene extends Phaser.Scene {
       () => {
         this.adRequestInProgress = false;
         this.updateResourceText();
+        if (!AdsManager.isAdFree) showToast(this, "NO AD RIGHT NOW");
       }
     );
   }
@@ -529,6 +542,7 @@ export class GameScene extends Phaser.Scene {
       this.clearNotesFor(row, col, digit);
       sfx.score();
       this.score += 10;
+      this.earned.add(`${row},${col}`);
       this.scoreText.setText(`Score: ${this.score}`);
       this.filledCount += 1;
       this.moveHistory.push({ row, col, prevValue: 0, wasMistake: false, scoreDelta: 10, filledDelta: 1 });
@@ -560,7 +574,13 @@ export class GameScene extends Phaser.Scene {
       this.current[row][col] = 0;
       cell.text.setText("");
       this.filledCount -= 1;
-      this.moveHistory.push({ row, col, prevValue, wasMistake: false, scoreDelta: 0, filledDelta: -1 });
+      // Clearing a correct digit takes its 10 points back, so CLEAR then
+      // re-enter cannot farm points (QA F3). Undo gives them back.
+      const key = `${row},${col}`;
+      const scoreDelta = this.earned.delete(key) ? -10 : 0;
+      this.score += scoreDelta;
+      this.scoreText.setText(`Score: ${this.score}`);
+      this.moveHistory.push({ row, col, prevValue, wasMistake: false, scoreDelta, filledDelta: -1 });
     }
   }
 
@@ -569,7 +589,7 @@ export class GameScene extends Phaser.Scene {
     if (win) {
       sfx.win();
       // Win bonus: up to 600 for speed (1 less per second) plus 50 per life left.
-      const seconds = Math.floor((this.time.now - this.startedAt) / 1000);
+      const seconds = Math.floor((this.carriedMs + this.clock.elapsedMs()) / 1000);
       this.score += Math.max(0, 600 - seconds) + this.lives * 50;
     } else sfx.gameOver();
     const adapter = getPlatformAdapter();
@@ -591,7 +611,7 @@ export class GameScene extends Phaser.Scene {
           current: this.current,
           filledCount: this.filledCount,
           totalEmpty: this.totalEmpty,
-          startedAt: this.startedAt,
+          playedMs: this.carriedMs + this.clock.elapsedMs(),
         };
     this.scene.start("Sudoku.GameOver", { win, score: this.score, highScore, resumeState, continued: this.continueState !== null });
   }

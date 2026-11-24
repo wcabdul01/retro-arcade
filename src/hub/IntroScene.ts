@@ -67,7 +67,9 @@ export class IntroScene extends Phaser.Scene {
     this.time.delayedCall(250, () => this.input.once(Phaser.Input.Events.POINTER_DOWN, leave));
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       AdsManager.hideBanner();
-      this.scene.start(data.nextScene);
+      // Always pass fresh data: with none, Phaser reuses the scene's last start
+      // data, so a game could resume an old wave or score (QA F1/F2).
+      this.scene.start(data.nextScene, {});
     });
   }
 }
