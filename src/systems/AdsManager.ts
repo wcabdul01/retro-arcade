@@ -18,10 +18,17 @@ import { LevelPlay, type RewardKind } from "../platform/LevelPlay";
 const INTERSTITIAL_MIN_INTERVAL_MS = 60_000;
 // Ads at breaks inside play (see showBreak) wait longer than the exit ad.
 const BREAK_MIN_INTERVAL_MS = 150_000;
+// A full-screen ad that has not appeared by then is treated as not shown.
+const AD_APPEAR_TIMEOUT_MS = 4_000;
+// A rewarded video may still be loading natively (up to 10 s, see
+// LevelPlayPlugin LOAD_TIMEOUT_MS), so it gets longer before we give up.
+const REWARDED_APPEAR_TIMEOUT_MS = 12_000;
 
 class AdsManagerImpl {
   private readonly startedAt = Date.now();
   private breakBusy = false;
+  private fullscreenDepth = 0;
+  private adOnScreen = false;
   private ready = false;
   private initializing: Promise<void> | null = null;
   private bannerVisible = false;
@@ -112,7 +119,7 @@ class AdsManagerImpl {
     }
 
     try {
-      const { rewarded } = await LevelPlay.showRewarded({ kind });
+      const { rewarded } = await this.fullscreen(LevelPlay.showRewarded({ kind }), { rewarded: false }, REWARDED_APPEAR_TIMEOUT_MS);
       if (rewarded) {
         onReward();
       } else {
@@ -149,12 +156,57 @@ class AdsManagerImpl {
     }
 
     this.lastInterstitialAt = Date.now();
-    try {
-      await LevelPlay.showInterstitial();
-    } catch {
-      // ignore; onDone still fires below so navigation isn't blocked.
-    }
+    await this.fullscreen(
+      LevelPlay.showInterstitial().catch(() => undefined),
+      undefined
+    );
     onDone();
+  }
+
+  /** True while one of our own full-screen ads is up (or just closing).
+   * The app goes to the background behind the ad; BackButton.ts must not
+   * treat that as "the player left" and open the pause menu. */
+  get inFullscreenAd(): boolean {
+    return this.fullscreenDepth > 0;
+  }
+
+  /** BackButton.ts: the app went to the background during our ad, so the
+   * ad really is on screen (see the watchdog in fullscreen()). */
+  noteAdOnScreen(): void {
+    if (this.fullscreenDepth > 0) this.adOnScreen = true;
+  }
+
+  /**
+   * Runs a native full-screen ad call. If the ad never actually appears
+   * (the app never went to the background) within AD_APPEAR_TIMEOUT_MS,
+   * the game carries on with `fallback` instead of waiting for a native
+   * answer that may never come, so no button can stay dead.
+   */
+  private async fullscreen<T>(call: Promise<T>, fallback: T, appearTimeoutMs = AD_APPEAR_TIMEOUT_MS): Promise<T> {
+    this.fullscreenDepth += 1;
+    this.adOnScreen = false;
+    try {
+      return await new Promise<T>((resolve) => {
+        let settled = false;
+        const finish = (v: T): void => {
+          if (settled) return;
+          settled = true;
+          resolve(v);
+        };
+        void call.then(finish, () => finish(fallback));
+        const watchdog = (): void => {
+          if (settled) return;
+          if (!this.adOnScreen) finish(fallback);
+          else setTimeout(watchdog, appearTimeoutMs);
+        };
+        setTimeout(watchdog, appearTimeoutMs);
+      });
+    } finally {
+      // The "app is active again" event can arrive just after the ad closes.
+      setTimeout(() => {
+        this.fullscreenDepth = Math.max(0, this.fullscreenDepth - 1);
+      }, 800);
+    }
   }
 
   /**

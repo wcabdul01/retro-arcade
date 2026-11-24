@@ -3,6 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { openPause } from "../ui/createPauseButton";
 import { Reminders } from "./Reminders";
+import { AdsManager } from "./AdsManager";
 
 /** A scene that wants the Android back button implements this. Return true
  * when the press was used. */
@@ -60,6 +61,12 @@ export function installBackButton(game: Phaser.Game): void {
     // Leaving the app mid-game (a call, the home button) pauses the game.
     void App.addListener("appStateChange", ({ isActive }) => {
       if (!isActive) {
+        // Our own full-screen ad puts the app in the background too; that is
+        // not the player leaving, so the game must not pause behind it.
+        if (AdsManager.inFullscreenAd) {
+          AdsManager.noteAdOnScreen();
+          return;
+        }
         pauseRunningGame(game);
         void Reminders.reschedule();
       }

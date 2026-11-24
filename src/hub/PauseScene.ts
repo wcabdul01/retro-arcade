@@ -33,7 +33,8 @@ export class PauseScene extends Phaser.Scene {
   create(data: PauseSceneData): void {
     this.pauseData = data;
     this.exiting = false;
-    AdsManager.showBanner();
+    // No banner here: on cheap phones drawing it over the paused game stalled
+    // the screen, and players could not tap RESUME (1.6.0 reviews).
 
     const centerY = GAME_HEIGHT / 2;
 

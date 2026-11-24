@@ -84,7 +84,9 @@ export class HubScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setBackgroundColor(COLORS.BACKGROUND);
-    AdsManager.showBanner();
+    // No banner for now (1.6.1): on cheap phones banners over the game
+    // stalled the screen and taps were lost. Hide one left from 1.6.0.
+    void AdsManager.hideBanner();
     const OFFSET_Y = layoutOffsetY();
     const saveData = this.registry.get("saveData") as SaveData | undefined;
 
