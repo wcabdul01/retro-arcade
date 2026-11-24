@@ -1,7 +1,6 @@
 import Phaser from "phaser";
 import { GAME_WIDTH, GAME_HEIGHT, GB, FONT_FAMILY } from "../config/AppConfig";
 import { createButton } from "../ui/createButton";
-import { canExitApp, exitApp } from "../platform/exitApp";
 import { AdsManager } from "../systems/AdsManager";
 
 interface PauseSceneData {
@@ -41,16 +40,16 @@ export class PauseScene extends Phaser.Scene {
     this.add.rectangle(GAME_WIDTH / 2, centerY, GAME_WIDTH, GAME_HEIGHT, GB.DARKEST, 0.55);
 
     this.add
-      .rectangle(GAME_WIDTH / 2, centerY, 300, 420, GB.LIGHTEST)
+      .rectangle(GAME_WIDTH / 2, centerY + 10, 300, 340, GB.LIGHTEST)
       .setStrokeStyle(4, GB.DARKEST);
 
     this.add
-      .text(GAME_WIDTH / 2, centerY - 130, "PAUSED", { fontFamily: FONT_FAMILY, fontSize: "20px", color: "#16170f" })
+      .text(GAME_WIDTH / 2, centerY - 95, "PAUSED", { fontFamily: FONT_FAMILY, fontSize: "20px", color: "#16170f" })
       .setOrigin(0.5);
 
-    createButton(this, GAME_WIDTH / 2, centerY - 50, "RESUME", () => this.resume());
+    createButton(this, GAME_WIDTH / 2, centerY - 15, "RESUME", () => this.resume());
 
-    createButton(this, GAME_WIDTH / 2, centerY + 20, "MAIN MENU", () => {
+    createButton(this, GAME_WIDTH / 2, centerY + 125, "MAIN MENU", () => {
       if (this.exiting) return;
       this.exiting = true;
       AdsManager.hideBanner();
@@ -62,24 +61,11 @@ export class PauseScene extends Phaser.Scene {
       });
     });
 
-    createButton(this, GAME_WIDTH / 2, centerY + 90, "SETTINGS", () => {
+    createButton(this, GAME_WIDTH / 2, centerY + 55, "SETTINGS", () => {
       this.scene.launch("Settings");
     });
-
-    if (canExitApp()) {
-      createButton(this, GAME_WIDTH / 2, centerY + 160, "EXIT", () => {
-        if (this.exiting) return;
-        this.exiting = true;
-        AdsManager.hideBanner();
-        AdsManager.showInterstitial(() => {
-          exitApp(() => {
-            this.scene.stop(this.pauseData.returnSceneKey);
-            if (this.pauseData.uiSceneKey) this.scene.stop(this.pauseData.uiSceneKey);
-            this.scene.stop();
-            this.scene.start("Hub");
-          });
-        });
-      });
-    }
+    // Order: RESUME, SETTINGS, MAIN MENU (the one that ends the game last).
+    // No EXIT here: it closed the app on a mis-tap.
+    // MAIN MENU leaves the game; the lobby has EXIT.
   }
 }
