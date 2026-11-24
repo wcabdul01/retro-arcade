@@ -196,6 +196,13 @@ public class LevelPlayPlugin extends Plugin {
                 call.resolve();
                 return;
             }
+            // An interstitial never makes the player wait: when none is
+            // preloaded, the tap carries on at once and one loads for next time.
+            if (!interstitial.isAdReady()) {
+                interstitial.load();
+                call.resolve();
+                return;
+            }
             interstitial.request(call);
         });
     }

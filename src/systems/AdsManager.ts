@@ -141,8 +141,9 @@ class AdsManagerImpl {
       onDone();
       return;
     }
-    await this.initialize();
+    // Never wait for the SDK to start: if it is not up yet, go on at once.
     if (!this.ready) {
+      void this.initialize();
       onDone();
       return;
     }
