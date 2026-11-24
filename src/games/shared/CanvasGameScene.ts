@@ -28,10 +28,14 @@ const TOP_BUTTONS_BOTTOM = PAUSE_BUTTON_Y + 38;
  * to the app: sound and vibration settings, cups won (kept with the high
  * scores, so they sync to the cloud), interstitials, sharing, pause, help.
  */
+/** Engine canvas redraw interval: about 30 a second (every 2nd frame at 60 Hz). */
+const FRAME_MS = 32;
+
 export class CanvasGameScene extends Phaser.Scene {
   private engine!: Engine;
   private texture!: Phaser.Textures.CanvasTexture;
   private leaving = false;
+  private sinceDraw = 0;
 
   constructor(
     key: string,
@@ -43,6 +47,7 @@ export class CanvasGameScene extends Phaser.Scene {
 
   create(): void {
     this.leaving = false;
+    this.sinceDraw = 0;
     this.cameras.main.setBackgroundColor(COLORS.BACKGROUND);
     const texKey = `${this.scene.key}.canvas`;
     if (this.textures.exists(texKey)) this.textures.remove(texKey);
@@ -102,6 +107,13 @@ export class CanvasGameScene extends Phaser.Scene {
     } catch (err) {
       console.error(err);
     }
+    // Drawing and uploading the full 960x2080 canvas every frame overloaded
+    // the GPU on budget phones (1.6.0 ANRs: "Unresponsive GPU" on OPPO /
+    // Infinix, Android 9-11). Game logic still runs every frame; the picture
+    // is redrawn at most 30 times a second, which looks the same in pixel art.
+    this.sinceDraw += delta;
+    if (this.sinceDraw < FRAME_MS) return;
+    this.sinceDraw %= FRAME_MS;
     this.drawFrame();
   }
 
