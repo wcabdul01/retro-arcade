@@ -433,9 +433,9 @@ const DIFFS = ['EASY', 'NORMAL', 'HARD'];
 // cpuBat: added to the danger the CPU batter feels (higher = wickets fall
 // faster). cpuAggro: how hard the CPU bats in the first innings. cpuMiss
 // scales how often the CPU misses the ball completely.
-const DIFF = { EASY: { win: [95, 170, 260], slow: 1.3, edge: .5, cpuBat: .12, cpuBowl: -1, cpuAggro: .55, cpuMiss: .9, cpuSmart: .62, cpuEdge: .7, guide: true },
-  NORMAL: { win: [62, 128, 200], slow: 1.1, edge: .8, cpuBat: 0, cpuBowl: 0, cpuAggro: .7, cpuMiss: .65, cpuSmart: .78, cpuEdge: .5, guide: true },
-  HARD: { win: [50, 105, 170], slow: 1, edge: 1, cpuBat: -.04, cpuBowl: 1, cpuAggro: .85, cpuMiss: .5, cpuSmart: .9, cpuEdge: .35, guide: false } };
+const DIFF = { EASY: { win: [95, 170, 260], readRep: .45, slow: 1.3, edge: .5, cpuBat: .12, cpuBowl: -1, cpuAggro: .55, cpuMiss: .9, cpuSmart: .62, cpuEdge: .7, guide: true },
+  NORMAL: { win: [62, 128, 200], readRep: .6, slow: 1.1, edge: .8, cpuBat: 0, cpuBowl: 0, cpuAggro: .7, cpuMiss: .65, cpuSmart: .78, cpuEdge: .5, guide: true },
+  HARD: { win: [50, 105, 170], readRep: .85, slow: 1, edge: 1, cpuBat: -.04, cpuBowl: 1, cpuAggro: .85, cpuMiss: .5, cpuSmart: .9, cpuEdge: .35, guide: false } };
 let diffName = 'EASY'; try { diffName = localStorage.getItem('ra-cricket-diff') || 'EASY'; } catch (e) {}
 if (!DIFF[diffName]) diffName = 'EASY';
 const dif = () => DIFF[diffName];
@@ -494,14 +494,16 @@ function userSwing(loft) {
 }
 function cpuSwing() {
   const d = G.del, bt = TEAMS[inn().team];
+  // How hard the batter punishes the same ball again: gentle on EASY.
+  const rp = d.rep * dif().readRep;
   let danger = d.fullToss ? .1 : DANGER[d.len][d.eff] + (d.type === 'SPIN' ? (d.len === 'good' ? .05 : d.len === 'short' ? -.1 : 0) : (d.speed - 134) / 120);
-  if (d.len === 'yorker' && d.rep) danger -= .2 * d.rep;
-  danger = clamp(danger + (d.acc || 0) * .12 - REP_READ * d.rep + (TEAMS[G.you].bowl - bt.bat) * .05 + dif().cpuBat, .05, 1);
+  if (d.len === 'yorker' && d.rep) danger -= .2 * rp;
+  danger = clamp(danger + (d.acc || 0) * .12 - REP_READ * rp + (TEAMS[G.you].bowl - bt.bat) * .05 + dif().cpuBat, .05, 1);
   let aggro;
   if (G.cur === 1) { const need = G.inn[0].runs + 1 - inn().runs, left = G.overs * 6 - inn().balls; aggro = clamp(need / Math.max(1, left) - 1.2, 0, 1.5); }
   else aggro = inn().balls >= G.overs * 6 - 6 ? dif().cpuAggro + .3 : dif().cpuAggro;
   // A batter who has read the same ball again and again goes after it.
-  if (d.rep >= 2) aggro += .45;
+  if (d.rep >= 2) aggro += .25 * dif().readRep;
   let spec;
   if (rand() < danger * .3 && aggro < .8) spec = shotSpec('block', false);
   else if (rand() < dif().cpuSmart) {
@@ -509,7 +511,7 @@ function cpuSwing() {
     for (const dir of ['leg', 'straight', 'off']) for (const lf of [false, true]) { const sp = shotSpec(dir, lf), v = suit(sp, d.eff, d.len) + (lf ? aggro * .22 - .1 : 0) + rand() * .1; if (v > bv) { bv = v; spec = sp; } }
   } else spec = shotSpec(pick(['leg', 'straight', 'off']), rand() < .35);
   // A ball the batter has seen twice running is timed better as well.
-  const r = rand(), miss = (CPU_MISS[0] + CPU_MISS[1] * danger) * dif().cpuMiss * (d.acc > 0 ? 1.35 : d.acc < 0 ? .75 : 1), ok = Math.max(.04, .1 + .16 * danger - .08 * d.rep), good = .38;
+  const r = rand(), miss = (CPU_MISS[0] + CPU_MISS[1] * danger) * dif().cpuMiss * (d.acc > 0 ? 1.35 : d.acc < 0 ? .75 : 1), ok = Math.max(.04, .1 + .16 * danger - .08 * rp), good = .38;
   const q = r < miss ? 0 : r < miss + ok ? .45 : r < miss + ok + good ? .75 : 1;
   G.swung = true; startSwing(spec);
   if (q === 0) return;
