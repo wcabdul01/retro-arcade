@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { Analytics } from "../systems/Analytics";
 import { GB, COLORS, FONT_FAMILY, GAME_WIDTH, GAME_HEIGHT, CONTENT_MARGIN } from "../config/AppConfig";
 import { GAMES } from "./gameRegistry";
 import type { SaveData } from "../platform";
@@ -119,6 +120,7 @@ export class HubScene extends Phaser.Scene {
 
       const showNew = game.isNew === true && isStillNew(game.id);
       this.createTile(x, y, game.title, game.tagline, highScore, game.bestLabel ?? "BEST", showNew, () => {
+        Analytics.gameOpened(game.id);
         // Games with their own title screen go straight in.
         if (game.ownTitle) {
           Purchases.noteGamePlayed();

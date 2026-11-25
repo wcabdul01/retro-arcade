@@ -1,4 +1,5 @@
 import { GAMES, type GameId } from "../hub/gameRegistry";
+import { Analytics } from "./Analytics";
 
 // Play statistics and the daily challenge. Kept on the phone (localStorage):
 // they are a personal record, not a score that needs the cloud.
@@ -135,6 +136,8 @@ class StatsStore {
       completed = true;
     }
     this.persist();
+    const total = Object.values(this.data.played).reduce((a, b) => a + (b ?? 0), 0);
+    Analytics.gameFinished(gameId, total);
     return completed;
   }
 }

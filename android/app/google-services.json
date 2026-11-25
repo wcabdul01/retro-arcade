@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "733921041762",
+    "project_id": "retro-arcade-65dcd",
+    "storage_bucket": "retro-arcade-65dcd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:733921041762:android:3a2ccd3b67745d798e203b",
+        "android_client_info": {
+          "package_name": "com.retroarcade.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBDCV-lA-d_1jBQksaiemCvT034dXFcB-Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { Analytics } from "./Analytics";
 import { LevelPlay, type RewardKind } from "../platform/LevelPlay";
 
 // Mediation is Unity LevelPlay (see android/app/src/ads/java/com/retroarcade/app/LevelPlayPlugin.java).
@@ -141,6 +142,7 @@ class AdsManagerImpl {
     try {
       const { rewarded } = await this.fullscreen(LevelPlay.showRewarded({ kind }), { rewarded: false }, REWARDED_APPEAR_TIMEOUT_MS);
       if (rewarded) {
+        Analytics.rewardEarned(kind);
         onReward();
       } else {
         onUnavailable?.();
