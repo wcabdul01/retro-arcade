@@ -122,6 +122,9 @@ function syncSurroundDim(game: Phaser.Game, root: HTMLElement): void {
   for (const [key, a] of Object.entries(DIM_SCENES)) {
     if (game.scene.isActive(key)) alpha = Math.max(alpha, a);
   }
+  // Settings opened from Pause covers the dimmed game with a light page, so
+  // the surround must be light too (else a dark strip shows at the cut-out).
+  if (game.scene.isActive("Settings")) alpha = 0;
   const shadow = alpha ? `inset 0 0 0 100vmax rgba(22, 23, 15, ${alpha})` : "";
   if (root.style.boxShadow !== shadow) root.style.boxShadow = shadow;
 }
