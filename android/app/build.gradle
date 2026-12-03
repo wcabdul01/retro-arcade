@@ -59,11 +59,14 @@ android {
     buildFeatures {
         buildConfig true
     }
+    // NDK for extracting native debug symbols into the release bundle
+    // (Play Console: "upload a symbol file" warning).
+    ndkVersion "27.1.12297006"
     defaultConfig {
         applicationId "com.retroarcade.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 14
+        versionCode 15
         versionName "1.6.3"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders = [hmsAppId: isHuawei ? "appid=${appGalleryAppId}" : ""]
@@ -112,10 +115,26 @@ android {
             applicationIdSuffix ".test"
             versionNameSuffix "-test"
         }
+        // R8 shrinking (1.6.3 code 15): smaller download, and the bundle now
+        // carries the deobfuscation map and native debug symbols, so Play
+        // Console's crash/ANR reports are readable.
         release {
             signingConfig keystorePropertiesFile.exists() ? signingConfigs.release : null
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            ndk {
+                debugSymbolLevel 'SYMBOL_TABLE'
+            }
+        }
+        // Phone test of the shrunk release build: same as release but
+        // debug-signed and installed next to the Play version as ".test".
+        qa {
+            initWith release
+            signingConfig signingConfigs.debug
+            applicationIdSuffix ".test"
+            versionNameSuffix "-qa"
+            matchingFallbacks = ['release']
         }
     }
 }
