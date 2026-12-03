@@ -6,6 +6,7 @@ import { AdsManager } from "../systems/AdsManager";
 import { Purchases } from "../systems/Purchases";
 import { CloudSave } from "../systems/CloudSave";
 import { mergeSaves } from "../platform/mergeSaves";
+import { LOW_END_DEVICE } from "../platform/deviceTier";
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -35,7 +36,12 @@ export class BootScene extends Phaser.Scene {
     AdsManager.setAdFree(saveData.noAdsPurchased);
     await Settings.load();
     await Purchases.restoreAtLaunch(this.registry);
-    AdsManager.initialize();
+    // The ad SDK starts on the main thread (LevelPlay plus its Unity and Meta
+    // networks), and on slow phones that froze the lobby just as the player
+    // started tapping (1.6.2 ANRs in Firebase / Unity Ads / input dispatch).
+    // It now starts a few seconds after the lobby is up. Nothing waits for it:
+    // an ad asked for before then is simply skipped (see AdsManager).
+    setTimeout(() => void AdsManager.initialize(), LOW_END_DEVICE ? 6000 : 2500);
     adapter.reportLoadingProgress(100);
     await adapter.notifyReady();
     this.scene.start("Hub");

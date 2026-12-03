@@ -31,7 +31,14 @@ export class SettingsScene extends Phaser.Scene {
   create(data: SettingsSceneData): void {
     this.busy = false;
     const canBuy = Purchases.isSupported && !AdsManager.isAdFree;
-    const rowCount = 6 + (Reminders.isSupported ? 1 : 0) + (canBuy ? 1 : 0) + (canOpenStorePage() ? 1 : 0) + (Purchases.isSupported ? 1 : 0);
+    const showPrivacy = AdsManager.privacyOptionsRequired;
+    const rowCount =
+      6 +
+      (Reminders.isSupported ? 1 : 0) +
+      (canBuy ? 1 : 0) +
+      (showPrivacy ? 1 : 0) +
+      (canOpenStorePage() ? 1 : 0) +
+      (Purchases.isSupported ? 1 : 0);
     const panelHeight = TITLE_SPACE + rowCount * ROW_STEP + STATUS_SPACE;
     const centerY = GAME_HEIGHT / 2;
     const top = centerY - panelHeight / 2;
@@ -103,6 +110,11 @@ export class SettingsScene extends Phaser.Scene {
           if (label.active) label.setText(this.removeAdsLabel());
         });
       }
+    }
+
+    // EEA/UK/CH players can change their Google consent answer here.
+    if (showPrivacy) {
+      createButton(this, GAME_WIDTH / 2, next(), "AD PRIVACY", () => void AdsManager.showPrivacyOptions());
     }
 
     // Web builds have no store listing to open, so RATE only shows on native.

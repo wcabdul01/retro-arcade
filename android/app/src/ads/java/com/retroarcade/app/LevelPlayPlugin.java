@@ -1,6 +1,7 @@
 package com.retroarcade.app;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
@@ -23,6 +24,13 @@ import com.unity3d.mediation.interstitial.LevelPlayInterstitialAdListener;
 import com.unity3d.mediation.rewarded.LevelPlayReward;
 import com.unity3d.mediation.rewarded.LevelPlayRewardedAd;
 import com.unity3d.mediation.rewarded.LevelPlayRewardedAdListener;
+
+import android.preference.PreferenceManager;
+
+import com.google.android.ump.ConsentDebugSettings;
+import com.google.android.ump.ConsentInformation;
+import com.google.android.ump.ConsentRequestParameters;
+import com.google.android.ump.UserMessagingPlatform;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -70,6 +78,59 @@ public class LevelPlayPlugin extends Plugin {
     private final Map<String, FullscreenSlot> rewarded = new HashMap<>();
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    // ---- Google consent (UMP: Google's certified consent message) ---------
+    // Players in the EEA, UK and Switzerland get Google's consent message
+    // (set up in AdMob > Privacy & messaging); everyone else gets nothing.
+    // The answer is stored by the SDK as an IAB TCF string, which LevelPlay,
+    // Google, Unity and Meta read themselves; setConsent() is fed too.
+
+    /** Asks Google whether a consent message is needed and shows it if so. */
+    @PluginMethod
+    public void requestConsent(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            Activity activity = getActivity();
+            ConsentRequestParameters.Builder params = new ConsentRequestParameters.Builder();
+            if (BuildConfig.UMP_DEBUG_EEA) {
+                // Test builds only: pretend this phone is in the EEA.
+                ConsentDebugSettings.Builder debug = new ConsentDebugSettings.Builder(activity)
+                        .setDebugGeography(ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA);
+                if (!BuildConfig.UMP_TEST_DEVICE.isEmpty()) debug.addTestDeviceHashedId(BuildConfig.UMP_TEST_DEVICE);
+                params.setConsentDebugSettings(debug.build());
+                if (call.getBoolean("reset", false)) UserMessagingPlatform.getConsentInformation(activity).reset();
+            }
+            ConsentInformation info = UserMessagingPlatform.getConsentInformation(activity);
+            info.requestConsentInfoUpdate(activity, params.build(),
+                    () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity,
+                            formError -> mainHandler.post(() -> resolveConsent(call, formError != null))),
+                    requestError -> mainHandler.post(() -> resolveConsent(call, true)));
+        });
+    }
+
+    /** The "AD PRIVACY" row in Settings: Google's privacy options form. */
+    @PluginMethod
+    public void showPrivacyOptions(PluginCall call) {
+        getActivity().runOnUiThread(() -> UserMessagingPlatform.showPrivacyOptionsForm(getActivity(),
+                formError -> mainHandler.post(() -> resolveConsent(call, formError != null))));
+    }
+
+    private void resolveConsent(PluginCall call, boolean failed) {
+        Activity activity = getActivity();
+        ConsentInformation info = UserMessagingPlatform.getConsentInformation(activity);
+        boolean applies = info.getPrivacyOptionsRequirementStatus()
+                == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED;
+        // TCF purpose 1 (store/access information on a device) = the yes/no.
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        String purposes = prefs.getString("IABTCF_PurposeConsents", "");
+        boolean granted = !applies || (purposes.length() > 0 && purposes.charAt(0) == '1');
+        if (applies && info.canRequestAds()) LevelPlay.setConsent(granted);
+        JSObject result = new JSObject();
+        result.put("applies", applies);
+        result.put("canRequestAds", info.canRequestAds());
+        result.put("granted", granted);
+        result.put("failed", failed);
+        call.resolve(result);
+    }
 
     // ---- Init ---------------------------------------------------------
 

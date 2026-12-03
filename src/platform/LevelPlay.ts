@@ -6,7 +6,19 @@ export type RewardKind = "continue" | "hints" | "undos";
 // Bridges to android/app/src/ads/java/com/retroarcade/app/LevelPlayPlugin.java --
 // a hand-written native plugin, since no maintained Capacitor plugin for
 // Unity LevelPlay exists. iOS has no counterpart yet (see AdsManager.ts).
+/** Google consent (UMP) answer; applies is true only for EEA/UK/CH players. */
+export interface ConsentResult {
+  applies: boolean;
+  canRequestAds: boolean;
+  granted: boolean;
+  failed: boolean;
+}
+
 export interface LevelPlayPlugin {
+  /** Google's EU consent message: shown only when Google says it's needed. Call before initialize(). */
+  requestConsent(options?: { reset?: boolean }): Promise<ConsentResult>;
+  /** Re-opens Google's privacy options (Settings > AD PRIVACY). */
+  showPrivacyOptions(): Promise<ConsentResult>;
   /** Resolves once, even across repeated calls -- safe to call from BootScene every launch. */
   initialize(): Promise<{ available: boolean }>;
   /** Best-effort: resolves once a load has been kicked off, not once it's actually visible. */

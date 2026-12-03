@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from "./config/AppConfig";
 import { applyResponsiveScale } from "./platform/responsiveScale";
 import { RENDER_SCALE, installSharpRendering, attachSharpCameras } from "./platform/sharpRendering";
+import { LOW_END_DEVICE } from "./platform/deviceTier";
 import { installBackButton } from "./systems/BackButton";
 import { BootScene } from "./hub/BootScene";
 import { HubScene } from "./hub/HubScene";
@@ -79,6 +80,12 @@ function bootGame(): void {
   width: GAME_WIDTH * RENDER_SCALE,
   height: GAME_HEIGHT * RENDER_SCALE,
   backgroundColor: COLORS.BACKGROUND,
+  // Budget phones (see platform/deviceTier.ts): 30 frames a second instead of
+  // 60, and no multisample smoothing of the whole screen. Each halves the GPU
+  // work per second that froze them in 1.6.x; on pixel-art games neither is
+  // noticeable. Other phones keep 60 fps and smoothing.
+  fps: LOW_END_DEVICE ? { target: 30, limit: 30 } : undefined,
+  render: { antialiasGL: !LOW_END_DEVICE },
   scale: {
     mode: Phaser.Scale.NONE,
     autoCenter: Phaser.Scale.NO_CENTER,

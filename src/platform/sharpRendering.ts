@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { GAME_WIDTH, GAME_HEIGHT } from "../config/AppConfig";
+import { LOW_END_DEVICE } from "./deviceTier";
 
 /**
  * The game is laid out in 480x1040 "game units", but a phone shows it about
@@ -7,8 +8,13 @@ import { GAME_WIDTH, GAME_HEIGHT } from "../config/AppConfig";
  * stretched it. The canvas is now RENDER_SCALE times larger, and every
  * scene's camera zooms by the same amount, so all the layout code keeps
  * working in game units while shapes and text are drawn at phone sharpness.
+ *
+ * Budget phones (deviceTier.ts) draw at 1.5x instead of 2x: 720x1560 is
+ * about 56% of the pixels of 960x2080, which their GPUs could not keep up
+ * with (1.6.x "Unresponsive GPU" ANRs). Their screens are 720p-1080p, so
+ * the picture stays sharp.
  */
-export const RENDER_SCALE = 2;
+export const RENDER_SCALE = LOW_END_DEVICE ? 1.5 : 2;
 
 /** A pointer position (canvas pixels) in game units. */
 export function gameUnits(v: number): number {

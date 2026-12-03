@@ -63,8 +63,8 @@ android {
         applicationId "com.retroarcade.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 13
-        versionName "1.6.2"
+        versionCode 14
+        versionName "1.6.3"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders = [hmsAppId: isHuawei ? "appid=${appGalleryAppId}" : ""]
         resValue "string", "game_services_project_id", playGamesProjectId
@@ -75,6 +75,9 @@ android {
         buildConfigField "String", "LEVELPLAY_REWARDED_HINTS_AD_UNIT_ID", "\"${levelPlay('rewardedHintsAdUnitId')}\""
         buildConfigField "String", "LEVELPLAY_REWARDED_UNDOS_AD_UNIT_ID", "\"${levelPlay('rewardedUndosAdUnitId')}\""
         buildConfigField "boolean", "LEVELPLAY_TEST_SUITE", "${levelPlay('testSuite') == 'true'}"
+        // Test builds only: show Google's EU consent message here as if this phone were in the EEA.
+        buildConfigField "boolean", "UMP_DEBUG_EEA", "${levelPlay('umpDebugEea') == 'true'}"
+        buildConfigField "String", "UMP_TEST_DEVICE", "\"${levelPlay('umpTestDevice')}\""
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
@@ -161,6 +164,11 @@ dependencies {
         // Meta Audience Network bidder (set up in LevelPlay > Networks > Meta).
         implementation "com.unity3d.ads-mediation:facebook-adapter:5.7.0"
         implementation "com.facebook.android:audience-network-sdk:6.22.0"
+        // Google bidder (AdMob account set up 2026-12-02, LevelPlay > Networks > Google bidding).
+        // Adapter 5.20.0 brings Google's ads SDK itself (com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0).
+        implementation "com.unity3d.ads-mediation:admob-adapter:5.20.0"
+        // Google's consent message for EEA/UK/CH players (AdMob > Privacy & messaging).
+        implementation "com.google.android.ump:user-messaging-platform:4.0.0"
         // Google Play services LevelPlay needs but doesn't bundle. The
         // ads-identifier manifest also adds the AD_ID permission.
         implementation "com.google.android.gms:play-services-appset:16.0.0"

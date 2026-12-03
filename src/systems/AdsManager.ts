@@ -3,7 +3,8 @@ import { Analytics } from "./Analytics";
 import { LevelPlay, type RewardKind } from "../platform/LevelPlay";
 
 // Mediation is Unity LevelPlay (see android/app/src/ads/java/com/retroarcade/app/LevelPlayPlugin.java).
-// AdMob isn't used: the AdMob account is unavailable (see git history).
+// Google (AdMob) takes part only as a LevelPlay bidder; players in the
+// EEA/UK/CH first get Google's consent message (requestConsent below).
 //
 // Real credentials live in android/levelplay.properties (gitignored, see
 // android/levelplay.properties.example) and are read natively -- nothing
@@ -41,6 +42,7 @@ class AdsManagerImpl {
   private bannerVisible = false;
   private lastInterstitialAt = 0;
   private adFree = false;
+  private consentApplies = false;
 
   private get isSupported(): boolean {
     return Capacitor.getPlatform() === "android" && !this.adFree;
@@ -62,10 +64,37 @@ class AdsManagerImpl {
     }
   }
 
+  /** True for EEA/UK/CH players, who get an AD PRIVACY row in Settings. */
+  get privacyOptionsRequired(): boolean {
+    return this.consentApplies && this.isSupported;
+  }
+
+  /** Settings > AD PRIVACY: Google's form to change the consent answer. */
+  async showPrivacyOptions(): Promise<void> {
+    try {
+      const result = await LevelPlay.showPrivacyOptions();
+      this.consentApplies = result.applies;
+    } catch {
+      // Older native build or no form available; nothing to change.
+    }
+  }
+
+  /** Google's consent message (only shown where the law needs it). Never
+   * blocks ads for long: on any error the SDK falls back to no-consent. */
+  private async requestConsent(): Promise<void> {
+    try {
+      const result = await LevelPlay.requestConsent();
+      this.consentApplies = result.applies;
+    } catch {
+      // Older native build without UMP: carry on as before.
+    }
+  }
+
   async initialize(): Promise<void> {
     if (!this.isSupported || this.ready) return;
     if (!this.initializing) {
-      this.initializing = LevelPlay.initialize()
+      this.initializing = this.requestConsent()
+        .then(() => LevelPlay.initialize())
         .then(({ available }) => {
           this.ready = available;
           if (available) this.listenForAdDisplayed();

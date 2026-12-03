@@ -44,6 +44,9 @@
             android:name="com.huawei.hms.client.appid"
             android:value="${hmsAppId}" />
         <!-- Play Games project ID for cloud save; unused until set in app/build.gradle. -->
+        <!-- AdMob app ID (Google bidding through LevelPlay). Public by design; Google's ads SDK needs it at start-up. -->
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-8945451248820672~2825243264" />
+
         <meta-data
             android:name="com.google.android.gms.games.APP_ID"
             android:value="@string/game_services_project_id" />

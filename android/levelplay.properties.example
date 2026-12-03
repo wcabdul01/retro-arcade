@@ -18,3 +18,9 @@ rewardedUndosAdUnitId=
 # true opens LevelPlay's Test Suite right after init, to check each network
 # on a device. Never ship a release build with this on.
 testSuite=false
+
+# true shows Google's EU consent message on this phone as if it were in
+# the EEA (needs umpTestDevice, the hashed ID UMP prints in logcat on the
+# first run). Never ship a release build with this on.
+umpDebugEea=false
+umpTestDevice=
