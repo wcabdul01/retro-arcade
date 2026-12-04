@@ -425,6 +425,12 @@ const ov = bb => `${Math.floor(bb / 6)}.${bb % 6}`;
 let cups = 0; try { cups = +(localStorage.getItem('ra-cricket-cups') || 0); } catch (e) {}
 cups = Math.max(cups, hooks.cups());
 try { const o = +(localStorage.getItem('ra-cricket-overs') || 0); if (o === 2 || o === 5 || o === 10) G.overs = o; } catch (e) {}
+// A player's very first match is 2 overs (about 2 minutes), so new players reach a result:
+// 1.6.3 data showed only 10 of 33 players who opened Cricket finished a match. Their own
+// OVERS choice always wins; after the first match the default goes back to 5.
+let firstMatch = false;
+try { firstMatch = !localStorage.getItem('ra-cricket-overs') && !localStorage.getItem('ra-cricket-played'); } catch (e) {}
+if (firstMatch) G.overs = 2;
 const CUP_KEY = 'ra-cricket-cup';
 function saveCup() { try { localStorage.setItem(CUP_KEY, JSON.stringify({ you: G.you, slots: G.slots, qf: G.qf, sf: G.sf, round: G.round, overs: G.overs, diff: diffName })); } catch (e) {} }
 function clearCup() { try { localStorage.removeItem(CUP_KEY); } catch (e) {} }
@@ -780,6 +786,7 @@ function endMatch() {
   const myRuns = so ? so.runs : (A.team === G.you ? A : B).runs;
   if (hooks.canShare()) opts.push({ label: 'SHARE SCORE', fn: () => hooks.share(myRuns) });
   G.phase = 'over';
+  if (firstMatch) { firstMatch = false; try { localStorage.setItem('ra-cricket-played', '1'); } catch (e) {} if (G.overs === 2 && !localStorage.getItem('ra-cricket-overs')) G.overs = 5; }
   hooks.matchOver(myRuns, () => panel({ title: won ? 'YOU WIN!' : 'YOU LOSE', kind: 'card', lines, opts }), diffName !== 'EASY');
 }
 // Knocked out of a cup: a rewarded video replays the same round (the cup
