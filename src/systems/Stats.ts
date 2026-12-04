@@ -46,8 +46,8 @@ const TARGETS: Record<GameId, { base: number; unit: string; fixed?: boolean }> =
   "crane-drop": { base: 20, unit: "FLOORS" },
   "alley-escape": { base: 300, unit: "POINTS" },
   "brick-yard": { base: 300, unit: "POINTS" },
-  // Spider scores 500 minus moves plus 100 a run: finishing two runs gets past 600.
-  spider: { base: 600, unit: "POINTS", fixed: true },
+  // Spider scores 500 minus a point a move plus 100 a run: 550 needs a finished run or two.
+  spider: { base: 550, unit: "POINTS", fixed: true },
 };
 
 export function dayKey(date: Date): string {

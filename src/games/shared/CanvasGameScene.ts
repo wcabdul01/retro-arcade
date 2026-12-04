@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { RENDER_SCALE, gameUnits } from "../../platform/sharpRendering";
 import { ImpactStyle } from "@capacitor/haptics";
-import { GAME_WIDTH, GAME_HEIGHT, COLORS } from "../../config/AppConfig";
+import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_FAMILY } from "../../config/AppConfig";
 import { getPlatformAdapter, type SaveData } from "../../platform";
 import { AdsManager } from "../../systems/AdsManager";
 import { Settings } from "../../systems/Settings";
@@ -135,7 +135,7 @@ export class CanvasGameScene extends Phaser.Scene {
       matchOver: (score, show, ranked = true) => {
         // Result first; any ad waits until the player leaves the result.
         countFinishedGame();
-        Stats.recordGame(this.gameId, score);
+        if (Stats.recordGame(this.gameId, score)) this.showDailyDone();
         // Leaderboards take Normal and Hard results only (Easy is farmable).
         PlayServices.afterGame(this.gameId, ranked ? score : 0);
         void Reminders.askAfterFirstGame().then(() => Reminders.reschedule());
@@ -153,6 +153,7 @@ export class CanvasGameScene extends Phaser.Scene {
       best: () => (this.registry.get("saveData") as SaveData | undefined)?.highScores[this.gameId] ?? 0,
       saveBest: (score) => void this.saveCups(score),
       started: () => Analytics.gameStarted(this.gameId),
+      played: () => Stats.played(this.gameId),
       canShare: () => canShare(),
       share: (score) => void shareScore(getGameMeta(this.gameId).title, score),
       exit: () => {
@@ -161,6 +162,20 @@ export class CanvasGameScene extends Phaser.Scene {
         void AdsManager.showInterstitial(() => this.scene.start("Hub"));
       },
     };
+  }
+
+  /** A short banner over the result when this game completed today's challenge. */
+  private showDailyDone(): void {
+    const streak = Stats.streak();
+    const box = this.add.rectangle(GAME_WIDTH / 2, 150, 360, 64, COLORS.BACKGROUND).setStrokeStyle(4, 0x16170f).setDepth(50);
+    const label = this.add
+      .text(GAME_WIDTH / 2, 150, `DAILY CHALLENGE DONE!
+STREAK ${streak} DAY${streak === 1 ? "" : "S"}`, {
+        fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f", align: "center", lineSpacing: 8,
+      })
+      .setOrigin(0.5)
+      .setDepth(51);
+    this.time.delayedCall(4000, () => { box.destroy(); label.destroy(); });
   }
 
   /** Cups won (or, for the one-touch games, the best score) are kept in this

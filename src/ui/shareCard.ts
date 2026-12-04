@@ -1,5 +1,6 @@
 import { FONT_FAMILY } from "../config/AppConfig";
 import { currentStore } from "../systems/Store";
+import { GAMES } from "../hub/gameRegistry";
 
 // Same 4-shade LCD palette as the game (AppConfig GB), as CSS colours.
 const LIGHTEST = "#abb18c";
@@ -111,7 +112,7 @@ export async function renderAppCard(): Promise<string> {
   ctx.strokeStyle = DARKEST;
   ctx.lineWidth = 8;
   ctx.strokeRect(140, 400, SIZE - 280, 140);
-  text("12 CLASSIC GAMES", 470, 40, LIGHTEST);
+  text(`${GAMES.length} CLASSIC GAMES`, 470, 40, LIGHTEST);
 
   text("CRICKET - FOOTBALL - SNAKE", 620, 28, DARKEST);
   text("BLOCKS - SOLITAIRE - SUDOKU", 680, 28, DARKEST);

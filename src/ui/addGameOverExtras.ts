@@ -51,7 +51,7 @@ async function sharePicture(png: () => Promise<string>, file: string, text: stri
 
 /** Tell friends about the app itself (the rate-and-share card). */
 export async function shareApp(): Promise<void> {
-  const text = "12 retro games in one free app: cricket, football, snake, block puzzles and more. Plays offline!";
+  const text = `${GAMES.length} retro games in one free app: cricket, football, snake, cards, block puzzles and more. Plays offline!`;
   await sharePicture(renderAppCard, "retro-arcade.png", text, storePageUrl(), "Share Retro Arcade");
 }
 

@@ -47,7 +47,8 @@ export class StatsScene extends Phaser.Scene {
     text(cx, top + 228, "YOUR RECORD", 14);
     const save = this.registry.get("saveData") as SaveData | undefined;
     const rowTop = top + 262;
-    const rowStep = 32;
+    // Rows shrink so every game fits above the buttons (16 games in 1.7.0).
+    const rowStep = Math.min(32, Math.floor((PANEL_H - 262 - 32 - 6 - 100) / GAMES.length));
     text(left + 24, rowTop, "GAME", 8, 0);
     text(left + 300, rowTop, "PLAYED", 8, 1);
     text(left + PANEL_W - 24, rowTop, "BEST", 8, 1);

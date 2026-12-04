@@ -47,6 +47,8 @@ export class GameScene extends Phaser.Scene {
   private destructibleRemaining = 0;
   private ending = false;
 
+  private endStarted = false;
+
   constructor() {
     super("BrickBreaker.Game");
   }
@@ -67,6 +69,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.endStarted = false;
     this.physics.world.setBounds(PLAYFIELD_X, PLAYFIELD_Y, PLAYFIELD_WIDTH, PLAYFIELD_HEIGHT);
     this.physics.world.setBoundsCollision(true, true, true, false);
     this.cameras.main.setBackgroundColor(APP_COLORS.BACKGROUND);
@@ -253,6 +256,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async endGame(win: boolean): Promise<void> {
+    // Two losing events in one frame must not end the game twice.
+    if (this.endStarted) return;
+    this.endStarted = true;
     this.ending = true;
     this.physics.pause();
     if (win) sfx.win();

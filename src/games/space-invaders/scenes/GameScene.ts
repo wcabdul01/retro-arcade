@@ -54,6 +54,8 @@ export class GameScene extends Phaser.Scene {
   private livesText!: Phaser.GameObjects.Text;
   private gameOver = false;
 
+  private endStarted = false;
+
   constructor() {
     super("SpaceInvaders.Game");
   }
@@ -74,6 +76,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.endStarted = false;
     this.cameras.main.setBackgroundColor(APP_COLORS.BACKGROUND);
     this.physics.world.setBounds(PLAYFIELD_X, PLAYFIELD_Y, PLAYFIELD_WIDTH, PLAYFIELD_HEIGHT);
     this.drawHeader();
@@ -373,6 +376,9 @@ export class GameScene extends Phaser.Scene {
   };
 
   private async endGame(): Promise<void> {
+    // Two losing events in one frame must not end the game twice.
+    if (this.endStarted) return;
+    this.endStarted = true;
     this.gameOver = true;
     this.stepTimer?.remove();
     this.fireTimer?.remove();

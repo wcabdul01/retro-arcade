@@ -42,6 +42,8 @@ export class GameScene extends Phaser.Scene {
   private nextBombDot!: Phaser.GameObjects.Arc;
   private nextLabel!: Phaser.GameObjects.Text;
 
+  private endStarted = false;
+
   constructor() {
     super("Tetris.Game");
   }
@@ -61,6 +63,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.endStarted = false;
     this.cameras.main.setBackgroundColor(APP_COLORS.BACKGROUND);
     this.drawFrame();
     this.buildGrids();
@@ -330,6 +333,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async endGame(): Promise<void> {
+    // Two losing events in one frame must not end the game twice.
+    if (this.endStarted) return;
+    this.endStarted = true;
     this.gameOver = true;
     this.dropTimer.remove();
     sfx.gameOver();

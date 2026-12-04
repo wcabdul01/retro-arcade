@@ -29,6 +29,8 @@ export class GameScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private gameOver = false;
 
+  private endStarted = false;
+
   constructor() {
     super("Snake.Game");
   }
@@ -50,6 +52,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.endStarted = false;
     this.cameras.main.setBackgroundColor(APP_COLORS.BACKGROUND);
     this.drawFrame();
     this.spawnFood();
@@ -187,6 +190,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async endGame(): Promise<void> {
+    // Two losing events in one frame must not end the game twice.
+    if (this.endStarted) return;
+    this.endStarted = true;
     this.gameOver = true;
     this.tickTimer.remove();
     sfx.gameOver();

@@ -61,6 +61,8 @@ export class GameScene extends Phaser.Scene {
   private hintButtonText!: Phaser.GameObjects.Text;
   private adRequestInProgress = false;
 
+  private endStarted = false;
+
   constructor() {
     super("MemoryMatch.Game");
   }
@@ -81,6 +83,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.endStarted = false;
     this.cameras.main.setBackgroundColor(APP_COLORS.BACKGROUND);
     const level = DIFFICULTIES[this.difficultyIndex] ?? DIFFICULTIES[0];
     const layout = this.computeLayout(level.cols, level.rows);
@@ -318,6 +321,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async endGame(win: boolean): Promise<void> {
+    // Two losing events in one frame must not end the game twice.
+    if (this.endStarted) return;
+    this.endStarted = true;
     this.ended = true;
     this.timerEvent.remove();
     if (win) {

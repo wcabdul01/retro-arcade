@@ -131,7 +131,9 @@ export function createBrickYardEngine(canvas: HTMLCanvasElement, hooks: EngineHo
     revive(g) {
       // Second chance: clear the middle 4 x 4 and deal fresh shapes.
       for (let y = 2; y < 6; y++) for (let x = 2; x < 6; x++) { g.grid[y][x] = 0; g.flash.push({ x, y, t: 14 }); }
-      g.ending = 0; g.combo = 0; refill(g);
+      g.ending = 0; g.combo = 0;
+      // deal until at least one shape fits, so the second chance can never be a dead end
+      do { refill(g); } while (!g.tray.some((s) => fitsAnywhere(g, s)));
     },
     down(g, x, y) {
       if (g.ending) return;
@@ -156,7 +158,7 @@ export function createBrickYardEngine(canvas: HTMLCanvasElement, hooks: EngineHo
 
   function block(x, y, s, dim = false) {
     ctx.fillStyle = C.K; ctx.fillRect(x + 1, y + 1, s - 2, s - 2);
-    ctx.fillStyle = dim ? C.D : C.D; ctx.fillRect(x + 4, y + 4, s - 8, s - 8);
+    ctx.fillStyle = dim ? C.M : C.D; ctx.fillRect(x + 4, y + 4, s - 8, s - 8);
     if (!dim) { ctx.fillStyle = C.L; ctx.fillRect(x + 4, y + 4, s - 8, Math.max(2, s / 10)); ctx.fillRect(x + 4, y + 4, Math.max(2, s / 10), s - 8); }
   }
 }

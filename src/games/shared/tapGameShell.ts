@@ -119,6 +119,14 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
     scr = 'wait';
     hooks.matchOver(score, () => { scr = 'over'; sel = 0; });
   }
+  /** Runs a host ad hook, then `next`. A second tap while the ad is pending is dropped, and
+   * nothing happens if the game was closed meanwhile. */
+  let adPending = false;
+  function afterAd(show, next) {
+    if (adPending) return;
+    adPending = true;
+    show(() => { adPending = false; if (!stopped) next(); });
+  }
   function takeChance() {
     if (busy) return;
     usedChance = true;
@@ -144,7 +152,7 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
       return list;
     }
     if (scr === 'over') {
-      const list = [['PLAY AGAIN', () => hooks.adBreak(toReady)], ['MENU', () => hooks.leaveResult(toTitle)]];
+      const list = [['PLAY AGAIN', () => afterAd(hooks.adBreak, toReady)], ['MENU', () => afterAd(hooks.leaveResult, toTitle)]];
       if (hooks.canShare()) list.push(['SHARE SCORE', () => hooks.share(spec.score(game))]);
       return list;
     }
@@ -175,6 +183,7 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
     txt('BEST', 360, 48, 12, C.D, 'right'); txt(pad(best), 360, 86, 18, C.K, 'right');
     ctx.strokeStyle = C.K; ctx.lineWidth = 4; ctx.strokeRect(PX - 2, PY - 2, PW + 4, PH + 4);
     if (spec.controls) drawControls();
+    else { txt(spec.hint[0], W / 2, 930, 14, C.K, 'center'); txt(spec.hint[1], W / 2, 972, 11, C.D, 'center'); }
   }
 
   /** D-pad and A/B buttons, the same look as Retro Cricket and Retro Kick. */
@@ -328,7 +337,7 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
     back() {
       if (help) { help = false; return true; }
       if (scr === 'title') { hooks.exit(); return true; }
-      if (scr === 'over') { hooks.leaveResult(toTitle); return true; }
+      if (scr === 'over') { afterAd(hooks.leaveResult, toTitle); return true; }
       if (scr === 'second') { finish(); return true; }
       if (scr === 'ready') { toTitle(); return true; }
       return false; // playing: the host opens its pause menu

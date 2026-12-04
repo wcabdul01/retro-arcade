@@ -39,6 +39,8 @@ export interface EngineHooks {
   best?(): number;
   /** Save a new best score (kept with the high scores, so it syncs to the cloud). */
   saveBest?(score: number): void;
+  /** How many games of this kind the player has finished (lifetime, this phone). */
+  played?(): number;
   /** A round has begun (analytics: game_started). */
   started?(): void;
   /** Leave the game and return to the lobby. */

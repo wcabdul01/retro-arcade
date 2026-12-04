@@ -70,6 +70,8 @@ export class GameScene extends Phaser.Scene {
   private gameOver = false;
   private ending = false;
 
+  private endStarted = false;
+
   constructor() {
     super("TankWar.Game");
   }
@@ -93,6 +95,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.endStarted = false;
     this.levelClock = playClock(this);
     this.cameras.main.setBackgroundColor(APP_COLORS.BACKGROUND);
     this.physics.world.setBounds(GRID_X, GRID_Y, ARENA.COLS * ARENA.CELL, ARENA.ROWS * ARENA.CELL);
@@ -396,6 +399,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async endGame(win: boolean): Promise<void> {
+    // Two losing events in one frame must not end the game twice.
+    if (this.endStarted) return;
+    this.endStarted = true;
     PlayServices.tankWave(this.levelIndex + 1);
     this.gameOver = true;
     this.ending = true;

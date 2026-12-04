@@ -429,7 +429,8 @@ try { const o = +(localStorage.getItem('ra-cricket-overs') || 0); if (o === 2 ||
 // 1.6.3 data showed only 10 of 33 players who opened Cricket finished a match. Their own
 // OVERS choice always wins; after the first match the default goes back to 5.
 let firstMatch = false;
-try { firstMatch = !localStorage.getItem('ra-cricket-overs') && !localStorage.getItem('ra-cricket-played'); } catch (e) {}
+// Only for players who have never finished a Cricket match (hooks.played) and never picked OVERS.
+try { firstMatch = !localStorage.getItem('ra-cricket-overs') && !localStorage.getItem('ra-cricket-played') && (hooks.played ? hooks.played() === 0 : true); } catch (e) {}
 if (firstMatch) G.overs = 2;
 const CUP_KEY = 'ra-cricket-cup';
 function saveCup() { try { localStorage.setItem(CUP_KEY, JSON.stringify({ you: G.you, slots: G.slots, qf: G.qf, sf: G.sf, round: G.round, overs: G.overs, diff: diffName })); } catch (e) {} }
@@ -786,7 +787,7 @@ function endMatch() {
   const myRuns = so ? so.runs : (A.team === G.you ? A : B).runs;
   if (hooks.canShare()) opts.push({ label: 'SHARE SCORE', fn: () => hooks.share(myRuns) });
   G.phase = 'over';
-  if (firstMatch) { firstMatch = false; try { localStorage.setItem('ra-cricket-played', '1'); } catch (e) {} if (G.overs === 2 && !localStorage.getItem('ra-cricket-overs')) G.overs = 5; }
+  if (firstMatch) { firstMatch = false; try { localStorage.setItem('ra-cricket-played', '1'); if (G.overs === 2 && !localStorage.getItem('ra-cricket-overs')) G.overs = 5; } catch (e) {} }
   hooks.matchOver(myRuns, () => panel({ title: won ? 'YOU WIN!' : 'YOU LOSE', kind: 'card', lines, opts }), diffName !== 'EASY');
 }
 // Knocked out of a cup: a rewarded video replays the same round (the cup

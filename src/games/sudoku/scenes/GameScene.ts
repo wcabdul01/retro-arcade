@@ -100,6 +100,8 @@ export class GameScene extends Phaser.Scene {
   private undoButtonText!: Phaser.GameObjects.Text;
   private adRequestInProgress = false;
 
+  private endStarted = false;
+
   constructor() {
     super("Sudoku.Game");
   }
@@ -123,6 +125,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.endStarted = false;
     // A continued puzzle keeps its clock (no fresh time bonus).
     this.carriedMs = this.continueState?.playedMs ?? 0;
     this.clock = playClock(this);
@@ -585,6 +588,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async endGame(win: boolean): Promise<void> {
+    // Two losing events in one frame must not end the game twice.
+    if (this.endStarted) return;
+    this.endStarted = true;
     this.ended = true;
     if (win) {
       sfx.win();
