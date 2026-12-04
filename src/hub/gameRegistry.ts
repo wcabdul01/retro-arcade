@@ -49,7 +49,7 @@ export const GAMES: GameMeta[] = [
     id: "inverted-tetris",
     title: "Block Rise",
     tagline: "Rows push up",
-    howToPlay: "Arrows move. UP or ROT turns the block. DRP drops it.\nClear rows before they reach the top.",
+    howToPlay: "Arrows move. UP or ROT turns the block. DRP drops it.\nClear rows before they reach the top.\nEvery 10 lines earns a BOMB that clears a 3x3 area.",
     entryScene: "InvertedTetris.Game",
   },
   {
