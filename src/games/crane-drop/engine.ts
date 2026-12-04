@@ -61,10 +61,14 @@ export function createCraneEngine(canvas: HTMLCanvasElement, hooks: EngineHooks)
   return createTapGame(canvas, hooks, {
     title: 'CRANE DROP',
     scoreLabel: 'FLOORS',
-    help: ['TAP TO DROP THE FLOOR', 'FROM THE CRANE.', '', 'ANY OVERHANG FALLS OFF,', 'SO THE TOWER GETS THINNER.', '', 'LINE IT UP FOR PERFECT.', '3 PERFECTS IN A ROW', 'WIDEN THE TOWER AGAIN.', '', 'MISS COMPLETELY', 'AND THE GAME ENDS.'],
+    help: ['TAP THE SCREEN OR PRESS', 'A, B OR DOWN TO DROP', 'THE FLOOR FROM THE CRANE.', '', 'ANY OVERHANG FALLS OFF,', 'SO THE TOWER GETS THINNER.', '', 'LINE IT UP FOR PERFECT.', '3 PERFECTS IN A ROW', 'WIDEN THE TOWER AGAIN.', '', 'MISS COMPLETELY', 'AND THE GAME ENDS.'],
     hint: ['TAP TO DROP', 'LINE IT UP FOR PERFECT'],
-    readyHow: ['TAP TO DROP EACH FLOOR', 'PERFECT DROPS KEEP IT WIDE'],
+    readyHow: ['TAP, A OR B TO DROP', 'PERFECT DROPS KEEP IT WIDE'],
     firstTapStartsOnly: true,
+    controls: (() => {
+      const dropC = { label: 'DROP', down(g, api) { drop(g, api); } };
+      return { down: dropC, a: dropC, b: dropC };
+    })(),
     newGame() {
       const g = { running: false, score: 0, t: 0, floors: [{ x: W / 2 - FULL / 2, w: FULL }], cur: null, dir: 1, cam: 0, streak: 0, debris: [], pops: [], ending: 0, night: false, toast: 0, clouds: [{ x: 60, y: 220 }, { x: 300, y: 330 }, { x: 180, y: 520 }] };
       next(g);

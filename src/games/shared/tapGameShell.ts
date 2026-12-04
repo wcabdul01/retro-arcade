@@ -12,7 +12,7 @@ import type { Engine, EngineHooks } from "./engine";
 export const C = { L: '#abb18c', M: '#7e8562', D: '#545a41', K: '#16170f' };
 export const W = 480, H = 1040;
 // The play window. The app's pause and "?" buttons sit top-right above it.
-export const PX = 20, PY = 110, PW = 440, PH = 790, PB = PY + PH;
+export const PX = 20, PY = 110, PW = 440, PH = 740, PB = PY + PH;
 const FONT = "'Press Start 2P', monospace";
 const pad = (n) => String(Math.floor(n)).padStart(4, '0');
 
@@ -24,6 +24,13 @@ export interface Api {
   end(why: string): void;
   txt(s: string, x: number, y: number, size: number, col: string, align?: string): void;
   spr(rows: string[], x: number, y: number, s: number, map: Record<string, string>): void;
+}
+
+export interface Control {
+  /** Label inside an A/B button. */
+  label?: string;
+  down(g, api: Api): void;
+  up?(g, api: Api): void;
 }
 
 export interface TapGameSpec {
@@ -55,9 +62,10 @@ export interface TapGameSpec {
   key(g, key: string, down: boolean, api: Api): boolean;
   /** Drop anything held (pause opened). */
   release?(g): void;
-  /** On-screen buttons under the play window (drawn instead of the hint lines). A press on one
-   * goes to the button, not to `down`; `up` runs when that finger lifts. */
-  buttons?: { label: string; x: number; y: number; w: number; h: number; down(g, api: Api): void; up?(g, api: Api): void }[];
+  /** The app's standard controls under the play window: a D-pad and A/B buttons, drawn like
+   * Retro Cricket and Retro Kick (mirrored by the left-handed setting). A press on one goes to
+   * its handler, not to `down`; `up` runs when that finger lifts. Taps elsewhere still reach `down`. */
+  controls: Partial<Record<'up' | 'down' | 'left' | 'right' | 'a' | 'b', Control>>;
   /** True for a first tap that only starts the run (Crane Drop). */
   firstTapStartsOnly?: boolean;
 }
@@ -69,7 +77,9 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
   let scr = 'title';        // title | ready | play | second | over
   let game = null, t = 0, help = false, sel = 0;
   let best = hooks.best ? hooks.best() : 0;
-  const held = new Map();     // pointer id -> on-screen button it pressed
+  const held = new Map();     // pointer id -> control name it pressed
+  const LH = hooks.leftHanded();
+  const DPAD = { x: LH ? 350 : 130, y: 932, size: 136 }, BTN_A = { x: LH ? 160 : 320, y: 932 }, BTN_B = { x: LH ? 60 : 420, y: 932 };
   let lastWhy = '', newBest = false, usedChance = false, chanceMsg = '', busy = false, stopped = false;
 
   function beep(f, d = 0.06, type = 'square', v = 0.05) {
@@ -156,18 +166,43 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
     spec.hud(game, api);
     txt('BEST', 360, 48, 12, C.D, 'right'); txt(pad(best), 360, 86, 18, C.K, 'right');
     ctx.strokeStyle = C.K; ctx.lineWidth = 4; ctx.strokeRect(PX - 2, PY - 2, PW + 4, PH + 4);
-    if (spec.buttons) {
-      const down = new Set(held.values());
-      for (const b of spec.buttons) {
-        const on = down.has(b);
-        if (!on) { ctx.fillStyle = C.D; ctx.fillRect(b.x + 4, b.y + 4, b.w, b.h); }
-        ctx.fillStyle = on ? C.K : C.M; ctx.fillRect(b.x, b.y, b.w, b.h);
-        ctx.strokeStyle = C.K; ctx.lineWidth = 4; ctx.strokeRect(b.x, b.y, b.w, b.h);
-        txt(b.label, b.x + b.w / 2, b.y + b.h / 2 + 9, 18, on ? C.L : C.K, 'center');
-      }
-    } else {
-      txt(spec.hint[0], W / 2, 962, 16, C.K, 'center'); txt(spec.hint[1], W / 2, 1000, 12, C.D, 'center');
+    drawControls();
+  }
+
+  /** D-pad and A/B buttons, the same look as Retro Cricket and Retro Kick. */
+  function drawControls() {
+    const on = new Set(held.values());
+    const s = DPAD.size, a = s / 3, cx = DPAD.x, cy = DPAD.y;
+    ctx.fillStyle = C.D; ctx.strokeStyle = C.K; ctx.lineWidth = 3;
+    ctx.fillRect(cx - a / 2, cy - s / 2, a, s); ctx.strokeRect(cx - a / 2, cy - s / 2, a, s);
+    ctx.fillRect(cx - s / 2, cy - a / 2, s, a); ctx.strokeRect(cx - s / 2, cy - a / 2, s, a);
+    ctx.fillStyle = C.K; ctx.fillRect(cx - a / 2 + 3, cy - a / 2 + 3, a - 6, a - 6);
+    const tri = (px, py, ang, dir) => {
+      ctx.save(); ctx.translate(px, py); ctx.rotate(ang);
+      ctx.fillStyle = on.has(dir) ? C.L : spec.controls[dir] ? C.M : C.D;
+      ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(7, 5); ctx.lineTo(-7, 5); ctx.closePath(); ctx.fill(); ctx.restore();
+    };
+    tri(cx, cy - s / 2 + a / 2, 0, 'up'); tri(cx, cy + s / 2 - a / 2, Math.PI, 'down');
+    tri(cx - s / 2 + a / 2, cy, -Math.PI / 2, 'left'); tri(cx + s / 2 - a / 2, cy, Math.PI / 2, 'right');
+    [[BTN_A, 'a', 'A'], [BTN_B, 'b', 'B']].forEach(([bt, key, id]) => {
+      const c = spec.controls[key], pressed = on.has(key);
+      ctx.beginPath(); ctx.arc(bt.x, bt.y, 30, 0, Math.PI * 2); ctx.fillStyle = pressed ? C.K : C.D; ctx.fill();
+      ctx.strokeStyle = C.K; ctx.lineWidth = 3; ctx.stroke();
+      if (c && c.label) txt(c.label, bt.x, bt.y + 5, c.label.length > 4 ? 9 : 10, C.L, 'center');
+      txt(id, bt.x, bt.y + 52, 10, C.D, 'center');
+    });
+  }
+  /** Which control (if any) is under a press. */
+  function controlAt(x, y) {
+    if (Math.abs(x - DPAD.x) <= DPAD.size / 2 + 14 && Math.abs(y - DPAD.y) <= DPAD.size / 2 + 14) {
+      const dx = x - DPAD.x, dy = y - DPAD.y;
+      if (Math.hypot(dx, dy) < 10) return null;
+      const dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+      return spec.controls[dir] ? dir : null;
     }
+    if (Math.hypot(x - BTN_A.x, y - BTN_A.y) <= 44) return spec.controls.a ? 'a' : null;
+    if (Math.hypot(x - BTN_B.x, y - BTN_B.y) <= 44) return spec.controls.b ? 'b' : null;
+    return undefined;   // not on the controls at all
   }
 
   function drawHelp() {
@@ -243,10 +278,11 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
       if (i >= 0) { sel = i; pressButton(i); }
       return;
     }
-    const b = spec.buttons && (scr === 'play' || scr === 'ready') ? spec.buttons.find((k) => x >= k.x - 8 && x <= k.x + k.w + 8 && y >= k.y - 8 && y <= k.y + k.h + 8) : null;
+    const key = scr === 'play' || scr === 'ready' ? controlAt(x, y) : undefined;
     if (scr === 'ready') { play(); if (spec.firstTapStartsOnly) return; }
     if (scr !== 'play') return;
-    if (b) { held.set(id, b); b.down(game, api); return; }
+    if (key) { held.set(id, key); spec.controls[key].down(game, api); beep(300, 0.02); return; }
+    if (key === null) return;   // on the D-pad centre or an unused control
     spec.down(game, x, y, api);
   }
   function keyDown(key, repeat) {
@@ -272,8 +308,8 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
     pointerDown(x, y, id) { pointerDown(x, y, id); },
     pointerMove(x, y, id) { if (scr === 'play' && spec.move && !held.has(id)) spec.move(game, x, y, api); },
     pointerUp(id) {
-      const b = held.get(id);
-      if (b) { held.delete(id); if (game) b.up?.(game, api); return; }
+      const key = held.get(id);
+      if (key) { held.delete(id); if (game) spec.controls[key].up?.(game, api); return; }
       if (scr === 'play' && spec.up) spec.up(game, api);
     },
     keyDown,
