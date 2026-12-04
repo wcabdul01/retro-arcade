@@ -17,7 +17,7 @@ Retro Arcade packs 10 classic arcade games into one free app with a nostalgic pi
 
 Snake, block puzzles, brick breaker, a space shooter, sudoku, solitaire and more, all in one download and all playable offline.
 
-🕹️ 10 CLASSIC GAMES IN ONE
+10 CLASSIC GAMES IN ONE
 
 • BRICK BREAKER: Bounce the ball, smash every brick and clear 5 hand-built levels. The classic paddle-and-ball arcade game.
 
@@ -39,7 +39,7 @@ Snake, block puzzles, brick breaker, a space shooter, sudoku, solitaire and more
 
 • SOLITAIRE: Classic Klondike card solitaire. Build the tableau and move every card to the foundations, ace to king.
 
-⭐ WHY PLAYERS LIKE RETRO ARCADE
+WHY PLAYERS LIKE RETRO ARCADE
 
 • Offline games: play anywhere, with no internet or Wi-Fi needed
 • 10 full games in a single small download
@@ -50,7 +50,7 @@ Snake, block puzzles, brick breaker, a space shooter, sudoku, solitaire and more
 • Share your high score with friends
 • A clean, relaxing pixel look inspired by old handheld consoles
 
-⏱️ PERFECT FOR SHORT BREAKS
+PERFECT FOR SHORT BREAKS
 
 Got two minutes on a commute, in a waiting room or on a coffee break? Play a quick round of snake or sudoku. Got longer? Chase a high score in the block puzzle or clear every brick breaker level. Retro Arcade is a relaxing game collection for kids and adults who love old-school, nostalgic games.
 

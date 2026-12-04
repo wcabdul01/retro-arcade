@@ -31,6 +31,11 @@ vi.mock("@capacitor/core", () => ({
   Capacitor: { getPlatform: () => "android", isNativePlatform: () => true },
 }));
 vi.mock("../platform/LevelPlay", () => ({ LevelPlay: lp }));
+// A returning player (2+ finished games), so full-screen ads are allowed (1.6.4 rule).
+vi.mock("./Settings", async (orig) => {
+  const real = (await orig()) as { Settings: object };
+  return { Settings: new Proxy(real.Settings, { get: (t, k) => (k === "gamesCompleted" ? 5 : Reflect.get(t, k)) }) };
+});
 
 type Ads = typeof import("./AdsManager").AdsManager;
 let Ads: Ads;

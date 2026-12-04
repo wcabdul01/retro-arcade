@@ -724,6 +724,7 @@ function tossFlip(call) {
   tone(900, .05);
 }
 function startMatch(youBatFirst) {
+  hooks.started?.();
   const a = youBatFirst ? G.you : G.opp, bb = youBatFirst ? G.opp : G.you;
   G.inn = [{ team: a, bowl: bb, runs: 0, wk: 0, balls: 0, log: [] }, { team: bb, bowl: a, runs: 0, wk: 0, balls: 0, log: [] }];
   G.coin = null; G.superOver = null; beginInnings(0);

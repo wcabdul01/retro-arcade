@@ -30,6 +30,11 @@ export const Analytics = {
     log("game_open", { game: gameId });
   },
 
+  /** A round of a game actually began (play started, not just the title or menu). */
+  gameStarted(gameId: GameId): void {
+    log("game_started", { game: gameId });
+  },
+
   /** A game reached its result screen. `totalFinished` counts all games ever. */
   gameFinished(gameId: GameId, totalFinished: number): void {
     log("game_finished", { game: gameId });

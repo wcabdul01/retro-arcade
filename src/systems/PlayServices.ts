@@ -8,7 +8,8 @@ import { Stats } from "./Stats";
 // fire-and-forget: a player who is not signed in, or a build without Play
 // Games (web, Huawei, iOS), simply skips it.
 
-const LEADERBOARDS: Record<GameId, string> = {
+// Games added after the leaderboards were set up have none yet (skipped).
+const LEADERBOARDS: Partial<Record<GameId, string>> = {
   "brick-breaker": "CgkIpICnncIMEAIQAg",
   tetris: "CgkIpICnncIMEAIQAw",
   "inverted-tetris": "CgkIpICnncIMEAIQBA",
@@ -21,6 +22,8 @@ const LEADERBOARDS: Record<GameId, string> = {
   solitaire: "CgkIpICnncIMEAIQCw",
   "retro-cricket": "CgkIpICnncIMEAIQDA",
   "retro-kick": "CgkIpICnncIMEAIQDQ",
+  "crane-drop": "CgkIpICnncIMEAIQFg",
+  "alley-escape": "CgkIpICnncIMEAIQFw",
 };
 
 const ACHIEVEMENTS = {
@@ -50,7 +53,8 @@ export const PlayServices = {
   /** A game has finished with `score` (already counted by Stats). */
   afterGame(gameId: GameId, score: number): void {
     if (!enabled()) return;
-    if (score > 0) PlayGames.submitScore({ id: LEADERBOARDS[gameId], score: Math.floor(score) }).catch(() => undefined);
+    const board = LEADERBOARDS[gameId];
+    if (score > 0 && board) PlayGames.submitScore({ id: board, score: Math.floor(score) }).catch(() => undefined);
     if (gameId === "retro-cricket" && score >= 100) unlock(ACHIEVEMENTS.century);
     if (gameId === "retro-kick" && score >= 3) unlock(ACHIEVEMENTS.hatTrick);
     if (Stats.dailiesDone > 0) unlock(ACHIEVEMENTS.dailyPlayer);

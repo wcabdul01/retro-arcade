@@ -29,31 +29,31 @@ Base hashtags (use 3-5 per post):
 `#retrogaming #indiegame #pixelart #androidgames #mobilegames #gamedev #indiedev #retro`
 
 ### Day 1: Star Defender (`stardefender.mp4`)
-Caption: A classic alien-wave space shooter, in retro handheld green 👾 One of 10 retro games in my free Android app. Plays offline!
+Caption: A classic alien-wave space shooter, in retro handheld green. One of 10 retro games in my free Android app. Plays offline!
 Hashtags: #retrogaming #spaceshooter #indiegame #androidgames #pixelart
 
 ### Day 2: Block Drop (`blockdrop.mp4`)
-Caption: The classic falling-block puzzle, in a 4-shade green screen 🟩 How long can you last?
+Caption: The classic falling-block puzzle, in a 4-shade green screen. How long can you last?
 Hashtags: #retrogaming #puzzlegame #indiegame #androidgames #retrohandheld
 
 ### Day 3: Racing (`racing.mp4`)
-Caption: Endless retro racing: dodge traffic, hold BOOST, chase the high score 🏎️ Free and offline on Android.
+Caption: Endless retro racing: dodge traffic, hold BOOST, chase the high score. Free and offline on Android.
 Hashtags: #retrogaming #racinggame #indiegame #androidgames #pixelart
 
 ### Day 4: Block Rise (`blockrise.mp4`)
-Caption: A twist on the block puzzle: the rows push UP from below ⬆️ Clear them before they hit the top!
+Caption: A twist on the block puzzle: the rows push UP from below. Clear them before they hit the top!
 Hashtags: #puzzlegame #retrogaming #indiedev #androidgames #mobilegames
 
 ### Day 5: Memory Match (`memorymatch.mp4`)
-Caption: Quick brain workout: find every pair before the clock runs out 🧠 5 difficulty levels, retro style.
+Caption: Quick brain workout: find every pair before the clock runs out. 5 difficulty levels, retro style.
 Hashtags: #braingames #memorygame #retrogaming #androidgames #indiegame
 
 ### Day 6: Solitaire (`solitaire.mp4`)
-Caption: Classic Solitaire on a retro green screen 🃏 No account, no Wi-Fi needed.
+Caption: Classic Solitaire on a retro green screen. No account, no Wi-Fi needed.
 Hashtags: #solitaire #cardgames #retrogaming #androidgames #indiegame
 
 ### Day 7: Recap
-Caption: 10 classic games in one free app: Snake, Brick Breaker, Block Drop, Tank War, Racing, Sudoku and more. Which one should I post next? 👇
+Caption: 10 classic games in one free app: Snake, Brick Breaker, Block Drop, Tank War, Racing, Sudoku and more. Which one should I post next?
 (Use a quick montage, or repost the best-performing clip.)
 
 ---
@@ -63,17 +63,17 @@ Caption: 10 classic games in one free app: Snake, Brick Breaker, Block Drop, Tan
 Attach a clip or GIF to every post; text-only posts get little reach.
 
 **Launch post:**
-I made Retro Arcade 🕹️ 10 classic games (Snake, Brick Breaker, Block Drop, a space shooter, Sudoku, Solitaire...) in one free Android app with a retro green-screen look. Plays fully offline, no account needed.
+I made Retro Arcade: 10 classic games (Snake, Brick Breaker, Block Drop, a space shooter, Sudoku, Solitaire...) in one free Android app with a retro green-screen look. Plays fully offline, no account needed.
 
 https://play.google.com/store/apps/details?id=com.retroarcade.app
 
 #indiedev #gamedev #retrogaming #pixelart
 
 **#ScreenshotSaturday post (any Saturday):**
-It's #ScreenshotSaturday! Here's Star Defender from Retro Arcade: wave after wave of invaders in 4 shades of green 👾 #indiedev #gamedev #pixelart
+It's #ScreenshotSaturday! Here's Star Defender from Retro Arcade: wave after wave of invaders in 4 shades of green #indiedev #gamedev #pixelart
 
 **Follow-up idea:**
-What classic game should I add next to Retro Arcade? A maze chase? Paddle tennis? A road-crossing game? Reply and I'll build the most requested one 👇 #indiedev
+What classic game should I add next to Retro Arcade? A maze chase? Paddle tennis? A road-crossing game? Reply and I'll build the most requested one #indiedev
 
 (Only post the last one if you'd actually consider building the winner.)
 
@@ -101,7 +101,7 @@ type that links out (or upload nothing and add the Play link). Fill in:
 
 Retro Arcade packs 10 classic arcade games into one free Android app, all in a nostalgic 4-shade green handheld style.
 
-🕹️ The games
+The games
 - Brick Breaker: smash every brick across 5 hand-built levels
 - Block Drop: the classic falling-block puzzle
 - Block Rise: rows push up from below, so clear them fast
@@ -113,8 +113,8 @@ Retro Arcade packs 10 classic arcade games into one free Android app, all in a n
 - Sudoku: fill the grid, five mistakes allowed
 - Solitaire: clear the tableau, ace to king
 
-✅ Plays fully offline · no account · no sign-in
-💸 Free with ads: a small banner on the menu, and optional "watch an ad" rewards (continue after game over, extra hints/undos)
+Plays fully offline · no account · no sign-in
+Free with ads: a small banner on the menu, and optional "watch an ad" rewards (continue after game over, extra hints/undos)
 
 Available now on Google Play.
 
@@ -159,7 +159,7 @@ Join 1-2 indie or mobile game-dev servers, chat a bit first, then post only
 in the channel meant for it (#showcase, #self-promo, #share-your-game).
 
 **Post:**
-Hey all 👋 I just released **Retro Arcade**: 10 classic games (Snake, Brick Breaker, Block Drop, space shooter, Sudoku, Solitaire and more) in one free Android app with a retro green-screen style. Fully offline, no account.
+Hey all. I just released **Retro Arcade**: 10 classic games (Snake, Brick Breaker, Block Drop, space shooter, Sudoku, Solitaire and more) in one free Android app with a retro green-screen style. Fully offline, no account.
 Would love any feedback on game feel or difficulty!
 ▶️ https://play.google.com/store/apps/details?id=com.retroarcade.app
 (attach `stardefender.mp4` or a screenshot)

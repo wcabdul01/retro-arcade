@@ -11,6 +11,7 @@ import { createInfoButton } from "../../ui/createInfoButton";
 import { canShare, countFinishedGame, shareScore } from "../../ui/addGameOverExtras";
 import { getGameMeta, type GameId } from "../../hub/gameRegistry";
 import { Stats } from "../../systems/Stats";
+import { Analytics } from "../../systems/Analytics";
 import { PlayServices } from "../../systems/PlayServices";
 import { Reminders } from "../../systems/Reminders";
 import type { Engine, EngineHooks } from "./engine";
@@ -149,6 +150,9 @@ export class CanvasGameScene extends Phaser.Scene {
         PlayServices.cupWon();
         void this.saveCups(total);
       },
+      best: () => (this.registry.get("saveData") as SaveData | undefined)?.highScores[this.gameId] ?? 0,
+      saveBest: (score) => void this.saveCups(score),
+      started: () => Analytics.gameStarted(this.gameId),
       canShare: () => canShare(),
       share: (score) => void shareScore(getGameMeta(this.gameId).title, score),
       exit: () => {
@@ -159,8 +163,9 @@ export class CanvasGameScene extends Phaser.Scene {
     };
   }
 
-  /** Cups won are kept in this game's high-score slot, which the cloud save
-   * merges by "highest wins", so they follow the player to a new phone. */
+  /** Cups won (or, for the one-touch games, the best score) are kept in this
+   * game's high-score slot, which the cloud save merges by "highest wins", so
+   * they follow the player to a new phone. */
   private async saveCups(total: number): Promise<void> {
     const adapter = getPlatformAdapter();
     const saved = await adapter.loadData();

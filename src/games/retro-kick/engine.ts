@@ -200,7 +200,7 @@ function kickoff(team) {
   if (team === 0) G.ctrl = fw.idx;
   G.grace = 900; G.pause = 700; G.after = null; G.cam = CY; G.camX = CX;
 }
-function startMatch() { G.score = [0, 0]; G.min = 0; G.half = false; G.shots = [0, 0]; makePlayers(); G.scr = 'play'; G.panel = null; G.paused = false; G.cel = 0; kickoff(0); say('KICK OFF', '', 1200); whistle(); }
+function startMatch() { hooks.started?.(); G.score = [0, 0]; G.min = 0; G.half = false; G.shots = [0, 0]; makePlayers(); G.scr = 'play'; G.panel = null; G.paused = false; G.cel = 0; kickoff(0); say('KICK OFF', '', 1200); whistle(); }
 
 /* ---------- match logic ---------- */
 const own = t => t === 0 ? Y1 : Y0, att = t => t === 0 ? Y0 : Y1, fwd = t => t === 0 ? -1 : 1;

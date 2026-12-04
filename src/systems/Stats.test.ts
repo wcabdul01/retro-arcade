@@ -11,9 +11,9 @@ describe("daily challenge", () => {
     expect(tomorrow.gameId).not.toBe(morning.gameId);
   });
 
-  it("visits every game within twelve days", () => {
+  it("visits every game once per cycle of as many days as there are games", () => {
     const seen = new Set<string>();
-    for (let d = 1; d <= 12; d++) seen.add(dailyChallengeFor(new Date(2026, 11, d)).gameId);
+    for (let d = 1; d <= GAMES.length; d++) seen.add(dailyChallengeFor(new Date(2026, 11, d)).gameId);
     expect(seen.size).toBe(GAMES.length);
   });
 

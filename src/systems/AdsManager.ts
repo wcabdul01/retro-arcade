@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { Analytics } from "./Analytics";
+import { Settings } from "./Settings";
 import { LevelPlay, type RewardKind } from "../platform/LevelPlay";
 
 // Mediation is Unity LevelPlay (see android/app/src/ads/java/com/retroarcade/app/LevelPlayPlugin.java).
@@ -18,6 +19,8 @@ import { LevelPlay, type RewardKind } from "../platform/LevelPlay";
 // Android platform specifically -- the iOS build ships ad-free for now.
 
 const INTERSTITIAL_MIN_INTERVAL_MS = 60_000;
+// No full-screen ad before this many finished games (lifetime).
+const MIN_GAMES_BEFORE_INTERSTITIAL = 2;
 // Ads at breaks inside play (see showBreak) wait longer than the exit ad.
 const BREAK_MIN_INTERVAL_MS = 150_000;
 // A full-screen ad that has not appeared by then is treated as not shown.
@@ -196,6 +199,12 @@ class AdsManagerImpl {
       return;
     }
     if (Date.now() - this.lastInterstitialAt < INTERSTITIAL_MIN_INTERVAL_MS) {
+      onDone();
+      return;
+    }
+    // New players see no full-screen ad until they have finished 2 games
+    // (1.6.4: 65% of new players never finished one game).
+    if (Settings.gamesCompleted < MIN_GAMES_BEFORE_INTERSTITIAL) {
       onDone();
       return;
     }

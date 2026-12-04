@@ -4,7 +4,7 @@
 
 <en-US>
 - Free to play, now supported by ads
-- Watch an optional ad to continue after game over (Space Invaders, Tank War, Brick Breaker, Sudoku)
+- Watch an optional ad to continue after game over (Star Defender, Tank War, Brick Breaker, Sudoku)
 - Out of hints or undos? Watch an optional ad for 3 more (Memory Match, Solitaire, Sudoku)
 - Stability improvements
 </en-US>

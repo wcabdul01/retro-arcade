@@ -43,6 +43,8 @@ const TARGETS: Record<GameId, { base: number; unit: string; fixed?: boolean }> =
   solitaire: { base: 520, unit: "POINTS", fixed: true },
   "retro-cricket": { base: 40, unit: "RUNS" },
   "retro-kick": { base: 3, unit: "GOALS" },
+  "crane-drop": { base: 20, unit: "FLOORS" },
+  "alley-escape": { base: 300, unit: "POINTS" },
 };
 
 export function dayKey(date: Date): string {
@@ -59,8 +61,9 @@ function dayNumber(date: Date): number {
 export function dailyChallengeFor(date: Date): DailyChallenge {
   const n = dayNumber(date);
   // Step through the games in a scrambled order so neighbours in the lobby
-  // do not come up on neighbouring days (7 and 12 share no factor).
-  const game = GAMES[(n * 7) % GAMES.length];
+  // do not come up on neighbouring days. The step must share no factor with
+  // the number of games (5 and 14 share none), or some games never come up.
+  const game = GAMES[(n * 5) % GAMES.length];
   const t = TARGETS[game.id];
   const factor = t.fixed ? 1 : [1, 1.5, 1, 2, 1, 1.5, 1][n % 7];
   return { gameId: game.id, title: game.title, target: Math.round(t.base * factor), unit: t.unit };

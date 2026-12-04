@@ -33,7 +33,7 @@ export const MIN_FONT_PX = 10;
 
 /** Text is drawn into its own texture; draw it at the same higher scale.
  * Every text is also kept at MIN_FONT_PX or larger and shown in capitals,
- * so all 12 games read the same way. */
+ * so every game reads the same way. */
 function sharpenText(): void {
   const proto = Phaser.GameObjects.Text.prototype as unknown as {
     setText: (value: string | string[]) => Phaser.GameObjects.Text;

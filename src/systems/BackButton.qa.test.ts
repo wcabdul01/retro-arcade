@@ -30,6 +30,11 @@ vi.mock("@capacitor/app", () => ({
 }));
 vi.mock("phaser", () => ({ default: {} }));
 vi.mock("../platform/LevelPlay", () => ({ LevelPlay: lp }));
+// A returning player (2+ finished games), so full-screen ads are allowed (1.6.4 rule).
+vi.mock("./Settings", async (orig) => {
+  const real = (await orig()) as { Settings: object };
+  return { Settings: new Proxy(real.Settings, { get: (t, k) => (k === "gamesCompleted" ? 5 : Reflect.get(t, k)) }) };
+});
 vi.mock("./Reminders", () => ({ Reminders: reminders }));
 // Same logic as src/ui/createPauseButton.ts openPause (which pulls in Phaser).
 vi.mock("../ui/createPauseButton", () => ({

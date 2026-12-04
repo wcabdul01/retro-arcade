@@ -10,7 +10,9 @@ export type GameId =
   | "sudoku"
   | "solitaire"
   | "retro-cricket"
-  | "retro-kick";
+  | "retro-kick"
+  | "crane-drop"
+  | "alley-escape";
 
 // Taglines fit one line on a lobby tile (19 characters at most).
 export interface GameMeta {
@@ -105,7 +107,6 @@ export const GAMES: GameMeta[] = [
     tagline: "Bat, bowl, win!",
     howToPlay: "Bat: arrows aim, A hits low, B lofts.\nSwing as the ball arrives.\nBowl: arrows aim, A pace, B spin.",
     entryScene: "RetroCricket.Game",
-    isNew: true,
     ownTitle: true,
     bestLabel: "CUPS",
   },
@@ -115,9 +116,26 @@ export const GAMES: GameMeta[] = [
     tagline: "Six-a-side cup",
     howToPlay: "Arrows run. A passes or tackles.\nB shoots or switches player.\nCup draws go to penalties.",
     entryScene: "RetroKick.Game",
-    isNew: true,
     ownTitle: true,
     bestLabel: "CUPS",
+  },
+  {
+    id: "crane-drop",
+    title: "Crane Drop",
+    tagline: "Build it high",
+    howToPlay: "Tap to drop each floor from the crane.\nOverhangs fall off; line it up for PERFECT.\nMiss the tower and the game ends.",
+    entryScene: "CraneDrop.Game",
+    isNew: true,
+    ownTitle: true,
+  },
+  {
+    id: "alley-escape",
+    title: "Alley Escape",
+    tagline: "Outrun the dog",
+    howToPlay: "Tap to jump. Swipe down to duck.\nBump twice and the boxer catches you.\nFish are worth 10.",
+    entryScene: "AlleyEscape.Game",
+    isNew: true,
+    ownTitle: true,
   },
 ];
 

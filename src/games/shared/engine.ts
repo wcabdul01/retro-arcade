@@ -35,6 +35,12 @@ export interface EngineHooks {
   canShare(): boolean;
   /** Share a score card for this game. */
   share(score: number): void;
+  /** This game's best score so far (one-touch games keep a high score, not cups). */
+  best?(): number;
+  /** Save a new best score (kept with the high scores, so it syncs to the cloud). */
+  saveBest?(score: number): void;
+  /** A round has begun (analytics: game_started). */
+  started?(): void;
   /** Leave the game and return to the lobby. */
   exit(): void;
 }

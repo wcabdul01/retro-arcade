@@ -16,7 +16,7 @@ Meta and AdMob are on hold for a later update (see the end of this file).
 |---|---|---|---|
 | Retro Banner | Banner | - | Hub, pause screen |
 | Retro Interstitial | Interstitial | - | Leaving a game from pause (max 1 per 60 s) |
-| Retro Reward Continue | Rewarded | Continue x1 | Space Invaders, Tank War, Brick Breaker, Sudoku |
+| Retro Reward Continue | Rewarded | Continue x1 | Star Defender, Tank War, Brick Breaker, Sudoku |
 | Retro Reward Hints | Rewarded | Hints x3 | Memory Match, Solitaire, Sudoku |
 | Retro Reward Undos | Rewarded | Undos x3 | Solitaire, Sudoku |
 
