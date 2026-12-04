@@ -20,8 +20,8 @@ export interface Api {
   ctx: CanvasRenderingContext2D;
   beep(f: number, d?: number, type?: string, v?: number): void;
   buzz(strong: boolean): void;
-  /** The run is over (`why` is the result card title, e.g. "MISSED!"). */
-  end(why: string): void;
+  /** The run is over (`why` is the result card title, e.g. "MISSED!"). `final` (a win) skips the second chance. */
+  end(why: string, final?: boolean): void;
   txt(s: string, x: number, y: number, size: number, col: string, align?: string): void;
   spr(rows: string[], x: number, y: number, s: number, map: Record<string, string>): void;
 }
@@ -65,7 +65,9 @@ export interface TapGameSpec {
   /** The app's standard controls under the play window: a D-pad and A/B buttons, drawn like
    * Retro Cricket and Retro Kick (mirrored by the left-handed setting). A press on one goes to
    * its handler, not to `down`; `up` runs when that finger lifts. Taps elsewhere still reach `down`. */
-  controls: Partial<Record<'up' | 'down' | 'left' | 'right' | 'a' | 'b', Control>>;
+  controls?: Partial<Record<'up' | 'down' | 'left' | 'right' | 'a' | 'b', Control>>;
+  /** An extra title-screen button that cycles a setting (Spider's level). */
+  option?: { label(): string; next(): void };
   /** True for a first tap that only starts the run (Crane Drop). */
   firstTapStartsOnly?: boolean;
 }
@@ -101,9 +103,10 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
   function toTitle() { scr = 'title'; game = null; sel = 0; help = false; }
   function toReady() { game = spec.newGame(); scr = 'ready'; usedChance = false; chanceMsg = ''; busy = false; }
   function play() { if (scr === 'ready') hooks.started?.(); scr = 'play'; game.running = true; }
-  function end(why) {
+  function end(why, final = false) {
     if (scr !== 'play') return;
     game.running = false; lastWhy = why;
+    if (final) { beep(880, 0.3, 'triangle', 0.06); hooks.buzz(true); finish(); return; }   // a win: no second-chance offer
     beep(120, 0.3, 'sawtooth', 0.06); hooks.buzz(true);
     if (!usedChance) { scr = 'second'; sel = 0; chanceMsg = ''; busy = false; return; }
     finish();
@@ -127,7 +130,12 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
 
   // Buttons for the current screen: [label, action]
   function buttons() {
-    if (scr === 'title') return [['PLAY', toReady], ['HOW TO PLAY', () => { help = true; }], ['ARCADE', () => hooks.exit()]];
+    if (scr === 'title') {
+      const list = [['PLAY', toReady]];
+      if (spec.option) list.push([spec.option.label(), () => spec.option.next()]);
+      list.push(['HOW TO PLAY', () => { help = true; }], ['ARCADE', () => hooks.exit()]);
+      return list;
+    }
     if (scr === 'second') {
       const can = !chanceMsg.startsWith('NO AD');
       const list = [];
@@ -144,7 +152,7 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
   }
   const BTN_W = 340, BTN_H = 64, BTN_GAP = 18;
   function buttonRects(top) { return buttons().map((b, i) => ({ x: (W - BTN_W) / 2, y: top + i * (BTN_H + BTN_GAP), w: BTN_W, h: BTN_H, b })); }
-  function buttonsTop() { return scr === 'title' ? 640 : scr === 'second' ? 560 : 600; }
+  function buttonsTop() { return scr === 'title' ? (spec.option ? 620 : 640) : scr === 'second' ? 560 : 600; }
 
   function drawButtons() {
     buttonRects(buttonsTop()).forEach((r, i) => {
@@ -166,7 +174,7 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
     spec.hud(game, api);
     txt('BEST', 360, 48, 12, C.D, 'right'); txt(pad(best), 360, 86, 18, C.K, 'right');
     ctx.strokeStyle = C.K; ctx.lineWidth = 4; ctx.strokeRect(PX - 2, PY - 2, PW + 4, PH + 4);
-    drawControls();
+    if (spec.controls) drawControls();
   }
 
   /** D-pad and A/B buttons, the same look as Retro Cricket and Retro Kick. */
@@ -194,6 +202,7 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
   }
   /** Which control (if any) is under a press. */
   function controlAt(x, y) {
+    if (!spec.controls) return undefined;
     if (Math.abs(x - DPAD.x) <= DPAD.size / 2 + 14 && Math.abs(y - DPAD.y) <= DPAD.size / 2 + 14) {
       const dx = x - DPAD.x, dy = y - DPAD.y;
       if (Math.hypot(dx, dy) < 10) return null;

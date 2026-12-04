@@ -45,6 +45,9 @@ const TARGETS: Record<GameId, { base: number; unit: string; fixed?: boolean }> =
   "retro-kick": { base: 3, unit: "GOALS" },
   "crane-drop": { base: 20, unit: "FLOORS" },
   "alley-escape": { base: 300, unit: "POINTS" },
+  "brick-yard": { base: 300, unit: "POINTS" },
+  // Spider scores 500 minus moves plus 100 a run: finishing two runs gets past 600.
+  spider: { base: 600, unit: "POINTS", fixed: true },
 };
 
 export function dayKey(date: Date): string {
@@ -62,7 +65,7 @@ export function dailyChallengeFor(date: Date): DailyChallenge {
   const n = dayNumber(date);
   // Step through the games in a scrambled order so neighbours in the lobby
   // do not come up on neighbouring days. The step must share no factor with
-  // the number of games (5 and 14 share none), or some games never come up.
+  // the number of games (5 and 16 share none), or some games never come up.
   const game = GAMES[(n * 5) % GAMES.length];
   const t = TARGETS[game.id];
   const factor = t.fixed ? 1 : [1, 1.5, 1, 2, 1, 1.5, 1][n % 7];

@@ -34,6 +34,8 @@ import { RetroCricketScene } from "./games/retro-cricket/GameScene";
 import { RetroKickScene } from "./games/retro-kick/GameScene";
 import { CraneDropScene } from "./games/crane-drop/GameScene";
 import { AlleyEscapeScene } from "./games/alley-escape/GameScene";
+import { BrickYardScene } from "./games/brick-yard/GameScene";
+import { SpiderScene } from "./games/spider/GameScene";
 import { GAMES } from "./hub/gameRegistry";
 import { Analytics } from "./systems/Analytics";
 import { PauseScene } from "./hub/PauseScene";
@@ -135,6 +137,8 @@ function bootGame(): void {
     RetroKickScene,
     CraneDropScene,
     AlleyEscapeScene,
+    BrickYardScene,
+    SpiderScene,
     PauseScene,
     HowToPlayScene,
     SettingsScene,

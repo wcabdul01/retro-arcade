@@ -12,7 +12,9 @@ export type GameId =
   | "retro-cricket"
   | "retro-kick"
   | "crane-drop"
-  | "alley-escape";
+  | "alley-escape"
+  | "brick-yard"
+  | "spider";
 
 // Taglines fit one line on a lobby tile (19 characters at most).
 export interface GameMeta {
@@ -134,6 +136,24 @@ export const GAMES: GameMeta[] = [
     tagline: "Outrun the dog",
     howToPlay: "Tap to jump. Swipe down to duck.\nBump twice and the boxer catches you.\nFish are worth 10.",
     entryScene: "AlleyEscape.Game",
+    isNew: true,
+    ownTitle: true,
+  },
+  {
+    id: "brick-yard",
+    title: "Brick Yard",
+    tagline: "Fill rows, no rush",
+    howToPlay: "Drag a shape onto the grid.\nFill a whole row or column to clear it.\nThe game ends when no shape fits.",
+    entryScene: "BrickYard.Game",
+    isNew: true,
+    ownTitle: true,
+  },
+  {
+    id: "spider",
+    title: "Spider",
+    tagline: "Eight runs to win",
+    howToPlay: "Tap a card to move it. Build down, king to ace.\nTap the deck to deal a new row.\nClear all 8 runs to win.",
+    entryScene: "Spider.Game",
     isNew: true,
     ownTitle: true,
   },

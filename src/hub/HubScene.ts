@@ -18,8 +18,9 @@ import { gameYAboveScreenBottom } from "../platform/responsiveScale";
 import { Capacitor } from "@capacitor/core";
 
 const TILE_WIDTH = 210;
-const TILE_HEIGHT = 96;
-const GAP = 12;
+// 16 games in 8 rows on one screen (1.7.0): tiles are 84 tall with a 10 gap.
+const TILE_HEIGHT = 84;
+const GAP = 10;
 const COLS = 2;
 const EXIT_BUTTON_HEIGHT = 56;
 const SETTINGS_BUTTON_SIZE = 40;
@@ -254,7 +255,7 @@ export class HubScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
 
     this.add
-      .text(x, y - 26, title.toUpperCase(), {
+      .text(x, y - 23, title.toUpperCase(), {
         fontFamily: FONT_FAMILY,
         fontSize: "11px",
         color: "#16170f",
@@ -264,7 +265,7 @@ export class HubScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(x, y + 6, tagline, {
+      .text(x, y + 1, tagline, {
         fontFamily: FONT_FAMILY,
         fontSize: "8px",
         color: "#16170f",
