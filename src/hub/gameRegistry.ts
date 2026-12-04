@@ -42,7 +42,7 @@ export const GAMES: GameMeta[] = [
     id: "tetris",
     title: "Block Drop",
     tagline: "Stack, clear lines",
-    howToPlay: "Arrows move. UP or ROT turns the block. DRP drops it.\nFill a full row to clear it.",
+    howToPlay: "Arrows move. UP or ROT turns the block. DRP drops it.\nFill a full row to clear it.\nEvery 10 lines earns a BOMB that clears a 3x3 area.",
     entryScene: "Tetris.Game",
   },
   {

@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { FONT_FAMILY, COLORS as APP_COLORS } from "../../../config/AppConfig";
-import { COLS, ROWS, CELL, TETRIS_COLORS, TIMING, EMPTY_CELL_COLOR, GHOST_CELL_COLOR } from "../config";
+import { TETRIS_COLORS, TIMING, EMPTY_CELL_COLOR } from "../config";
+import { GB } from "../../../config/AppConfig";
 import { TetrisBoard, ActivePiece, spawnPiece, randomPieceType, landingPiece, rotatedPiece } from "../engine";
 import { PIECE_ROTATIONS, PIECE_COLOR_INDEX, PieceType } from "../pieces";
 import { getPlatformAdapter } from "../../../platform";
@@ -12,8 +13,14 @@ import { createPauseButton } from "../../../ui/createPauseButton";
 import { createInfoButton } from "../../../ui/createInfoButton";
 import { getGameMeta } from "../../../hub/gameRegistry";
 
-const PLAYFIELD_X = 30;
+// Block Drop has its own well: 12 wide by 20 deep (Block Rise keeps the shared 10 x 18).
+const COLS = 12;
+const ROWS = 20;
+const CELL = 26;
+const PLAYFIELD_X = 26;
 const PLAYFIELD_Y = 90;
+// Every this many cleared lines, the next piece is a bomb that clears the 3 x 3 area it lands on.
+const LINES_PER_BOMB = 10;
 
 export class GameScene extends Phaser.Scene {
   private board = new TetrisBoard(COLS, ROWS);
@@ -29,6 +36,11 @@ export class GameScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private levelText!: Phaser.GameObjects.Text;
   private gameOver = false;
+  private bombsGiven = 0;
+  private markers: Phaser.GameObjects.Rectangle[] = [];
+  private bombDot!: Phaser.GameObjects.Arc;
+  private nextBombDot!: Phaser.GameObjects.Arc;
+  private nextLabel!: Phaser.GameObjects.Text;
 
   constructor() {
     super("Tetris.Game");
@@ -43,6 +55,8 @@ export class GameScene extends Phaser.Scene {
     this.level = 1;
     this.dropIntervalMs = TIMING.BASE_DROP_MS;
     this.gameOver = false;
+    this.bombsGiven = 0;
+    this.markers = [];
     this.nextType = randomPieceType();
   }
 
@@ -107,9 +121,14 @@ export class GameScene extends Phaser.Scene {
       }
       this.cellRects.push(row);
     }
+    // Landing markers: a short bar under each column the piece will land in.
+    for (let x = 0; x < COLS; x++) {
+      this.markers.push(this.add.rectangle(PLAYFIELD_X + x * CELL + CELL / 2, 0, CELL - 8, 4, GB.DARKEST).setVisible(false));
+    }
+    this.bombDot = this.add.circle(0, 0, CELL / 2 - 5, GB.LIGHTEST).setStrokeStyle(3, GB.DARKEST).setVisible(false);
 
     const panelX = PLAYFIELD_X + COLS * CELL + 30;
-    this.add.text(panelX, PLAYFIELD_Y, "NEXT", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#545a41" });
+    this.nextLabel = this.add.text(panelX, PLAYFIELD_Y, "NEXT", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#545a41" });
     const nextCell = 16;
     for (let y = 0; y < 4; y++) {
       for (let x = 0; x < 4; x++) {
@@ -124,6 +143,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
+    this.nextBombDot = this.add.circle(panelX + nextCell * 1.5, PLAYFIELD_Y + 24 + nextCell / 2, nextCell / 2 - 2, GB.LIGHTEST).setStrokeStyle(2, GB.DARKEST).setVisible(false);
     const scoreY = PLAYFIELD_Y + 24 + 4 * nextCell + 20;
     this.add.text(panelX, scoreY, "SCORE", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#545a41" });
     this.scoreText = this.add.text(panelX, scoreY + 20, "0", {
@@ -156,7 +176,13 @@ export class GameScene extends Phaser.Scene {
 
   private spawnNext(): void {
     const type = this.nextType;
-    this.nextType = randomPieceType();
+    // A bomb is earned every LINES_PER_BOMB cleared lines.
+    if (Math.floor(this.lines / LINES_PER_BOMB) > this.bombsGiven) {
+      this.bombsGiven++;
+      this.nextType = "B";
+    } else {
+      this.nextType = randomPieceType();
+    }
     this.active = spawnPiece(type, COLS);
     if (!this.board.canPlace(this.active)) {
       this.endGame();
@@ -177,7 +203,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private tryRotate(): void {
-    if (this.gameOver) return;
+    if (this.gameOver || this.active.type === "B") return;
     const rotated = rotatedPiece(this.board, this.active);
     if (rotated) {
       this.active = rotated;
@@ -202,6 +228,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private lockPiece(): void {
+    if (this.active.type === "B") {
+      this.explodeBomb();
+      return;
+    }
     this.board.lock(this.active);
     const cleared = this.board.clearFullLines();
     if (cleared > 0) {
@@ -231,10 +261,31 @@ export class GameScene extends Phaser.Scene {
     this.spawnNext();
   }
 
+  /** The bomb clears every block in the 3 x 3 area around where it lands. */
+  private explodeBomb(): void {
+    const [[bx, by]] = this.board.cellsFor(this.active);
+    let blasted = 0;
+    for (let y = by - 1; y <= by + 1; y++) {
+      for (let x = bx - 1; x <= bx + 1; x++) {
+        if (y >= 0 && y < ROWS && x >= 0 && x < COLS && this.board.grid[y][x] !== 0) {
+          this.board.grid[y][x] = 0;
+          blasted++;
+        }
+      }
+    }
+    sfx.lineClear();
+    this.cameras.main.shake(120, 0.006);
+    this.score += blasted * 20 * this.level;
+    this.scoreText.setText(String(this.score));
+    this.spawnNext();
+  }
+
   private redraw(): void {
     const activeCells = new Set(this.board.cellsFor(this.active).map(([x, y]) => `${x},${y}`));
     // Ghost: where the piece will land.
-    const ghostCells = new Set(this.board.cellsFor(landingPiece(this.board, this.active)).map(([x, y]) => `${x},${y}`));
+    const landing = this.board.cellsFor(landingPiece(this.board, this.active));
+    const landY = new Map<number, number>();
+    for (const [x, y] of landing) landY.set(x, Math.max(landY.get(x) ?? -1, y));
     const activeColor = TETRIS_COLORS[PIECE_COLOR_INDEX[this.active.type]];
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
@@ -244,18 +295,31 @@ export class GameScene extends Phaser.Scene {
           rect.setFillStyle(TETRIS_COLORS[boardValue]);
         } else if (activeCells.has(`${x},${y}`)) {
           rect.setFillStyle(activeColor);
-        } else if (ghostCells.has(`${x},${y}`)) {
-          rect.setFillStyle(GHOST_CELL_COLOR);
         } else {
           rect.setFillStyle(EMPTY_CELL_COLOR);
         }
       }
+    }
+    // Landing markers under the lowest landing cell of each column.
+    this.markers.forEach((m, x) => {
+      const y = landY.get(x);
+      const show = y !== undefined && y >= 0 && !activeCells.has(`${x},${y}`);
+      m.setVisible(show);
+      if (show) m.setY(PLAYFIELD_Y + y * CELL + CELL - 4);
+    });
+    const isBomb = this.active.type === "B";
+    this.bombDot.setVisible(isBomb);
+    if (isBomb) {
+      const [[cx, cy]] = this.board.cellsFor(this.active);
+      this.bombDot.setPosition(PLAYFIELD_X + cx * CELL + CELL / 2, PLAYFIELD_Y + cy * CELL + CELL / 2).setVisible(cy >= 0);
     }
     this.drawNextPreview();
   }
 
   private drawNextPreview(): void {
     const cells = new Set(PIECE_ROTATIONS[this.nextType][0].map(([x, y]) => `${x},${y}`));
+    this.nextBombDot.setVisible(this.nextType === "B");
+    this.nextLabel.setText(this.nextType === "B" ? "BOMB!" : "NEXT");
     const color = TETRIS_COLORS[PIECE_COLOR_INDEX[this.nextType]];
     for (let y = 0; y < 4; y++) {
       for (let x = 0; x < 4; x++) {

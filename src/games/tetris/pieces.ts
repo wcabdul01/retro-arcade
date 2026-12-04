@@ -1,4 +1,5 @@
-export type PieceType = "I" | "O" | "T" | "S" | "Z" | "J" | "L";
+// "B" is Block Drop's bomb: never in the random bag (PIECE_TYPES), only given out as a reward.
+export type PieceType = "I" | "O" | "T" | "S" | "Z" | "J" | "L" | "B";
 
 export const PIECE_TYPES: PieceType[] = ["I", "O", "T", "S", "Z", "J", "L"];
 
@@ -10,6 +11,7 @@ export const PIECE_COLOR_INDEX: Record<PieceType, number> = {
   Z: 5,
   J: 6,
   L: 7,
+  B: 1,
 };
 
 type Offset = [number, number];
@@ -57,4 +59,5 @@ export const PIECE_ROTATIONS: Record<PieceType, Offset[][]> = {
     [[0, 1], [1, 1], [2, 1], [0, 2]],
     [[0, 0], [1, 0], [1, 1], [1, 2]],
   ],
+  B: [[[1, 0]], [[1, 0]], [[1, 0]], [[1, 0]]],
 };
