@@ -179,9 +179,18 @@ export function createAlleyEngine(canvas: HTMLCanvasElement, hooks: EngineHooks)
 
   return createTapGame(canvas, hooks, {
     title: 'ALLEY ESCAPE',
-    help: ['THE BOXER IS ON YOUR TAIL!', '', 'TAP TO JUMP.', 'SWIPE DOWN TO DUCK.', '', 'JUMP BINS, CRATES AND', 'OPEN MANHOLES. DUCK UNDER', 'WASHING LINES AND BATS.', '', 'BUMP TWICE AND THE', 'BOXER CATCHES YOU.', 'FISH ARE WORTH 10.'],
+    help: ['THE BOXER IS ON YOUR TAIL!', '', 'TAP OR PRESS JUMP TO JUMP.', 'HOLD DUCK OR SWIPE DOWN', 'TO DUCK.', '', 'JUMP BINS, CRATES AND', 'OPEN MANHOLES. DUCK UNDER', 'WASHING LINES AND BATS.', '', 'BUMP TWICE AND THE', 'BOXER CATCHES YOU.', 'FISH ARE WORTH 10.'],
     hint: ['TAP = JUMP', 'SWIPE DOWN = DUCK'],
-    readyHow: ['TAP = JUMP', 'SWIPE DOWN = DUCK', 'KEEP AHEAD OF THE BOXER'],
+    readyHow: ['JUMP: TAP OR PRESS JUMP', 'DUCK: HOLD DUCK OR SWIPE DOWN', 'KEEP AHEAD OF THE BOXER'],
+    // JUMP sits under the thumb the player uses most (left-handed setting swaps the sides).
+    buttons: (() => {
+      const lh = hooks.leftHanded(), y = 918, h = 96, w = 196;
+      const jumpX = lh ? 28 : 256, duckX = lh ? 256 : 28;
+      return [
+        { label: 'DUCK', x: duckX, y, w, h, down(g) { g.duckHold = true; duck(g); }, up(g) { g.duckHold = false; } },
+        { label: 'JUMP', x: jumpX, y, w, h, down(g, api) { jump(g, api); } },
+      ];
+    })(),
     newGame() {
       return { running: false, dist: 0, fish: 0, score: 0, t: 0, cx: 150, cy: G, vy: 0, ground: true, duck: 0, duckHold: false,
         items: [{ type: 'fish', x: 300, y: G - 34, w: 36 }, { type: 'fish', x: 342, y: G - 34, w: 36 }, { type: 'fish', x: 384, y: G - 34, w: 36 }],

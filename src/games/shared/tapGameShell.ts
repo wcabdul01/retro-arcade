@@ -55,6 +55,9 @@ export interface TapGameSpec {
   key(g, key: string, down: boolean, api: Api): boolean;
   /** Drop anything held (pause opened). */
   release?(g): void;
+  /** On-screen buttons under the play window (drawn instead of the hint lines). A press on one
+   * goes to the button, not to `down`; `up` runs when that finger lifts. */
+  buttons?: { label: string; x: number; y: number; w: number; h: number; down(g, api: Api): void; up?(g, api: Api): void }[];
   /** True for a first tap that only starts the run (Crane Drop). */
   firstTapStartsOnly?: boolean;
 }
@@ -66,6 +69,7 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
   let scr = 'title';        // title | ready | play | second | over
   let game = null, t = 0, help = false, sel = 0;
   let best = hooks.best ? hooks.best() : 0;
+  const held = new Map();     // pointer id -> on-screen button it pressed
   let lastWhy = '', newBest = false, usedChance = false, chanceMsg = '', busy = false, stopped = false;
 
   function beep(f, d = 0.06, type = 'square', v = 0.05) {
@@ -152,7 +156,18 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
     spec.hud(game, api);
     txt('BEST', 360, 48, 12, C.D, 'right'); txt(pad(best), 360, 86, 18, C.K, 'right');
     ctx.strokeStyle = C.K; ctx.lineWidth = 4; ctx.strokeRect(PX - 2, PY - 2, PW + 4, PH + 4);
-    txt(spec.hint[0], W / 2, 962, 16, C.K, 'center'); txt(spec.hint[1], W / 2, 1000, 12, C.D, 'center');
+    if (spec.buttons) {
+      const down = new Set(held.values());
+      for (const b of spec.buttons) {
+        const on = down.has(b);
+        if (!on) { ctx.fillStyle = C.D; ctx.fillRect(b.x + 4, b.y + 4, b.w, b.h); }
+        ctx.fillStyle = on ? C.K : C.M; ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.strokeStyle = C.K; ctx.lineWidth = 4; ctx.strokeRect(b.x, b.y, b.w, b.h);
+        txt(b.label, b.x + b.w / 2, b.y + b.h / 2 + 9, 18, on ? C.L : C.K, 'center');
+      }
+    } else {
+      txt(spec.hint[0], W / 2, 962, 16, C.K, 'center'); txt(spec.hint[1], W / 2, 1000, 12, C.D, 'center');
+    }
   }
 
   function drawHelp() {
@@ -220,7 +235,7 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
 
   /* ---------- input ---------- */
   function pressButton(i) { const r = buttonRects(buttonsTop())[i]; if (!r) return; beep(880, 0.04); r.b[1](); }
-  function pointerDown(x, y) {
+  function pointerDown(x, y, id) {
     if (help) { help = false; return; }
     if (scr === 'title' || scr === 'second' || scr === 'over') {
       const rs = buttonRects(buttonsTop());
@@ -228,8 +243,11 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
       if (i >= 0) { sel = i; pressButton(i); }
       return;
     }
+    const b = spec.buttons && (scr === 'play' || scr === 'ready') ? spec.buttons.find((k) => x >= k.x - 8 && x <= k.x + k.w + 8 && y >= k.y - 8 && y <= k.y + k.h + 8) : null;
     if (scr === 'ready') { play(); if (spec.firstTapStartsOnly) return; }
-    if (scr === 'play') spec.down(game, x, y, api);
+    if (scr !== 'play') return;
+    if (b) { held.set(id, b); b.down(game, api); return; }
+    spec.down(game, x, y, api);
   }
   function keyDown(key, repeat) {
     if (help) { if (key === 'Escape' || key === 'Enter' || key === ' ') { help = false; return true; } return false; }
@@ -251,12 +269,16 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
     start() { toTitle(); },
     update,
     render,
-    pointerDown(x, y) { pointerDown(x, y); },
-    pointerMove(x, y) { if (scr === 'play' && spec.move) spec.move(game, x, y, api); },
-    pointerUp() { if (scr === 'play' && spec.up) spec.up(game, api); },
+    pointerDown(x, y, id) { pointerDown(x, y, id); },
+    pointerMove(x, y, id) { if (scr === 'play' && spec.move && !held.has(id)) spec.move(game, x, y, api); },
+    pointerUp(id) {
+      const b = held.get(id);
+      if (b) { held.delete(id); if (game) b.up?.(game, api); return; }
+      if (scr === 'play' && spec.up) spec.up(game, api);
+    },
     keyDown,
     keyUp(key) { if (scr === 'play') spec.key(game, key, false, api); },
-    releaseAll() { if (game && spec.release) spec.release(game); },
+    releaseAll() { held.clear(); if (game && spec.release) spec.release(game); },
     showHelp() { help = true; },
     back() {
       if (help) { help = false; return true; }
