@@ -16,9 +16,11 @@ import { getGameMeta } from "../../../hub/gameRegistry";
 // Block Drop has its own well: 12 wide by 20 deep (Block Rise keeps the shared 10 x 18).
 const COLS = 12;
 const ROWS = 20;
-const CELL = 26;
-const PLAYFIELD_X = 26;
-const PLAYFIELD_Y = 90;
+// The well fills the play area; NEXT, SCORE and LEVEL sit in a row above it.
+const CELL = 34;
+const PLAYFIELD_X = 36;
+const PLAYFIELD_Y = 92;
+const HUD_Y = 28;
 // Every this many cleared lines, the next piece is a bomb that clears the 3 x 3 area it lands on.
 const LINES_PER_BOMB = 10;
 
@@ -130,14 +132,17 @@ export class GameScene extends Phaser.Scene {
     }
     this.bombDot = this.add.circle(0, 0, CELL / 2 - 5, GB.LIGHTEST).setStrokeStyle(3, GB.DARKEST).setVisible(false);
 
-    const panelX = PLAYFIELD_X + COLS * CELL + 30;
-    this.nextLabel = this.add.text(panelX, PLAYFIELD_Y, "NEXT", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#545a41" });
-    const nextCell = 16;
+    // Top row, left to right: NEXT with its preview, SCORE, LEVEL. It stops
+    // short of the help and pause buttons in the top right corner.
+    this.nextLabel = this.add.text(PLAYFIELD_X, HUD_Y, "NEXT", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#545a41" });
+    const nextCell = 12;
+    const nextX = PLAYFIELD_X + 58;
+    const nextY = HUD_Y - 4;
     for (let y = 0; y < 4; y++) {
       for (let x = 0; x < 4; x++) {
         const rect = this.add.rectangle(
-          panelX + x * nextCell + nextCell / 2,
-          PLAYFIELD_Y + 24 + y * nextCell + nextCell / 2,
+          nextX + x * nextCell + nextCell / 2,
+          nextY + y * nextCell + nextCell / 2,
           nextCell - 2,
           nextCell - 2,
           EMPTY_CELL_COLOR
@@ -146,19 +151,20 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    this.nextBombDot = this.add.circle(panelX + nextCell * 1.5, PLAYFIELD_Y + 24 + nextCell / 2, nextCell / 2 - 2, GB.LIGHTEST).setStrokeStyle(2, GB.DARKEST).setVisible(false);
-    const scoreY = PLAYFIELD_Y + 24 + 4 * nextCell + 20;
-    this.add.text(panelX, scoreY, "SCORE", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#545a41" });
-    this.scoreText = this.add.text(panelX, scoreY + 20, "0", {
+    this.nextBombDot = this.add.circle(nextX + nextCell * 1.5, nextY + nextCell / 2, nextCell / 2 - 1, GB.LIGHTEST).setStrokeStyle(2, GB.DARKEST).setVisible(false);
+    const scoreX = PLAYFIELD_X + 132;
+    this.add.text(scoreX, HUD_Y, "SCORE", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#545a41" });
+    this.scoreText = this.add.text(scoreX, HUD_Y + 20, "0", {
       fontFamily: FONT_FAMILY,
-      fontSize: "10px",
+      fontSize: "12px",
       color: "#16170f",
     });
 
-    this.add.text(panelX, scoreY + 50, "LEVEL", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#545a41" });
-    this.levelText = this.add.text(panelX, scoreY + 70, "1", {
+    const levelX = PLAYFIELD_X + 262;
+    this.add.text(levelX, HUD_Y, "LEVEL", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#545a41" });
+    this.levelText = this.add.text(levelX, HUD_Y + 20, "1", {
       fontFamily: FONT_FAMILY,
-      fontSize: "10px",
+      fontSize: "12px",
       color: "#16170f",
     });
   }

@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { setCanvasDim } from "../../platform/responsiveScale";
 import { RENDER_SCALE, gameUnits } from "../../platform/sharpRendering";
 import { ImpactStyle } from "@capacitor/haptics";
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_FAMILY } from "../../config/AppConfig";
@@ -86,6 +87,7 @@ export class CanvasGameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.events.off(Phaser.Scenes.Events.PAUSE, release);
       this.engine.stop();
+      setCanvasDim(0);
     });
 
     createPauseButton(this);
@@ -131,6 +133,7 @@ export class CanvasGameScene extends Phaser.Scene {
     return {
       soundOn: () => Settings.soundEnabled,
       leftHanded: () => Settings.leftHanded,
+      dim: (alpha) => setCanvasDim(alpha),
       buzz: (strong) => vibrate(strong ? ImpactStyle.Heavy : ImpactStyle.Light),
       matchOver: (score, show, ranked = true) => {
         // Result first; any ad waits until the player leaves the result.

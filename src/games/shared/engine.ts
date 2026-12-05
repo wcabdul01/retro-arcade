@@ -8,6 +8,9 @@ export interface EngineHooks {
   soundOn(): boolean;
   /** Left-handed layout: D-pad on the right, A/B on the left. */
   leftHanded(): boolean;
+  /** How dark the game has dimmed its whole screen behind a card (0 to 1), so
+   * the strip of screen around the canvas can dim to match. */
+  dim?(alpha: number): void;
   /** Vibrate (if the player has vibration on). `strong` for goals, sixes,
    * wickets and trophies. */
   buzz(strong: boolean): void;

@@ -276,6 +276,7 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
       }
     }
     if (help) drawHelp();
+    if (hooks.dim) hooks.dim(help ? 0.55 : scr === 'second' || scr === 'over' ? 0.45 : 0);
   }
 
   function update(ms) {

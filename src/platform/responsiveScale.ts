@@ -113,7 +113,13 @@ function paintSurroundTexture(canvas: HTMLCanvasElement, left: number, top: numb
 }
 
 // Cards that dim the whole game behind them, and how dark (alpha of #16170f).
-const DIM_SCENES: Record<string, number> = { Pause: 0.55, HowToPlay: 0.55, RemoveAds: 0.6, Update: 0.55 };
+const DIM_SCENES: Record<string, number> = { Pause: 0.55, HowToPlay: 0.55, RemoveAds: 0.95, Update: 0.55 };
+
+// Dim drawn inside a canvas game itself (its help, second-chance and result cards).
+let canvasDim = 0;
+export function setCanvasDim(alpha: number): void {
+  canvasDim = alpha;
+}
 
 /** The space around the canvas dims together with Pause, help and the No
  * Ads offer, so no light frame shows round a darkened game. */
@@ -125,6 +131,9 @@ function syncSurroundDim(game: Phaser.Game, root: HTMLElement): void {
   // Settings opened from Pause covers the dimmed game with a light page, so
   // the surround must be light too (else a dark strip shows at the cut-out).
   if (game.scene.isActive("Settings")) alpha = 0;
+  else alpha = Math.max(alpha, canvasDim);
+  // The No Ads offer opens on top of everything, Settings included.
+  if (game.scene.isActive("RemoveAds")) alpha = DIM_SCENES.RemoveAds;
   const shadow = alpha ? `inset 0 0 0 100vmax rgba(22, 23, 15, ${alpha})` : "";
   if (root.style.boxShadow !== shadow) root.style.boxShadow = shadow;
 }
