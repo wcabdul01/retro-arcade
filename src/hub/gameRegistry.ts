@@ -32,77 +32,10 @@ export interface GameMeta {
   isNew?: boolean;
 }
 
+// Lobby order: similar games sit side by side (two tiles per row). The daily
+// challenge keeps its own fixed order (Stats.DAILY_ORDER), so reordering here
+// never changes which game is today's challenge.
 export const GAMES: GameMeta[] = [
-  {
-    id: "brick-breaker",
-    title: "Brick Breaker",
-    tagline: "Bounce and break",
-    howToPlay: "Drag on the screen or use the arrows to move the paddle.\nGO or a tap launches the ball.\nClear every brick.",
-    entryScene: "BrickBreaker.Game",
-  },
-  {
-    id: "tetris",
-    title: "Block Drop",
-    tagline: "Stack, clear lines",
-    howToPlay: "Arrows move. UP or ROT turns the block. DRP drops it.\nFill a full row to clear it.\nEvery 10 lines earns a BOMB that clears a 3x3 area.",
-    entryScene: "Tetris.Game",
-  },
-  {
-    id: "inverted-tetris",
-    title: "Block Rise",
-    tagline: "Rows push up",
-    howToPlay: "Arrows move. UP or ROT turns the block. DRP drops it.\nClear rows before they reach the top.\nEvery 10 lines earns a BOMB that clears a 3x3 area.",
-    entryScene: "InvertedTetris.Game",
-  },
-  {
-    id: "snake",
-    title: "Snake",
-    tagline: "Grow, don't bite",
-    howToPlay: "Swipe or use the arrows to steer.\nEat food to grow.\nAvoid the walls and your own tail.",
-    entryScene: "Snake.Game",
-  },
-  {
-    id: "tank-war",
-    title: "Tank War",
-    tagline: "Defend the base",
-    howToPlay: "Destroy every enemy tank to clear a wave.\nProtect your base: one hit on the flag ends the game.\nWalls can be blasted through.",
-    entryScene: "TankWar.Game",
-  },
-  {
-    id: "formula-racing",
-    title: "Racing",
-    tagline: "Dodge the traffic",
-    howToPlay: "Dodge the traffic. Hold BOOST to score faster.\nA close pass and each diamond pay a bonus.\nYou have three cars.",
-    entryScene: "FormulaRacing.Game",
-  },
-  {
-    id: "space-invaders",
-    title: "Star Defender",
-    tagline: "Hold the line",
-    howToPlay: "Drag or use the arrows to move.\nFIRE or a tap shoots.\nHide behind the bunkers.\nShoot the bonus ship at the top.",
-    entryScene: "SpaceInvaders.Game",
-  },
-  {
-    id: "memory-match",
-    title: "Memory Match",
-    tagline: "Find every pair",
-    howToPlay: "Flip two tiles at a time to find matching pairs.\nMatch every pair before time runs out.",
-    entryScene: "MemoryMatch.Difficulty",
-  },
-  {
-    id: "sudoku",
-    title: "Sudoku",
-    tagline: "Fill the grid",
-    howToPlay: "Fill every row, column and box with 1-9, no repeats.\nA wrong digit costs a life.\nNOTES lets you pencil in guesses safely.",
-    entryScene: "Sudoku.Difficulty",
-  },
-  {
-    id: "solitaire",
-    title: "Solitaire",
-    tagline: "Ace to king",
-    howToPlay: "Drag a card where it goes, or tap it\nthen tap the spot. Tap it again to\nsend it home. Build ace to king.\nStuck? Use NEW DEAL.",
-    entryScene: "Solitaire.Game",
-  },
   {
     id: "retro-cricket",
     title: "Retro Cricket",
@@ -122,13 +55,39 @@ export const GAMES: GameMeta[] = [
     bestLabel: "CUPS",
   },
   {
-    id: "crane-drop",
-    title: "Crane Drop",
-    tagline: "Build it high",
-    howToPlay: "Tap to drop each floor from the crane.\nOverhangs fall off; line it up for PERFECT.\nMiss the tower and the game ends.",
-    entryScene: "CraneDrop.Game",
-    isNew: true,
-    ownTitle: true,
+    id: "brick-breaker",
+    title: "Brick Breaker",
+    tagline: "Bounce and break",
+    howToPlay: "Drag on the screen or use the arrows to move the paddle.\nGO or a tap launches the ball.\nClear every brick.",
+    entryScene: "BrickBreaker.Game",
+  },
+  {
+    id: "space-invaders",
+    title: "Star Defender",
+    tagline: "Hold the line",
+    howToPlay: "Drag or use the arrows to move.\nFIRE or a tap shoots.\nHide behind the bunkers.\nShoot the bonus ship at the top.",
+    entryScene: "SpaceInvaders.Game",
+  },
+  {
+    id: "tank-war",
+    title: "Tank War",
+    tagline: "Defend the base",
+    howToPlay: "Destroy every enemy tank to clear a wave.\nProtect your base: one hit on the flag ends the game.\nWalls can be blasted through.",
+    entryScene: "TankWar.Game",
+  },
+  {
+    id: "formula-racing",
+    title: "Racing",
+    tagline: "Dodge the traffic",
+    howToPlay: "Dodge the traffic. Hold BOOST to score faster.\nA close pass and each diamond pay a bonus.\nYou have three cars.",
+    entryScene: "FormulaRacing.Game",
+  },
+  {
+    id: "snake",
+    title: "Snake",
+    tagline: "Grow, don't bite",
+    howToPlay: "Swipe or use the arrows to steer.\nEat food to grow.\nAvoid the walls and your own tail.",
+    entryScene: "Snake.Game",
   },
   {
     id: "alley-escape",
@@ -140,6 +99,20 @@ export const GAMES: GameMeta[] = [
     ownTitle: true,
   },
   {
+    id: "tetris",
+    title: "Block Drop",
+    tagline: "Stack, clear lines",
+    howToPlay: "Arrows move. UP or ROT turns the block. DRP drops it.\nFill a full row to clear it.\nEvery 10 lines earns a BOMB that clears a 3x3 area.",
+    entryScene: "Tetris.Game",
+  },
+  {
+    id: "inverted-tetris",
+    title: "Block Rise",
+    tagline: "Rows push up",
+    howToPlay: "Arrows move. UP or ROT turns the block. DRP drops it.\nClear rows before they reach the top.\nEvery 10 lines earns a BOMB that clears a 3x3 area.",
+    entryScene: "InvertedTetris.Game",
+  },
+  {
     id: "brick-yard",
     title: "Brick Yard",
     tagline: "Fill rows, no rush",
@@ -149,6 +122,22 @@ export const GAMES: GameMeta[] = [
     ownTitle: true,
   },
   {
+    id: "crane-drop",
+    title: "Crane Drop",
+    tagline: "Build it high",
+    howToPlay: "Tap to drop each floor from the crane.\nOverhangs fall off; line it up for PERFECT.\nMiss the tower and the game ends.",
+    entryScene: "CraneDrop.Game",
+    isNew: true,
+    ownTitle: true,
+  },
+  {
+    id: "solitaire",
+    title: "Solitaire",
+    tagline: "Ace to king",
+    howToPlay: "Drag a card where it goes, or tap it\nthen tap the spot. Tap it again to\nsend it home. Build ace to king.\nStuck? Use NEW DEAL.",
+    entryScene: "Solitaire.Game",
+  },
+  {
     id: "spider",
     title: "Spider",
     tagline: "Eight runs to win",
@@ -156,6 +145,20 @@ export const GAMES: GameMeta[] = [
     entryScene: "Spider.Game",
     isNew: true,
     ownTitle: true,
+  },
+  {
+    id: "sudoku",
+    title: "Sudoku",
+    tagline: "Fill the grid",
+    howToPlay: "Fill every row, column and box with 1-9, no repeats.\nA wrong digit costs a life.\nNOTES lets you pencil in guesses safely.",
+    entryScene: "Sudoku.Difficulty",
+  },
+  {
+    id: "memory-match",
+    title: "Memory Match",
+    tagline: "Find every pair",
+    howToPlay: "Flip two tiles at a time to find matching pairs.\nMatch every pair before time runs out.",
+    entryScene: "MemoryMatch.Difficulty",
   },
 ];
 

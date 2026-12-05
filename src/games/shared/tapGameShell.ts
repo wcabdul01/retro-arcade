@@ -142,7 +142,7 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
     if (scr === 'title') {
       const list = [['PLAY', toReady]];
       if (spec.option) list.push([spec.option.label(), () => spec.option.next()]);
-      list.push(['HOW TO PLAY', () => { help = true; }], ['ARCADE', () => hooks.exit()]);
+      list.push(['HOW TO PLAY', () => { help = true; }], ['MAIN MENU', () => hooks.exit()]);
       return list;
     }
     if (scr === 'second') {
@@ -153,7 +153,7 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
       return list;
     }
     if (scr === 'over') {
-      const list = [['PLAY AGAIN', () => afterAd(hooks.adBreak, toReady)], ['MENU', () => afterAd(hooks.leaveResult, toTitle)]];
+      const list = [['PLAY AGAIN', () => afterAd(hooks.adBreak, toReady)], ['MAIN MENU', () => afterAd(hooks.leaveResult, () => hooks.exit())]];
       if (hooks.canShare()) list.push(['SHARE SCORE', () => hooks.share(spec.score(game))]);
       return list;
     }

@@ -1,4 +1,4 @@
-import { GAMES, type GameId } from "../hub/gameRegistry";
+import { getGameMeta, type GameId } from "../hub/gameRegistry";
 import { Analytics } from "./Analytics";
 
 // Play statistics and the daily challenge. Kept on the phone (localStorage):
@@ -50,6 +50,27 @@ const TARGETS: Record<GameId, { base: number; unit: string; fixed?: boolean }> =
   spider: { base: 550, unit: "POINTS", fixed: true },
 };
 
+// The order the daily challenge steps through. Fixed here (not the lobby order)
+// so moving tiles around never changes a day's challenge. New games go at the end.
+const DAILY_ORDER: GameId[] = [
+  "brick-breaker",
+  "tetris",
+  "inverted-tetris",
+  "snake",
+  "tank-war",
+  "formula-racing",
+  "space-invaders",
+  "memory-match",
+  "sudoku",
+  "solitaire",
+  "retro-cricket",
+  "retro-kick",
+  "crane-drop",
+  "alley-escape",
+  "brick-yard",
+  "spider",
+];
+
 export function dayKey(date: Date): string {
   const m = String(date.getMonth() + 1).padStart(2, "0");
   const d = String(date.getDate()).padStart(2, "0");
@@ -66,7 +87,7 @@ export function dailyChallengeFor(date: Date): DailyChallenge {
   // Step through the games in a scrambled order so neighbours in the lobby
   // do not come up on neighbouring days. The step must share no factor with
   // the number of games (5 and 16 share none), or some games never come up.
-  const game = GAMES[(n * 5) % GAMES.length];
+  const game = getGameMeta(DAILY_ORDER[(n * 5) % DAILY_ORDER.length]);
   const t = TARGETS[game.id];
   const factor = t.fixed ? 1 : [1, 1.5, 1, 2, 1, 1.5, 1][n % 7];
   return { gameId: game.id, title: game.title, target: Math.round(t.base * factor), unit: t.unit };
