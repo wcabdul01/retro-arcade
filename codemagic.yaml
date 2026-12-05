@@ -139,12 +139,21 @@ workflows:
           # iCloud needs a setting (which iCloud version) that the command
           # above does not send, so it is asked for directly.
           BID="$BID" "$CLI_PY" - <<'PY' || echo "iCloud request did not go through (see above)"
-          import json, os, time, urllib.request, urllib.error
+          import json, os, re, textwrap, time, urllib.request, urllib.error
           import jwt
+          # The key can arrive with its line breaks flattened; rebuild the framing.
+          raw = os.environ["APP_STORE_CONNECT_PRIVATE_KEY"].replace("\n", "
+")
+          b64 = re.sub(r"\s+", "", re.sub(r"-----[A-Z ]+-----", "", raw))
+          pem = "-----BEGIN PRIVATE KEY-----
+" + "
+".join(textwrap.wrap(b64, 64)) + "
+-----END PRIVATE KEY-----
+"
           token = jwt.encode(
               {"iss": os.environ["APP_STORE_CONNECT_ISSUER_ID"], "iat": int(time.time()),
                "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"},
-              os.environ["APP_STORE_CONNECT_PRIVATE_KEY"], algorithm="ES256",
+              pem, algorithm="ES256",
               headers={"kid": os.environ["APP_STORE_CONNECT_KEY_IDENTIFIER"], "typ": "JWT"})
           body = {"data": {"type": "bundleIdCapabilities",
               "attributes": {"capabilityType": "ICLOUD",
@@ -155,6 +164,7 @@ workflows:
               headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
           try:
               print("iCloud:", urllib.request.urlopen(req).status)
+              open("/tmp/icloud_switched_on", "w").close()
           except urllib.error.HTTPError as e:
               print("iCloud:", e.code, e.read().decode()[:600])
               raise SystemExit(1)
@@ -164,6 +174,13 @@ workflows:
           CERTS=$(app-store-connect certificates list --type DISTRIBUTION --json | all_ids)
           echo "Distribution certificates: $CERTS"
           HAVE=$(app-store-connect bundle-ids profiles --bundle-ids "$BID" --json 2>/dev/null | first_id)
+          if [ -n "$HAVE" ] && [ -f /tmp/icloud_switched_on ]; then
+            # A profile made before iCloud was switched on does not carry it.
+            for OLD in $(app-store-connect bundle-ids profiles --bundle-ids "$BID" --json 2>/dev/null | all_ids); do
+              app-store-connect profiles delete "$OLD" --ignore-not-found || app-store-connect profiles delete "$OLD"
+            done
+            HAVE=""
+          fi
           if [ -z "$HAVE" ]; then
             # shellcheck disable=SC2086
             app-store-connect profiles create "$BID" --certificate-ids $CERTS --type IOS_APP_STORE --name "$PROFILE_NAME"
