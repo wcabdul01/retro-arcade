@@ -30,7 +30,7 @@ export class RemoveAdsScene extends Phaser.Scene {
     const top = (GAME_HEIGHT - PANEL_H) / 2 - 30;
 
     // Interactive backdrop so taps don't reach the scene underneath.
-    this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, GB.DARKEST, 0.6).setInteractive();
+    this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, GB.DARKEST, 0.95).setInteractive();
 
     const panel = this.add.container(0, 0);
     panel.add(this.add.rectangle(cx, top + PANEL_H / 2, PANEL_W, PANEL_H, GB.LIGHTEST).setStrokeStyle(4, GB.DARKEST));
