@@ -26,7 +26,7 @@ workflows:
         - retro_ios
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.retroarcade.app
+        bundle_identifier: com.retroarcadegames.app
       vars:
         XCODE_WORKSPACE: ios/App/App.xcworkspace
         XCODE_SCHEME: App
@@ -106,7 +106,8 @@ workflows:
       app_store_connect: Hoooplanto ASC
     environment:
       vars:
-        BUNDLE_ID: com.retroarcade.app
+        # com.retroarcade.app (the Android id) belongs to another Apple developer.
+        BUNDLE_ID: com.retroarcadegames.app
         PROFILE_NAME: Retro Arcade App Store
     scripts:
       - name: Register the app ID, its capabilities and the signing profile

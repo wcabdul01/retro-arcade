@@ -2,7 +2,7 @@
 
 iPhone only, portrait only, iOS 15 or newer. Built in the cloud by Codemagic
 (`codemagic.yaml`), so no Mac is needed. Same bundle ID as Android:
-`com.retroarcade.app`. This replaces the Apple part of `apple-huawei-setup.md`
+`com.retroarcadegames.app`. This replaces the Apple part of `apple-huawei-setup.md`
 (that guide described an ad-free 1.1 build).
 
 ## What the iOS build has (same as Android)
@@ -27,7 +27,7 @@ registered in `MainViewController.swift`.
 ## One-time setup
 
 ### Apple developer site (developer.apple.com > Identifiers)
-App ID `com.retroarcade.app` with these capabilities ticked:
+App ID `com.retroarcadegames.app` with these capabilities ticked:
 **Game Center**, **iCloud** (key-value storage is enough; no container),
 **In-App Purchase** (on by default). The build is signed with
 `ios/App/App/App.entitlements`; without the two ticks signing fails.
@@ -72,7 +72,7 @@ Icons: `tools/store-assets/pgs-icons`.
 2. Team settings > Integrations > Developer Portal: add the API key under
    the exact name `Retro Arcade ASC key`.
 3. Code signing identities: generate an Apple Distribution certificate and
-   fetch (or create) the App Store profile for `com.retroarcade.app`.
+   fetch (or create) the App Store profile for `com.retroarcadegames.app`.
 4. App settings > Environment variables, group `retro_ios` (all optional;
    a missing one switches that part off):
 
