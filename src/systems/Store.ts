@@ -12,7 +12,7 @@ export type StoreId = "play" | "huawei" | "appstore" | "web";
 const PACKAGE_ID = "com.retroarcade.app";
 // Fill in once the listings exist: App Store Connect > App Information >
 // Apple ID, and AppGallery Connect > App information > App ID (C + digits).
-const APP_STORE_ID = "";
+const APP_STORE_ID = "6843479608";
 const APPGALLERY_APP_ID = "C119204471";
 
 const PLAY_URL = `https://play.google.com/store/apps/details?id=${PACKAGE_ID}`;
