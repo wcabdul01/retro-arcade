@@ -8,9 +8,10 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
-      # Name of the App Store Connect API key added under
-      # Codemagic > Team settings > Integrations > Developer Portal.
-      app_store_connect: Retro Arcade ASC key
+      # Name of the App Store Connect API key under Codemagic > Settings >
+      # Integrations > Developer Portal. One key covers every app in the
+      # Apple account, so this is the key the account already has.
+      app_store_connect: Hoooplanto ASC
     environment:
       groups:
         # Codemagic > App settings > Environment variables, group "retro_ios".
@@ -68,13 +69,13 @@ workflows:
           npm run build
           npx cap sync ios
       - name: Set up code signing
-        script: xcode-project use-profiles
+        script: xcode-project use-profiles --project ios/App/App.xcodeproj
       - name: Set build number
         script: |
-          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
-          BUILD_NUMBER=$((LATEST + 1))
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null | tail -n 1 | tr -dc '0-9')
+          BUILD_NUMBER=$(( ${LATEST:-0} + 1 ))
           echo "Build number: $BUILD_NUMBER"
-          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/" ios/App/App.xcodeproj/project.pbxproj
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
       - name: Build signed IPA
         script: |
           xcode-project build-ipa \
@@ -87,4 +88,52 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        # Internal testers get each build without Apple's beta review.
+        # Submitting for beta review only matters for outside testers.
+        submit_to_testflight: false
+
+  # Run once, before the first ios-release build. Registers the app's ID with
+  # Apple (Game Center + iCloud switched on) and makes the App Store signing
+  # profile, all through the App Store Connect key. Safe to run again: each
+  # step is skipped when its result already exists. Afterwards press
+  # "Fetch profiles" under Codemagic > Settings > Code signing identities >
+  # iOS provisioning profiles so ios-release can use the new profile.
+  ios-setup:
+    name: iOS one-time setup (app ID + signing profile)
+    instance_type: mac_mini_m2
+    max_build_duration: 10
+    integrations:
+      app_store_connect: Hoooplanto ASC
+    environment:
+      vars:
+        BUNDLE_ID: com.retroarcade.app
+        PROFILE_NAME: Retro Arcade App Store
+    scripts:
+      - name: Register the app ID, its capabilities and the signing profile
+        script: |
+          set -e
+          first_id() { python3 -c 'import json,sys; d=json.load(sys.stdin); d=d if isinstance(d,list) else [d]; print(d[0]["id"] if d else "")'; }
+          all_ids() { python3 -c 'import json,sys; d=json.load(sys.stdin); d=d if isinstance(d,list) else [d]; print(" ".join(x["id"] for x in d))'; }
+
+          BID=$(app-store-connect bundle-ids list --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --json | first_id)
+          if [ -z "$BID" ]; then
+            BID=$(app-store-connect bundle-ids create "$BUNDLE_ID" --name "Retro Arcade" --platform IOS --json | first_id)
+            echo "Created app ID $BUNDLE_ID ($BID)"
+          else
+            echo "App ID $BUNDLE_ID already exists ($BID)"
+          fi
+
+          for CAP in "Game Center" "iCloud" "In-App Purchase"; do
+            app-store-connect bundle-ids enable-capabilities "$BID" --capability "$CAP" || echo "Could not switch on $CAP (often: already on)"
+          done
+          app-store-connect bundle-ids capabilities "$BID"
+
+          CERTS=$(app-store-connect certificates list --type DISTRIBUTION --json | all_ids)
+          echo "Distribution certificates: $CERTS"
+          HAVE=$(app-store-connect bundle-ids profiles "$BID" --json | first_id)
+          if [ -z "$HAVE" ]; then
+            # shellcheck disable=SC2086
+            app-store-connect profiles create "$BID" --certificate-ids $CERTS --type IOS_APP_STORE --name "$PROFILE_NAME"
+          else
+            echo "A signing profile already exists ($HAVE)"
+          fi
