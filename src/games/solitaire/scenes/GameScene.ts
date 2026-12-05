@@ -125,6 +125,16 @@ export class GameScene extends Phaser.Scene {
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => this.moveDrag(p));
     this.input.on(Phaser.Input.Events.POINTER_UP, (p: Phaser.Input.Pointer) => this.endDrag(p));
     this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, (p: Phaser.Input.Pointer) => this.endDrag(p));
+    // A finger lifted over the pause menu never reaches this scene: put any
+    // carried cards back so they are not left floating.
+    const dropDrag = (): void => {
+      if (!this.drag) return;
+      this.drag = null;
+      this.clearSelection();
+      this.renderBoard();
+    };
+    this.events.on(Phaser.Scenes.Events.PAUSE, dropDrag);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.PAUSE, dropDrag));
   }
 
   private drawHeader(): void {
@@ -632,6 +642,8 @@ export class GameScene extends Phaser.Scene {
 
   private undo(): void {
     if (this.ended || this.autoRunning) return;
+    // Nothing to take back: do not offer an ad for an undo that cannot be used.
+    if (this.history.length === 0) return;
     if (this.undosLeft <= 0) {
       this.promptForAd("undo");
       return;
@@ -727,6 +739,8 @@ export class GameScene extends Phaser.Scene {
       const groupBottom = column[firstFaceUpIndex];
       for (let dest = 0; dest < 7; dest++) {
         if (dest === col) continue;
+        // A whole column moved to an empty one changes nothing: never hint it.
+        if (firstFaceUpIndex === 0 && this.board.tableau[dest].length === 0) continue;
         if (canPlaceOnTableau(groupBottom, this.board.tableau[dest])) {
           return { cardId: groupBottom.id, destX: colX(dest), destY: this.columnTopY(dest) };
         }
@@ -766,6 +780,19 @@ export class GameScene extends Phaser.Scene {
     }
     const hint = this.findHint();
     if (!hint) return;
+    // Only the deck is left to try, and no card in it can be played anywhere:
+    // say so instead of pointing at the deck for ever. No hint is spent.
+    if (hint.cardId < 0) {
+      const playable = [...this.board.stock, ...this.board.waste].some(
+        (card) =>
+          this.board.foundations.some((pile) => canPlaceOnFoundation(card, pile)) ||
+          this.board.tableau.some((column) => canPlaceOnTableau(card, column))
+      );
+      if (!playable) {
+        showToast(this, "NO MOVE FOUND. TRY NEW DEAL");
+        return;
+      }
+    }
     this.hintsLeft -= 1;
     this.updateResourceText();
     sfx.select();
