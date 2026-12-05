@@ -439,6 +439,8 @@ export class GameScene extends Phaser.Scene {
 
   private undo(): void {
     if (this.ended) return;
+    // Nothing to take back: do not spend an undo or offer an ad for one.
+    if (this.moveHistory.length === 0) return;
     if (this.undosLeft <= 0) {
       this.promptForAd("undo");
       return;

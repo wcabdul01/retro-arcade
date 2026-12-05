@@ -148,7 +148,11 @@ export class GameScene extends Phaser.Scene {
       this.endGame();
       return;
     }
-    if (this.snake.some((seg) => seg.x === newHead.x && seg.y === newHead.y)) {
+    // The tail moves out of its square this tick (unless the snake is eating), so
+    // following right behind it is allowed.
+    const eating = newHead.x === this.food.x && newHead.y === this.food.y;
+    const body = eating ? this.snake : this.snake.slice(0, -1);
+    if (body.some((seg) => seg.x === newHead.x && seg.y === newHead.y)) {
       this.endGame();
       return;
     }
@@ -158,6 +162,12 @@ export class GameScene extends Phaser.Scene {
       sfx.score();
       this.score += 10;
       this.scoreText.setText(`Score: ${this.score}`);
+      // The snake fills the whole board: nothing left to eat, so the run ends there.
+      if (this.snake.length >= COLS * ROWS) {
+        this.redraw();
+        this.endGame();
+        return;
+      }
       this.spawnFood();
       this.tickMs = Math.max(TIMING.MIN_TICK_MS, this.tickMs - TIMING.TICK_STEP_MS);
       this.tickTimer.remove();
@@ -169,11 +179,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   private spawnFood(): void {
-    let candidate: Point;
-    do {
-      candidate = { x: Phaser.Math.Between(0, COLS - 1), y: Phaser.Math.Between(0, ROWS - 1) };
-    } while (this.snake.some((seg) => seg.x === candidate.x && seg.y === candidate.y));
-    this.food = candidate;
+    // Pick from the empty squares, so a long snake never stalls the search.
+    const free: Point[] = [];
+    for (let x = 0; x < COLS; x++) {
+      for (let y = 0; y < ROWS; y++) {
+        if (!this.snake.some((seg) => seg.x === x && seg.y === y)) free.push({ x, y });
+      }
+    }
+    if (free.length === 0) return;
+    this.food = Phaser.Utils.Array.GetRandom(free);
     this.foodRect.setPosition(GRID_X + this.food.x * CELL + CELL / 2, GRID_Y + this.food.y * CELL + CELL / 2);
   }
 

@@ -165,7 +165,7 @@ export class GameScene extends Phaser.Scene {
         this.physics.add.existing(saucer);
         (saucer.body as Phaser.Physics.Arcade.Body).setVelocityX(fromLeft ? 95 : -95);
         this.saucer = saucer;
-        this.physics.add.overlap(this.playerBullets, saucer, (x, y) => {
+        const hitCheck = this.physics.add.overlap(this.playerBullets, saucer, (x, y) => {
           const bullet = (x instanceof Bullet ? x : y) as unknown as Bullet;
           this.removeBullet(bullet);
           if (this.saucer !== saucer) return;
@@ -180,6 +180,8 @@ export class GameScene extends Phaser.Scene {
           saucer.destroy();
           this.saucer = null;
         });
+        // Drop the hit check with the ship, or one more is left running for every bonus ship.
+        saucer.once(Phaser.GameObjects.Events.DESTROY, () => hitCheck.destroy());
         this.scheduleSaucer();
       },
     });
@@ -347,7 +349,9 @@ export class GameScene extends Phaser.Scene {
     const invader = invaderObj as unknown as Invader;
     this.removeBullet(bullet);
     const idx = this.invaders.indexOf(invader);
-    if (idx >= 0) this.invaders.splice(idx, 1);
+    // A second bullet reaching an invader already shot this frame must not score or clear the wave twice.
+    if (idx < 0) return;
+    this.invaders.splice(idx, 1);
     sfx.score();
     this.score += invader.scoreValue;
     this.scoreText.setText(`Score: ${this.score}`);

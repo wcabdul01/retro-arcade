@@ -67,24 +67,79 @@ export function generateSolvedGrid(): Grid {
   return grid;
 }
 
+// Counts solutions up to `limit`. Always fills the empty cell with the fewest
+// possible digits next: the plain first-empty-cell search could freeze a phone
+// for many seconds on Hard and above (measured: up to 5.7 s on a computer).
 function countSolutions(grid: Grid, limit: number): number {
-  const pos = findEmptyCell(grid);
-  if (!pos) return 1;
-  const [row, col] = pos;
-  let count = 0;
-  for (let digit = 1; digit <= 9; digit++) {
-    if (isValidPlacement(grid, row, col, digit)) {
-      grid[row][col] = digit;
-      count += countSolutions(grid, limit - count);
-      grid[row][col] = 0;
-      if (count >= limit) return count;
+  const rows = new Array<number>(9).fill(0);
+  const cols = new Array<number>(9).fill(0);
+  const boxes = new Array<number>(9).fill(0);
+  const empty: number[] = [];
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const d = grid[r][c];
+      if (d === 0) {
+        empty.push(r * 9 + c);
+        continue;
+      }
+      const bit = 1 << d;
+      rows[r] |= bit;
+      cols[c] |= bit;
+      boxes[Math.floor(r / 3) * 3 + Math.floor(c / 3)] |= bit;
     }
   }
-  return count;
+  const bitCount = (m: number): number => {
+    let n = 0;
+    for (; m; m &= m - 1) n++;
+    return n;
+  };
+  const search = (left: number, max: number): number => {
+    if (left === 0) return 1;
+    let best = -1;
+    let bestMask = 0;
+    let bestCount = 10;
+    for (let i = 0; i < left; i++) {
+      const cell = empty[i];
+      const r = Math.floor(cell / 9);
+      const c = cell % 9;
+      const mask = 0x3fe & ~(rows[r] | cols[c] | boxes[Math.floor(r / 3) * 3 + Math.floor(c / 3)]);
+      const n = bitCount(mask);
+      if (n < bestCount) {
+        best = i;
+        bestMask = mask;
+        bestCount = n;
+        if (n <= 1) break;
+      }
+    }
+    if (bestCount === 0) return 0;
+    const cell = empty[best];
+    const r = Math.floor(cell / 9);
+    const c = cell % 9;
+    const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
+    // Take the chosen cell out of the empty list for the deeper calls.
+    empty[best] = empty[left - 1];
+    empty[left - 1] = cell;
+    let count = 0;
+    for (let d = 1; d <= 9 && count < max; d++) {
+      const bit = 1 << d;
+      if (!(bestMask & bit)) continue;
+      rows[r] |= bit;
+      cols[c] |= bit;
+      boxes[b] |= bit;
+      count += search(left - 1, max - count);
+      rows[r] &= ~bit;
+      cols[c] &= ~bit;
+      boxes[b] &= ~bit;
+    }
+    empty[left - 1] = empty[best];
+    empty[best] = cell;
+    return count;
+  };
+  return search(empty.length, limit);
 }
 
 function hasUniqueSolution(grid: Grid): boolean {
-  return countSolutions(cloneGrid(grid), 2) === 1;
+  return countSolutions(grid, 2) === 1;
 }
 
 function removeCells(solution: Grid, cellsToRemove: number): Grid {

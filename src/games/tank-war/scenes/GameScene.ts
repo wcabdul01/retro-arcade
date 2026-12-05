@@ -290,6 +290,8 @@ export class GameScene extends Phaser.Scene {
         this.scheduleEnemyDirectionChange(enemy);
       },
     });
+    // Forget timers that have already fired, so the list does not grow all level.
+    this.enemyTimers = this.enemyTimers.filter((t) => !t.hasDispatched);
     this.enemyTimers.push(timer);
   }
 
@@ -311,6 +313,8 @@ export class GameScene extends Phaser.Scene {
         this.scheduleEnemyFire(enemy);
       },
     });
+    // Forget timers that have already fired, so the list does not grow all level.
+    this.enemyTimers = this.enemyTimers.filter((t) => !t.hasDispatched);
     this.enemyTimers.push(timer);
   }
 
@@ -360,7 +364,9 @@ export class GameScene extends Phaser.Scene {
     const enemy = enemyObj as unknown as Tank;
     this.removeBullet(bullet);
     const idx = this.enemies.indexOf(enemy);
-    if (idx >= 0) this.enemies.splice(idx, 1);
+    // A second shell reaching a tank already destroyed this frame must not score again.
+    if (idx < 0) return;
+    this.enemies.splice(idx, 1);
     enemy.destroy();
     sfx.score();
     this.score += GAMEPLAY.ENEMY_SCORE;
