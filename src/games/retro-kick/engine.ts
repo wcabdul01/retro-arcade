@@ -662,7 +662,8 @@ function radar() {
 /* ---------- screens ---------- */
 // Left-handed layout (Settings) mirrors the controls: D-pad right, A/B left.
 const LH = hooks.leftHanded();
-const DPAD = { x: LH ? 350 : 130, y: 932, size: 136 }, BTN_A = { x: LH ? 160 : 320, y: 932 }, BTN_B = { x: LH ? 60 : 420, y: 932 };
+// The D-pad and the buttons sit the same distance (40) from their side of the screen.
+const DPAD = { x: LH ? 372 : 108, y: 932, size: 136 }, BTN_A = { x: LH ? 180 : 300, y: 932 }, BTN_B = { x: LH ? 80 : 400, y: 932 };
 let pressFx = null;
 function drawControls(aL, bL, hint) {
   const s = DPAD.size, a = s / 3, cx = DPAD.x, cy = DPAD.y;
@@ -692,11 +693,11 @@ function drawTop(title) {
 function optRects(n, h = 50, gap = 62, bottom = 770, w = 260) { const top = bottom - (n - 1) * gap - h; return Array.from({ length: n }, (_, i) => ({ x: 240 - w / 2, y: top + i * gap, w, h })); }
 // The team list is taller and sits just under its heading (rows of 52 every 62).
 // Main menu: name, sub-line and buttons form one block centred between the top buttons and the controls.
-function menuTitleY(n) { const listH = (n - 1) * 62 + 50; return Math.round(460 - (122 + listH) / 2 + 30); }
+function menuTop(n) { const listH = (n - 1) * 62 + 50; return Math.round(460 - (346 + Math.round(156 * BH / BW) + listH - 254) / 2); }
 function panelRects() {
   const p = G.panel, n = p.opts.length;
   if (p.kind === 'teams') return optRects(n, 52, 62, 728, 360);
-  if (p.kind === 'title') return optRects(n, 50, 62, menuTitleY(n) + 92 + (n - 1) * 62 + 50);
+  if (p.kind === 'title') return optRects(n, 50, 62, menuTop(n) + 92 + Math.round(156 * BH / BW) + (n - 1) * 62 + 50);
   return optRects(n);
 }
 function titleBlock(t, y = 104) { txtS(t, 240, y, t.length > 14 ? 16 : 20); x.fillStyle = D; x.fillRect(110, y + 22, 260, 3); }
@@ -733,10 +734,14 @@ function drawPanel() {
   const p = G.panel, rects = panelRects();
   drawTop('');
   if (p.kind === 'title') {
-    // The same plain menu as every other game: name, one line under it, then the buttons.
-    const ty = menuTitleY(p.opts.length);
-    txt('RETRO KICK', 240, ty, 20, K);
-    txt(`CUPS WON ${cups}`, 240, ty + 38, 11, D);
+    // The same menu as every other game: name, a small framed preview, one line, then the buttons.
+    const top = menuTop(p.opts.length);
+    txt('RETRO KICK', 240, top + 15, 20, K);
+    renderTitleScene();
+    const w = 156, h = Math.round(w * BH / BW), px = 240 - w / 2, py = top + 44;
+    x.imageSmoothingEnabled = false; x.drawImage(BUF, px, py, w, h); x.imageSmoothingEnabled = true;
+    box(px - 4, py - 4, w + 8, h + 8, null, K, 3);
+    txt(`CUPS WON ${cups}`, 240, py + h + 22, 11, D);
   } else {
     // The heading, picture and text sit as one block, centred in the space
     // above the buttons, so no screen has a hole in the middle.

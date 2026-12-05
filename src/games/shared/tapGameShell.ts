@@ -81,7 +81,8 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
   let best = hooks.best ? hooks.best() : 0;
   const held = new Map();     // pointer id -> control name it pressed
   const LH = hooks.leftHanded();
-  const DPAD = { x: LH ? 350 : 130, y: 932, size: 136 }, BTN_A = { x: LH ? 160 : 320, y: 932 }, BTN_B = { x: LH ? 60 : 420, y: 932 };
+  // The D-pad and the buttons sit the same distance (40) from their side of the screen.
+  const DPAD = { x: LH ? 372 : 108, y: 932, size: 136 }, BTN_A = { x: LH ? 180 : 300, y: 932 }, BTN_B = { x: LH ? 80 : 400, y: 932 };
   let lastWhy = '', newBest = false, usedChance = false, chanceMsg = '', busy = false, stopped = false;
 
   function beep(f, d = 0.06, type = 'square', v = 0.05) {
@@ -163,7 +164,9 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
   // Buttons match the menus in the rest of the app: dark, light text, 56 high, one every 70.
   const BTN_W = 260, BTN_H = 56, BTN_GAP = 14;
   // Title screen: name, BEST line and buttons as one block centred on the screen (same as the level pickers).
-  function titleLayout() { const n = buttons().length, h = 178 + (n - 1) * 70, off = Math.round((H - h) / 2 - 110); return { title: 140 + off, sub: 178 + off, top: 232 + off }; }
+  // Title screen: name, a framed preview (the game's title picture, at about half size), BEST line and buttons, centred as one block.
+  const PREV_W = 260, PREV_H = 209;
+  function titleLayout() { const n = buttons().length, h = 300 + n * 70 - 14, T = Math.round((H - h) / 2); return { title: T + 22, prev: T + 44, sub: T + 44 + PREV_H + 26, top: T + 300 }; }
   function buttonRects(top) { return buttons().map((b, i) => ({ x: (W - BTN_W) / 2, y: top + i * (BTN_H + BTN_GAP), w: BTN_W, h: BTN_H, b })); }
   function buttonsTop() { return scr === 'title' ? titleLayout().top : scr === 'second' ? 560 : 600; }
 
@@ -242,10 +245,15 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = C.L; ctx.fillRect(0, 0, W, H);
     if (scr === 'title' || !game) {
-      // A plain menu, the same in every game: no moving picture behind it.
-      const tl = titleLayout();
-      txt(spec.title, W / 2, tl.title + 8, 20, C.K, 'center');
-      txt('BEST ' + pad(best), W / 2, tl.sub + 5, 11, C.D, 'center');
+      const tl = titleLayout(), px = (W - PREV_W) / 2, k = PREV_W / W;
+      txt(spec.title, W / 2, tl.title, 20, C.K, 'center');
+      // The title picture is drawn for the band y 244 to 630 of the full screen; show that band in the frame.
+      ctx.save(); ctx.beginPath(); ctx.rect(px, tl.prev, PREV_W, PREV_H); ctx.clip();
+      ctx.translate(px, tl.prev - 244 * k); ctx.scale(k, k);
+      spec.titleArt(t, api);
+      ctx.restore();
+      ctx.strokeStyle = C.K; ctx.lineWidth = 4; ctx.strokeRect(px - 2, tl.prev - 2, PREV_W + 4, PREV_H + 4);
+      txt('BEST ' + pad(best), W / 2, tl.sub, 11, C.D, 'center');
       drawButtons();
     } else {
       ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();

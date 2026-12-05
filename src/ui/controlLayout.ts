@@ -23,13 +23,14 @@ export function controlX(x: number): number {
   return Settings.leftHanded ? GAME_WIDTH - x : x;
 }
 
-export const DPAD_X = 130;
+// The D-pad (136 wide) and the buttons (radius 40) sit the same distance, 40, from their side of the screen.
+export const DPAD_X = 108;
 export const DPAD_Y = PLAYFIELD_BOTTOM + 158;
 
-export const BUTTON_X = 370;
+export const BUTTON_X = 400;
 export const BUTTON_Y = DPAD_Y;
 
 // For games needing two buttons (e.g. rotate + drop), place them side by side
 // on the same row as single-button games instead of stacking vertically.
-export const BUTTON_X_LEFT = 320;
-export const BUTTON_X_RIGHT = 420;
+export const BUTTON_X_LEFT = 300;
+export const BUTTON_X_RIGHT = 400;
