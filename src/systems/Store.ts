@@ -97,6 +97,18 @@ export async function requestReview(): Promise<void> {
   }
 }
 
+const PRIVACY_POLICY_URL = "https://wcabdul01.github.io/retro-arcade/privacy-policy.html";
+
+/** Settings > PRIVACY POLICY. Google Play wants the policy reachable inside
+ * the app as well as on the store page. */
+export async function openPrivacyPolicy(): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    await openFirst([PRIVACY_POLICY_URL]);
+  } else {
+    window.open(PRIVACY_POLICY_URL, "_blank", "noopener");
+  }
+}
+
 export async function openFeedbackEmail(): Promise<void> {
   let version = "";
   try {

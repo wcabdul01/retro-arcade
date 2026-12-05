@@ -54,7 +54,7 @@ const BANNER_CLEARANCE_PX = 18;
 
 // A game flagged isNew shows a NEW tag for this long, counted from the first
 // time this phone opened a version of the app that has the game.
-const NEW_TAG_DAYS = 21;
+const NEW_TAG_DAYS = 30;
 
 function isStillNew(gameId: string): boolean {
   try {

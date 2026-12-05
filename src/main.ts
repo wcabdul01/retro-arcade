@@ -149,6 +149,8 @@ function bootGame(): void {
     LcdOverlayScene,
   ],
   });
+  // Development only (the local dev server): lets the stress-test script reach the game.
+  if (location.port === "5199") (window as unknown as { __game: Phaser.Game }).__game = game;
 
   // game_started for the Phaser games: their ".Game" scene is created once per round.
   // (Canvas games with their own title report it through EngineHooks.started.)

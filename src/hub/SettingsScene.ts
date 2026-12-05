@@ -5,7 +5,7 @@ import { Settings } from "../systems/Settings";
 import { sfx } from "../systems/SoundManager";
 import { vibrate } from "../systems/Haptics";
 import { ImpactStyle } from "@capacitor/haptics";
-import { canOpenStorePage, openFeedbackEmail, openStorePage } from "../systems/Store";
+import { canOpenStorePage, openFeedbackEmail, openPrivacyPolicy, openStorePage } from "../systems/Store";
 import { AD_FREE_CHANGED, Purchases } from "../systems/Purchases";
 import { AdsManager } from "../systems/AdsManager";
 import { EventBus } from "../systems/EventBus";
@@ -33,13 +33,15 @@ export class SettingsScene extends Phaser.Scene {
     const canBuy = Purchases.isSupported && !AdsManager.isAdFree;
     const showPrivacy = AdsManager.privacyOptionsRequired;
     const rowCount =
-      6 +
+      7 +
       (Reminders.isSupported ? 1 : 0) +
       (canBuy ? 1 : 0) +
       (showPrivacy ? 1 : 0) +
       (canOpenStorePage() ? 1 : 0) +
       (Purchases.isSupported ? 1 : 0);
-    const panelHeight = TITLE_SPACE + rowCount * ROW_STEP + STATUS_SPACE;
+    // With every optional row showing, the rows close up a little so the panel still fits the screen.
+    const step = Math.min(ROW_STEP, Math.floor((GAME_HEIGHT - 40 - TITLE_SPACE - STATUS_SPACE) / rowCount));
+    const panelHeight = TITLE_SPACE + rowCount * step + STATUS_SPACE;
     const centerY = GAME_HEIGHT / 2;
     const top = centerY - panelHeight / 2;
 
@@ -51,10 +53,10 @@ export class SettingsScene extends Phaser.Scene {
       .text(GAME_WIDTH / 2, top + 50, "SETTINGS", { fontFamily: FONT_FAMILY, fontSize: "18px", color: "#16170f" })
       .setOrigin(0.5);
 
-    let y = top + TITLE_SPACE + ROW_STEP / 2;
+    let y = top + TITLE_SPACE + step / 2;
     const next = () => {
       const current = y;
-      y += ROW_STEP;
+      y += step;
       return current;
     };
 
@@ -126,6 +128,10 @@ export class SettingsScene extends Phaser.Scene {
 
     createButton(this, GAME_WIDTH / 2, next(), "SEND FEEDBACK", () => {
       void openFeedbackEmail();
+    });
+
+    createButton(this, GAME_WIDTH / 2, next(), "PRIVACY POLICY", () => {
+      void openPrivacyPolicy();
     });
 
     // Gets Remove Ads back after a reinstall or on a new phone (also checked

@@ -21,7 +21,7 @@ const SC = C.width / GW;
 
 /* ---------- sound ---------- */
 let AC = null, muted = false;
-function unlock() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); }
+function unlock() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); }
 function tone(f, d = .05, type = 'square', vol = .035, delay = 0) {
   if (!AC || !hooks.soundOn()) return;
   vol *= 1.7;
@@ -907,6 +907,6 @@ return {
     if (G.scr === 'panel' && G.panel.back) { G.panel.back(); return true; }
     return false;
   },
-  stop() { stopHold(); try { if (AC) AC.close(); } catch (e) {} AC = null; },
+  stop() { stopHold(); try { if (AC) AC.close().catch(() => {}); } catch (e) {} AC = null; },
 };
 }

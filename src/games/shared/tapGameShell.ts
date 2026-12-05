@@ -87,8 +87,9 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
   function beep(f, d = 0.06, type = 'square', v = 0.05) {
     if (!hooks.soundOn()) return;
     try {
+      if (stopped) return;
       AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-      if (AC.state === 'suspended') AC.resume();
+      if (AC.state === 'suspended') AC.resume().catch(() => {});
       const o = AC.createOscillator(), g = AC.createGain(), tt = AC.currentTime;
       o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, tt); g.gain.exponentialRampToValueAtTime(0.0001, tt + d);
       o.connect(g).connect(AC.destination); o.start(tt); o.stop(tt + d);
@@ -342,6 +343,6 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
       if (scr === 'ready') { toTitle(); return true; }
       return false; // playing: the host opens its pause menu
     },
-    stop() { stopped = true; try { AC && AC.close(); } catch (e) {} },
+    stop() { stopped = true; try { AC && AC.close().catch(() => {}); } catch (e) {} AC = null; },
   };
 }

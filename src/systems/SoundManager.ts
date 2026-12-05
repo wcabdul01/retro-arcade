@@ -16,7 +16,7 @@ class SoundManager {
       this.ctx = new Ctor();
     }
     if (this.ctx.state === "suspended") {
-      void this.ctx.resume();
+      this.ctx.resume().catch(() => undefined);
     }
     return this.ctx;
   }
