@@ -142,14 +142,9 @@ workflows:
           import json, os, re, textwrap, time, urllib.request, urllib.error
           import jwt
           # The key can arrive with its line breaks flattened; rebuild the framing.
-          raw = os.environ["APP_STORE_CONNECT_PRIVATE_KEY"].replace("\n", "
-")
+          raw = os.environ["APP_STORE_CONNECT_PRIVATE_KEY"].replace(chr(92) + "n", chr(10))
           b64 = re.sub(r"\s+", "", re.sub(r"-----[A-Z ]+-----", "", raw))
-          pem = "-----BEGIN PRIVATE KEY-----
-" + "
-".join(textwrap.wrap(b64, 64)) + "
------END PRIVATE KEY-----
-"
+          pem = chr(10).join(["-----BEGIN PRIVATE KEY-----"] + textwrap.wrap(b64, 64) + ["-----END PRIVATE KEY-----", ""])
           token = jwt.encode(
               {"iss": os.environ["APP_STORE_CONNECT_ISSUER_ID"], "iat": int(time.time()),
                "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"},
