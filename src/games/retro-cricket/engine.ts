@@ -415,7 +415,7 @@ function ballPos(d, p) {
 }
 
 /* ---------- state ---------- */
-const G = { scr: 'title', panel: null, overs: 5, maxW: 5, mode: 'quick', you: 0, opp: 1, inn: [], cur: 0, view: 'pitch',
+const G = { scr: 'title', panel: null, overs: 2, maxW: 3, mode: 'quick', you: 0, opp: 1, inn: [], cur: 0, view: 'pitch',
   phase: '', t: 0, del: null, out: null, swung: false, shot: 'straight', swing: null, pc: 0, anim: null, hold: 0,
   help: false, superOver: null, bowlType: 'PACE', lastKeys: [], marker: { lane: 0, len: 1 }, fx: { bowled: 0, ump: 0, cel: 0 }, banner: '', sub: '', paused: false, coin: null };
 let blink = 0;
@@ -425,15 +425,9 @@ const ov = bb => `${Math.floor(bb / 6)}.${bb % 6}`;
 let cups = 0; try { cups = +(localStorage.getItem('ra-cricket-cups') || 0); } catch (e) {}
 cups = Math.max(cups, hooks.cups());
 try { const o = +(localStorage.getItem('ra-cricket-overs') || 0); if (o === 2 || o === 5 || o === 10) G.overs = o; } catch (e) {}
-// A player's very first match is 2 overs (about 2 minutes), so new players reach a result:
-// 1.6.3 data showed only 10 of 33 players who opened Cricket finished a match. Their own
-// OVERS choice always wins; after the first match the default goes back to 5.
-let firstMatch = false;
-// Only for players who have never finished a Cricket match (hooks.played) and never picked OVERS.
-try { firstMatch = !localStorage.getItem('ra-cricket-overs') && !localStorage.getItem('ra-cricket-played') && (hooks.played ? hooks.played() === 0 : true); } catch (e) {}
-if (firstMatch) G.overs = 2;
-// The player's OVERS choice, or the default: 2 for a very first match, then 5.
-function prefOvers() { let o = 0; try { o = +(localStorage.getItem('ra-cricket-overs') || 0); } catch (e) {} return o === 2 || o === 5 || o === 10 ? o : firstMatch ? 2 : 5; }
+// A match is 2 overs (about 2 minutes) unless the player picks 5 or 10 with OVERS, so new
+// players reach a result: 1.6.3 data showed only 10 of 33 who opened Cricket finished a match.
+function prefOvers() { let o = 0; try { o = +(localStorage.getItem('ra-cricket-overs') || 0); } catch (e) {} return o === 2 || o === 5 || o === 10 ? o : 2; }
 const CUP_KEY = 'ra-cricket-cup';
 function saveCup(round = G.round) { try { localStorage.setItem(CUP_KEY, JSON.stringify({ you: G.you, slots: G.slots, qf: G.qf, sf: G.sf, round, overs: G.overs, diff: diffName })); } catch (e) {} }
 function clearCup() { try { localStorage.removeItem(CUP_KEY); } catch (e) {} }
@@ -796,7 +790,6 @@ function endMatch() {
   if (hooks.canShare()) opts.push({ label: 'SHARE SCORE', fn: () => hooks.share(myRuns) });
   G.phase = 'over';
   // A cup keeps its length to the end; the OVERS setting comes back at the main menu.
-  if (firstMatch) { firstMatch = false; try { localStorage.setItem('ra-cricket-played', '1'); } catch (e) {} if (G.mode !== 'cup') G.overs = prefOvers(); }
   hooks.matchOver(myRuns, () => panel({ title: won ? 'YOU WIN!' : 'YOU LOSE', kind: 'card', lines, opts }), diffName !== 'EASY');
 }
 // Knocked out of a cup: a rewarded video replays the same round (the cup

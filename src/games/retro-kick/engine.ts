@@ -182,7 +182,7 @@ const KEEPER = ['......KKKK......', '.....KddddK.....', '.....KmmmmK.....', '...
 
 /* ---------- match state ---------- */
 const FORM = [{ r: 'gk', x: 105, y: 612 }, { r: 'df', x: 70, y: 548 }, { r: 'df', x: 140, y: 548 }, { r: 'md', x: 58, y: 455 }, { r: 'md', x: 152, y: 455 }, { r: 'fw', x: 105, y: 380 }];
-const G = { scr: 'title', panel: null, len: 3, mode: 'quick', you: 0, opp: 1, score: [0, 0], min: 0, half: false, pause: 0, after: null,
+const G = { scr: 'title', panel: null, len: 2, mode: 'quick', you: 0, opp: 1, score: [0, 0], min: 0, half: false, pause: 0, after: null,
   ctrl: 3, switchCool: 0, grace: 0, cam: CY, camX: CX, banner: '', bannerT: 0, sub: '', paused: false, cel: 0, pens: null, shots: [0, 0] };
 let PL = [];
 const ball = { x: CX, y: CY, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, last: 0, tried: {} };
@@ -480,7 +480,7 @@ function pensUpdate(dt) {
 function panel(p) { G.panel = Object.assign({ sel: 0, lines: [], opts: [], at: blink, fromPlay: G.scr === 'play' || G.scr === 'pens' }, p); G.scr = 'panel'; }
 function mainMenu() {
   // A resumed cup plays at its own length; back here the player's setting applies again.
-  let l = 0; try { l = +(localStorage.getItem('ra-football-len') || 0); } catch (e) {} G.len = l === 2 || l === 3 || l === 5 ? l : 3;
+  let l = 0; try { l = +(localStorage.getItem('ra-football-len') || 0); } catch (e) {} G.len = l === 2 || l === 3 || l === 5 ? l : 2;
   G.paused = false; G.cel = 0; G.pens = null; makePlayers(); kickoff(0); G.pause = 0;
   const sc = savedCup();
   panel({ kind: 'title', back: () => hooks.exit(), opts: [
