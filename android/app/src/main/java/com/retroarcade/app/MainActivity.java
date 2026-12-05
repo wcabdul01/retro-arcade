@@ -20,6 +20,18 @@ public class MainActivity extends BridgeActivity {
         // One BillingPlugin per store (src/play or src/huawei), always compiled in.
         registerPlugin(BillingPlugin.class);
         super.onCreate(savedInstanceState);
+        // Tell the web side the real Android API level (platform/deviceTier.ts
+        // uses it on the next launch to pick the lighter drawing mode on
+        // Android 13 and older). Written after each page load.
+        bridge.addWebViewListener(new com.getcapacitor.WebViewListener() {
+            @Override
+            public void onPageLoaded(android.webkit.WebView webView) {
+                webView.evaluateJavascript(
+                    "(function(){try{localStorage.setItem('ra-android-sdk','" + android.os.Build.VERSION.SDK_INT
+                        + "');return localStorage.getItem('ra-android-sdk')}catch(e){return 'failed'}})()",
+                    value -> android.util.Log.i("RetroArcade", "android sdk stored for the web side: " + value));
+            }
+        });
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         hideSystemBars();
     }
