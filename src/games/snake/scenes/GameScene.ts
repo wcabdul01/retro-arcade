@@ -1,11 +1,11 @@
 import Phaser from "phaser";
 import { gameUnits } from "../../../platform/sharpRendering";
-import { GAME_WIDTH, FONT_FAMILY, COLORS as APP_COLORS } from "../../../config/AppConfig";
+import { FONT_FAMILY, COLORS as APP_COLORS } from "../../../config/AppConfig";
 import { COLS, ROWS, CELL, TIMING, SNAKE_COLORS } from "../config";
 import { getPlatformAdapter } from "../../../platform";
 import { createDPad } from "../../../ui/createDPad";
 import { sfx } from "../../../systems/SoundManager";
-import { DPAD_X, DPAD_Y, PLAYFIELD_X, PLAYFIELD_Y, PLAYFIELD_WIDTH, PLAYFIELD_HEIGHT } from "../../../ui/controlLayout";
+import { DPAD_X, DPAD_Y, HUD_ROW_Y, PLAYFIELD_X, PLAYFIELD_Y, PLAYFIELD_WIDTH, PLAYFIELD_HEIGHT } from "../../../ui/controlLayout";
 import { createPauseButton } from "../../../ui/createPauseButton";
 import { createInfoButton } from "../../../ui/createInfoButton";
 import { getGameMeta } from "../../../hub/gameRegistry";
@@ -117,8 +117,8 @@ export class GameScene extends Phaser.Scene {
       )
       .setStrokeStyle(2, APP_COLORS.ACCENT);
     this.scoreText = this.add
-      .text(GAME_WIDTH / 2, 40, "Score: 0", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
-      .setOrigin(0.5);
+      .text(PLAYFIELD_X, HUD_ROW_Y, "Score: 0", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
+      .setOrigin(0, 0.5);
     this.foodRect = this.add.rectangle(0, 0, CELL - 2, CELL - 2, SNAKE_COLORS.FOOD);
   }
 

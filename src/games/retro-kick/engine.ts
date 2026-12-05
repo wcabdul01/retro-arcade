@@ -672,20 +672,25 @@ function drawControls(aL, bL, hint) {
   x.fillStyle = K; x.fillRect(cx - a / 2 + 3, cy - a / 2 + 3, a - 6, a - 6);
   const tri = (px, py, ang, on) => { x.save(); x.translate(px, py); x.rotate(ang); x.fillStyle = on ? L : T; x.beginPath(); x.moveTo(0, -7); x.lineTo(7, 5); x.lineTo(-7, 5); x.closePath(); x.fill(); x.restore(); };
   tri(cx, cy - s / 2 + a / 2, 0, held.y < 0); tri(cx, cy + s / 2 - a / 2, Math.PI, held.y > 0); tri(cx - s / 2 + a / 2, cy, -Math.PI / 2, held.x < 0); tri(cx + s / 2 - a / 2, cy, Math.PI / 2, held.x > 0);
+  // Same button size as every other game (radius 40), the action written inside.
+  // A button that does nothing on this screen is not drawn at all.
   [[BTN_A, aL, 'A'], [BTN_B, bL, 'B']].forEach(([bt, lab, id]) => {
+    if (!lab) return;
     const on = pressFx && pressFx.btn === id;
-    x.beginPath(); x.arc(bt.x, bt.y, 30, 0, Math.PI * 2); x.fillStyle = on ? K : D; x.fill(); x.strokeStyle = K; x.lineWidth = 3; x.stroke();
-    x.globalAlpha = .3; x.beginPath(); x.arc(bt.x - 8.4, bt.y - 9.6, 9.6, 0, Math.PI * 2); x.fillStyle = M; x.fill(); x.globalAlpha = 1;
-    txt(lab, bt.x, bt.y, lab.length > 4 ? 9 : 10, L); txt(id, bt.x, bt.y + 46, 10, D);
+    x.beginPath(); x.arc(bt.x, bt.y, 40, 0, Math.PI * 2); x.fillStyle = on ? K : D; x.fill(); x.strokeStyle = K; x.lineWidth = 3; x.stroke();
+    x.globalAlpha = .3; x.beginPath(); x.arc(bt.x - 11.2, bt.y - 12.8, 12.8, 0, Math.PI * 2); x.fillStyle = M; x.fill(); x.globalAlpha = 1;
+    txt(lab, bt.x, bt.y, lab.length > 4 ? 9 : 10, L);
   });
-  if (hint) txt(hint, 240, 1012, 10, K);
+  // The hint sits under the buttons, never under the D-pad or on the screen edge.
+  if (hint) txt(hint, LH ? 130 : 350, 1004, hint.length > 22 ? 8 : 9, K);
 }
 // The app's own pause and help buttons sit in the top-right corner.
 function drawTop(title) {
   if (title) txt(title, 220, 37, 10);
 }
-function optRects(n, h = 50, gap = 62) { const top = 770 - (n - 1) * gap - h; return Array.from({ length: n }, (_, i) => ({ x: 60, y: top + i * gap, w: 360, h })); }
-function panelRects() { const p = G.panel; return p.kind === 'teams' ? optRects(p.opts.length, 48, 56) : optRects(p.opts.length); }
+function optRects(n, h = 50, gap = 62, bottom = 770) { const top = bottom - (n - 1) * gap - h; return Array.from({ length: n }, (_, i) => ({ x: 60, y: top + i * gap, w: 360, h })); }
+// The team list is taller and sits just under its heading (rows of 52 every 62).
+function panelRects() { const p = G.panel; return p.kind === 'teams' ? optRects(p.opts.length, 52, 62, 728) : optRects(p.opts.length); }
 function titleBlock(t, y = 104) { txtS(t, 240, y, t.length > 14 ? 16 : 20); x.fillStyle = D; x.fillRect(110, y + 22, 260, 3); }
 function scoreCard(y) {
   box(60, y, 360, 112, L, K, 3);
@@ -728,8 +733,14 @@ function drawPanel() {
     box(px - 4, py - 4, w + 8, h + 8, null, K, 3);
     txt(`CUPS WON ${cups}`, 240, py + h + 22, 9, D);
   } else {
-    titleBlock(p.title);
-    let y = 160;
+    // The heading, picture and text sit as one block, centred in the space
+    // above the buttons, so no screen has a hole in the middle.
+    const bodyH = { vs: 170, coin: 190, trophy: 200, card: 150 }[p.kind] || 0;
+    const blockBottom = 160 + bodyH + Math.max(0, p.lines.length - 1) * 34 + 10;
+    const limit = rects.length ? rects[0].y - 34 : 800;
+    const dy = p.kind === 'bracket' ? 0 : p.kind === 'teams' ? 76 : Math.max(0, Math.round((70 + limit) / 2 - (84 + blockBottom) / 2));
+    titleBlock(p.title, 104 + dy);
+    let y = 160 + dy;
     if (p.kind === 'vs') {
       [[G.you, 120], [G.opp, 360]].forEach(([i, cx]) => {
         const t = TEAMS[i]; flag(i, cx - 40, y, 80, 54); txt(t.code, cx, y + 76, 14);
@@ -759,7 +770,7 @@ function drawPanel() {
     } else if (o.right) button(r, on, '', c => { txt(o.label, r.x + 34, r.y + r.h / 2 + 1, 13, c, 'left'); txt(o.right(), r.x + r.w - 20, r.y + r.h / 2 + 1, 13, c, 'right'); });
     else button(r, on, o.label);
   });
-  drawControls(p.opts.length ? 'OK' : '', p.back ? 'BACK' : '', p.opts.length ? 'ARROWS MOVE   A SELECT' : '');
+  drawControls(p.opts.length ? 'OK' : '', p.back ? 'BACK' : '', p.opts.length ? 'ARROWS MOVE' : '');
 }
 function drawHelp() {
   titleBlock('HOW TO PLAY');
@@ -770,7 +781,7 @@ function drawHelp() {
   txt('THE ARROW SHOWS YOUR PLAYER', 240, 436, 10); txt('YOUR NEAREST TEAM-MATE HELPS DEFEND', 240, 454, 9, D);
   sec('PENALTIES', 480); rows([['ARROWS', 'AIM, A TO SHOOT'], ['ARROWS', 'DIVE AS THE KICKER RUNS IN']], 510, 84);
   button({ x: 60, y: 720, w: 360, h: 50 }, true, 'CLOSE');
-  drawControls('OK', 'BACK', 'A OR B TO CLOSE');
+  drawControls('OK', 'BACK', '');
 }
 function scoreStrip(clock) {
   drawTop(clock);
@@ -789,8 +800,8 @@ function drawPlay() {
   const mine = ball.owner >= 0 && PL[ball.owner].team === 0;
   if (G.bannerT > 0 && G.banner) { txtS(G.banner, 222, 806, G.banner.length > 9 ? 14 : 18); if (G.sub) txt(G.sub, 222, 838, 10, D); }
   else { txt(mine ? 'YOUR BALL' : ball.owner >= 0 ? 'DEFEND' : 'LOOSE BALL', 222, 806, 12); txt(`SHOTS ${G.shots[0]} - ${G.shots[1]}`, 222, 838, 10, D); }
-  let aL = 'TACKLE', bL = 'SWITCH', hint = 'ARROWS RUN   A TACKLE   B SWITCH';
-  if (mine) { aL = 'PASS'; bL = 'SHOOT'; hint = 'A PASS   B SHOOT (HOLD LEFT/RIGHT TO AIM)'; }
+  let aL = 'TACKLE', bL = 'SWITCH', hint = 'ARROWS RUN';
+  if (mine) { aL = 'PASS'; bL = 'SHOOT'; hint = 'HOLD LEFT/RIGHT TO AIM'; }
   drawControls(aL, bL, hint);
 }
 function drawPensScreen() {
@@ -812,8 +823,8 @@ function drawPensScreen() {
   if (G.bannerT > 0 && G.banner) { txtS(G.banner, 340, 806, 14); if (G.sub) txt(G.sub, 340, 838, 8, D); }
   else txt(pn.turn === 0 ? 'YOUR KICK' : 'YOU IN GOAL', 340, 818, 10);
   let aL = '', bL = '', hint = '';
-  if (pn.turn === 0 && pn.phase === 'aim') { aL = 'SHOOT'; hint = 'ARROWS AIM   A SHOOT'; }
-  else if (pn.turn === 1 && pn.phase === 'run') { aL = 'STAY'; hint = 'LEFT/RIGHT DIVE  THEN UP = HIGH  A STAY'; }
+  if (pn.turn === 0 && pn.phase === 'aim') { aL = 'SHOOT'; hint = 'ARROWS AIM'; }
+  else if (pn.turn === 1 && pn.phase === 'run') { aL = 'STAY'; hint = 'DIVE LEFT/RIGHT, UP = HIGH'; }
   drawControls(aL, bL, hint);
 }
 function render() {

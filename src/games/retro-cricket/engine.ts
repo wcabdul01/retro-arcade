@@ -165,7 +165,8 @@ const PAL = { K: K, d: D, m: M, t: T, l: L };
 function spr(rows, x0, y0, s = 1) { rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = PAL[r[i]]; if (c) R(x0 + i * s, y0 + j * s, s, s, c); } }); }
 function headAt(cx, cy, r, top = K) { disc(cx, cy, r + 1, K); disc(cx, cy, r, M); R(cx - r + 1, cy - r, 2 * r - 1, Math.max(1, Math.floor(r / 2)), top); }
 function drawUmpire(out) {
-  const ux = 88, uy = 82;
+  // The umpire stands straight behind the far stumps (x 105), a few steps back.
+  const ux = PX, uy = 62;
   ell(ux, uy, 7, 1, D);
   limb(ux - 2, uy - 11, ux - 3, uy - 1, D, 2); limb(ux + 2, uy - 11, ux + 3, uy - 1, D, 2);
   R(ux - 5, uy - 1, 4, 2, K); R(ux + 2, uy - 1, 4, 2, K);
@@ -615,9 +616,10 @@ function renderPitch(demo) {
   drawCrowdP(G.fx.cel > 0 || demo);
   drawUmpire(G.fx.ump > 0);
   drawNonStriker();
-  let bx = 116, by = 60, fr = 1;
+  // The bowler waits and runs in to one side of the umpire.
+  let bx = 122, by = 60, fr = 1;
   if (demo) { fr = Math.floor(blink / 140) % 2; by = 62; }
-  else if (G.phase === 'runup') { const k = G.t / 950; by = lerp(60, 86, k); bx = lerp(118, 111, k); fr = G.t > 860 ? 3 : G.t > 760 ? 2 : Math.floor(G.t / 105) % 2; }
+  else if (G.phase === 'runup') { const k = G.t / 950; by = lerp(60, 86, k); bx = lerp(122, 112, k); fr = G.t > 860 ? 3 : G.t > 760 ? 2 : Math.floor(G.t / 105) % 2; }
   else if (G.phase !== 'aim') { by = 88; bx = 114; fr = 1; }
   drawBowler(bx, by, fr);
   if (!demo && G.phase === 'aim') {
@@ -851,20 +853,25 @@ function drawControls(aL, bL, hint) {
   x.fillStyle = K; x.fillRect(cx - a / 2 + 3, cy - a / 2 + 3, a - 6, a - 6);
   const tri = (px, py, ang) => { x.save(); x.translate(px, py); x.rotate(ang); x.fillStyle = T; x.beginPath(); x.moveTo(0, -7); x.lineTo(7, 5); x.lineTo(-7, 5); x.closePath(); x.fill(); x.restore(); };
   tri(cx, cy - s / 2 + a / 2, 0); tri(cx, cy + s / 2 - a / 2, Math.PI); tri(cx - s / 2 + a / 2, cy, -Math.PI / 2); tri(cx + s / 2 - a / 2, cy, Math.PI / 2);
+  // Same button size as every other game (radius 40), the action written inside.
+  // A button that does nothing on this screen is not drawn at all.
   [[BTN_A, aL, 'A'], [BTN_B, bL, 'B']].forEach(([bt, lab, id]) => {
+    if (!lab) return;
     const on = pressFx && pressFx.btn === id;
-    x.beginPath(); x.arc(bt.x, bt.y, 30, 0, Math.PI * 2); x.fillStyle = on ? K : D; x.fill(); x.strokeStyle = K; x.lineWidth = 3; x.stroke();
-    x.globalAlpha = .3; x.beginPath(); x.arc(bt.x - 8.4, bt.y - 9.6, 9.6, 0, Math.PI * 2); x.fillStyle = M; x.fill(); x.globalAlpha = 1;
-    txt(lab, bt.x, bt.y, lab.length > 4 ? 9 : 10, L); txt(id, bt.x, bt.y + 46, 10, D);
+    x.beginPath(); x.arc(bt.x, bt.y, 40, 0, Math.PI * 2); x.fillStyle = on ? K : D; x.fill(); x.strokeStyle = K; x.lineWidth = 3; x.stroke();
+    x.globalAlpha = .3; x.beginPath(); x.arc(bt.x - 11.2, bt.y - 12.8, 12.8, 0, Math.PI * 2); x.fillStyle = M; x.fill(); x.globalAlpha = 1;
+    txt(lab, bt.x, bt.y, lab.length > 4 ? 9 : 10, L);
   });
-  if (hint) txt(hint, 240, 1012, 10, K);
+  // The hint sits under the buttons, never under the D-pad or on the screen edge.
+  if (hint) txt(hint, LH ? 130 : 350, 1004, hint.length > 22 ? 8 : 9, K);
 }
 // The app's own pause and help buttons sit in the top-right corner.
 function drawTop(title) {
   if (title) txt(title, 220, 37, 10);
 }
-function optRects(n, h = 50, gap = 62) { const top = 770 - (n - 1) * gap - h; return Array.from({ length: n }, (_, i) => ({ x: 60, y: top + i * gap, w: 360, h })); }
-function panelRects() { const p = G.panel; return p.kind === 'teams' ? optRects(p.opts.length, 48, 56) : optRects(p.opts.length); }
+function optRects(n, h = 50, gap = 62, bottom = 770) { const top = bottom - (n - 1) * gap - h; return Array.from({ length: n }, (_, i) => ({ x: 60, y: top + i * gap, w: 360, h })); }
+// The team list is taller and sits just under its heading (rows of 52 every 62).
+function panelRects() { const p = G.panel; return p.kind === 'teams' ? optRects(p.opts.length, 52, 62, 728) : optRects(p.opts.length); }
 function titleBlock(t, y = 104) { txtS(t, 240, y, t.length > 14 ? 16 : 20); x.fillStyle = D; x.fillRect(110, y + 22, 260, 3); }
 function scoreCard(y) {
   const rows = G.inn;
@@ -914,8 +921,14 @@ function drawPanel() {
     box(px - 4, py - 4, w + 8, h + 8, null, K, 3);
     txt(`CUPS WON ${cups}`, 240, py + h + 22, 9, D);
   } else {
-    titleBlock(p.title);
-    let y = 160;
+    // The heading, picture and text sit as one block, centred in the space
+    // above the buttons, so no screen has a hole in the middle.
+    const bodyH = { vs: 170, coin: 190, trophy: 200, card: 150 }[p.kind] || 0;
+    const blockBottom = 160 + bodyH + Math.max(0, p.lines.length - 1) * 34 + 10;
+    const limit = rects.length ? rects[0].y - 34 : 800;
+    const dy = p.kind === 'bracket' ? 0 : p.kind === 'teams' ? 76 : Math.max(0, Math.round((70 + limit) / 2 - (84 + blockBottom) / 2));
+    titleBlock(p.title, 104 + dy);
+    let y = 160 + dy;
     if (p.kind === 'vs') {
       const you = TEAMS[G.you], opp = TEAMS[G.opp];
       [[G.you, you, 120], [G.opp, opp, 360]].forEach(([i, t, cx]) => {
@@ -961,7 +974,7 @@ function drawPanel() {
     } else if (o.right) button(r, on, '', c => { txt(o.label, r.x + 34, r.y + r.h / 2 + 1, 13, c, 'left'); txt(o.right(), r.x + r.w - 20, r.y + r.h / 2 + 1, 13, c, 'right'); });
     else button(r, on, o.label);
   });
-  drawControls(p.opts.length ? 'OK' : '', p.back ? 'BACK' : '', p.opts.length ? 'ARROWS MOVE   A SELECT' : '');
+  drawControls(p.opts.length ? 'OK' : '', p.back ? 'BACK' : '', p.opts.length ? 'ARROWS MOVE' : '');
 }
 function drawHelp() {
   titleBlock('HOW TO PLAY');
@@ -978,7 +991,7 @@ function drawHelp() {
   txt('THEN STOP THE MARKER IN THE DARK BAND', 240, 566, 9); txt('MIX IT UP OR THEY READ YOU', 240, 582, 9);
   txt('A SKIPS THE REPLAY AFTER A BALL', 240, 602, 9, D);
   button({ x: 60, y: 720, w: 360, h: 50 }, true, 'CLOSE');
-  drawControls('OK', 'BACK', 'A OR B TO CLOSE');
+  drawControls('OK', 'BACK', '');
 }
 function overBalls(I, cx0, cy) {
   const cur = G.phase === 'result' ? Math.max(0, I.balls - 1) : I.balls, list = I.log.slice(Math.floor(cur / 6) * 6);
@@ -1020,10 +1033,10 @@ function drawPlay() {
     txt(right, 440, 838, 10, D, 'right');
   }
   let aL = '', bL = '', hint = '';
-  if (userBatting()) { aL = 'HIT'; bL = 'LOFT'; hint = `SHOT: ${G.shot === 'leg' ? 'LEG SIDE' : G.shot === 'off' ? 'OFF SIDE' : G.shot === 'block' ? 'BLOCK' : 'STRAIGHT'}   A GROUND  B AIR`; }
-  else if (G.phase === 'aim') { aL = 'PACE'; bL = 'SPIN'; hint = 'ARROWS AIM   A PACE   B SPIN'; }
-  else if (G.phase === 'meter') { aL = 'STOP'; bL = 'STOP'; hint = 'STOP THE MARKER IN THE DARK BAND'; }
-  else if (G.phase === 'field' || G.phase === 'result') { aL = 'SKIP'; hint = 'A SKIPS THE REPLAY'; }
+  if (userBatting()) { aL = 'HIT'; bL = 'LOFT'; hint = `SHOT: ${G.shot === 'leg' ? 'LEG SIDE' : G.shot === 'off' ? 'OFF SIDE' : G.shot === 'block' ? 'BLOCK' : 'STRAIGHT'}`; }
+  else if (G.phase === 'aim') { aL = 'PACE'; bL = 'SPIN'; hint = 'ARROWS AIM'; }
+  else if (G.phase === 'meter') { aL = 'STOP'; bL = 'STOP'; hint = 'STOP IN THE DARK BAND'; }
+  else if (G.phase === 'field' || G.phase === 'result') { aL = 'SKIP'; }
   drawControls(aL, bL, hint);
 }
 function render() {

@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { GAME_WIDTH, FONT_FAMILY, COLORS } from "../../../config/AppConfig";
 import { createButton } from "../../../ui/createButton";
 import { addGameOverExtras } from "../../../ui/addGameOverExtras";
+import { centerResult } from "../../../ui/centerResult";
 import { AdsManager } from "../../../systems/AdsManager";
 import { leaveOnce } from "../../../ui/leaveOnce";
 import type { Grid } from "../engine";
@@ -86,5 +87,6 @@ export class GameOverScene extends Phaser.Scene {
       leaveOnce(this, (done) => void AdsManager.showInterstitial(done), () => this.scene.start("Hub"));
     });
     addGameOverExtras(this, "sudoku", data.score, nextY + 140, "SHARE SCORE", !data.continued);
+    centerResult(this);
   }
 }

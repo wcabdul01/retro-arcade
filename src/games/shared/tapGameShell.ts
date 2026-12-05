@@ -142,7 +142,8 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
     if (scr === 'title') {
       const list = [['PLAY', toReady]];
       if (spec.option) list.push([spec.option.label(), () => spec.option.next()]);
-      list.push(['HOW TO PLAY', () => { help = true; }], ['MAIN MENU', () => hooks.exit()]);
+      // No HOW TO PLAY button: the ? button in the corner already opens the help.
+      list.push(['MAIN MENU', () => hooks.exit()]);
       return list;
     }
     if (scr === 'second') {
@@ -204,10 +205,10 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
     tri(cx - s / 2 + a / 2, cy, -Math.PI / 2, 'left'); tri(cx + s / 2 - a / 2, cy, Math.PI / 2, 'right');
     [[BTN_A, 'a', 'A'], [BTN_B, 'b', 'B']].forEach(([bt, key, id]) => {
       const c = spec.controls[key], pressed = on.has(key);
-      ctx.beginPath(); ctx.arc(bt.x, bt.y, 30, 0, Math.PI * 2); ctx.fillStyle = pressed ? C.K : C.D; ctx.fill();
+      if (!c) return;   // a button the game does not use is not drawn
+      ctx.beginPath(); ctx.arc(bt.x, bt.y, 40, 0, Math.PI * 2); ctx.fillStyle = pressed ? C.K : C.D; ctx.fill();
       ctx.strokeStyle = C.K; ctx.lineWidth = 3; ctx.stroke();
-      if (c && c.label) txt(c.label, bt.x, bt.y + 5, c.label.length > 4 ? 9 : 10, C.L, 'center');
-      txt(id, bt.x, bt.y + 52, 10, C.D, 'center');
+      if (c.label) txt(c.label, bt.x, bt.y + 5, c.label.length > 4 ? 9 : 10, C.L, 'center');
     });
   }
   /** Which control (if any) is under a press. */

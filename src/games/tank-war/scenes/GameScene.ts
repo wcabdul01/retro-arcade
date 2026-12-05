@@ -176,21 +176,21 @@ export class GameScene extends Phaser.Scene {
     this.add
       .text(boxCenterX, HUD_ROW_Y, `Wave ${this.levelIndex + 1}`, {
         fontFamily: FONT_FAMILY,
-        fontSize: "9px",
-        color: "#545a41",
+        fontSize: "10px",
+        color: "#16170f",
       })
       .setOrigin(0.5);
     this.scoreText = this.add
       .text(PLAYFIELD_X, HUD_ROW_Y, `Score: ${this.score}`, {
         fontFamily: FONT_FAMILY,
-        fontSize: "9px",
+        fontSize: "10px",
         color: "#16170f",
       })
       .setOrigin(0, 0.5);
     this.livesText = this.add
       .text(PLAYFIELD_X + PLAYFIELD_WIDTH, HUD_ROW_Y, `Lives: ${this.lives}`, {
         fontFamily: FONT_FAMILY,
-        fontSize: "9px",
+        fontSize: "10px",
         color: "#16170f",
       })
       .setOrigin(1, 0.5);
@@ -328,7 +328,7 @@ export class GameScene extends Phaser.Scene {
       },
     });
 
-    createRoundButton(this, BUTTON_X, BUTTON_Y, "FIRE", () => this.tryFire(), 46);
+    createRoundButton(this, BUTTON_X, BUTTON_Y, "FIRE", () => this.tryFire(), 40);
   }
 
   private tryFire(): void {

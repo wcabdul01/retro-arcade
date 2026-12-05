@@ -4,6 +4,7 @@ import { leaveOnce } from "../../../ui/leaveOnce";
 import { GAME_WIDTH, FONT_FAMILY, COLORS } from "../../../config/AppConfig";
 import { createButton } from "../../../ui/createButton";
 import { addGameOverExtras } from "../../../ui/addGameOverExtras";
+import { centerResult } from "../../../ui/centerResult";
 
 interface GameOverData {
   score: number;
@@ -42,5 +43,6 @@ export class GameOverScene extends Phaser.Scene {
       leaveOnce(this, (done) => void AdsManager.showInterstitial(done), () => this.scene.start("Hub"));
     });
     addGameOverExtras(this, "tetris", data.score, 580);
+    centerResult(this);
   }
 }

@@ -182,7 +182,7 @@ export class GameScene extends Phaser.Scene {
 
     const boostBtn = createRoundButton(this, BUTTON_X, BUTTON_Y, "BOOST", () => {
       this.boosting = true;
-    }, 46);
+    }, 40);
     boostBtn.on("pointerup", () => (this.boosting = false));
     boostBtn.on("pointerout", () => (this.boosting = false));
     // The finger lifts over the pause menu, so a pause must end BOOST too (QA F7).
@@ -199,10 +199,10 @@ export class GameScene extends Phaser.Scene {
 
   private drawRoad(): void {
     this.scoreText = this.add
-      .text(PLAYFIELD_X, HUD_ROW_Y, "Score: 0", { fontFamily: FONT_FAMILY, fontSize: "12px", color: "#16170f" })
+      .text(PLAYFIELD_X, HUD_ROW_Y, "Score: 0", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
       .setOrigin(0, 0.5);
     this.livesText = this.add
-      .text(PLAYFIELD_X + PLAYFIELD_WIDTH, HUD_ROW_Y, "Lives: 3", { fontFamily: FONT_FAMILY, fontSize: "12px", color: "#16170f" })
+      .text(PLAYFIELD_X + PLAYFIELD_WIDTH, HUD_ROW_Y, "Lives: 3", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
       .setOrigin(1, 0.5);
     this.add
       .rectangle(

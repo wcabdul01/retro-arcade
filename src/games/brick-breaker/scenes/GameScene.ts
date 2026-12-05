@@ -155,7 +155,7 @@ export class GameScene extends Phaser.Scene {
       },
       repeat: ["left", "right"],
     });
-    createRoundButton(this, BUTTON_X, BUTTON_Y, "GO", () => this.launchStuckBalls(), 46);
+    createRoundButton(this, BUTTON_X, BUTTON_Y, "GO", () => this.launchStuckBalls(), 40);
   }
 
   private buildLevel(index: number): void {
