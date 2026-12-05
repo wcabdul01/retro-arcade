@@ -113,8 +113,17 @@ workflows:
       - name: Register the app ID, its capabilities and the signing profile
         script: |
           set -e
-          first_id() { python3 -c 'import json,sys; d=json.load(sys.stdin); d=d if isinstance(d,list) else [d]; print(d[0]["id"] if d else "")'; }
-          all_ids() { python3 -c 'import json,sys; d=json.load(sys.stdin); d=d if isinstance(d,list) else [d]; print(" ".join(x["id"] for x in d))'; }
+          ids() { python3 -c 'import json,sys
+          try:
+              d=json.load(sys.stdin)
+          except Exception:
+              d=[]
+          d=d if isinstance(d,list) else [d]
+          print(" ".join(x["id"] for x in d))'; }
+          first_id() { ids | awk '{print $1}'; }
+          all_ids() { ids; }
+          CLI_PY=/Users/builder/.local/share/uv/tools/codemagic-cli-tools/bin/python
+          [ -x "$CLI_PY" ] || { CLI_PY=python3; pip3 install --quiet pyjwt cryptography; }
 
           BID=$(app-store-connect bundle-ids list --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --json | first_id)
           if [ -z "$BID" ]; then
@@ -124,14 +133,37 @@ workflows:
             echo "App ID $BUNDLE_ID already exists ($BID)"
           fi
 
-          for CAP in "Game Center" "iCloud" "In-App Purchase"; do
+          for CAP in "Game Center" "In-App Purchase"; do
             app-store-connect bundle-ids enable-capabilities "$BID" --capability "$CAP" || echo "Could not switch on $CAP (often: already on)"
           done
+          # iCloud needs a setting (which iCloud version) that the command
+          # above does not send, so it is asked for directly.
+          BID="$BID" "$CLI_PY" - <<'PY' || echo "iCloud request did not go through (see above)"
+          import json, os, time, urllib.request, urllib.error
+          import jwt
+          token = jwt.encode(
+              {"iss": os.environ["APP_STORE_CONNECT_ISSUER_ID"], "iat": int(time.time()),
+               "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"},
+              os.environ["APP_STORE_CONNECT_PRIVATE_KEY"], algorithm="ES256",
+              headers={"kid": os.environ["APP_STORE_CONNECT_KEY_IDENTIFIER"], "typ": "JWT"})
+          body = {"data": {"type": "bundleIdCapabilities",
+              "attributes": {"capabilityType": "ICLOUD",
+                  "settings": [{"key": "ICLOUD_VERSION", "options": [{"key": "XCODE_6"}]}]},
+              "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": os.environ["BID"]}}}}}
+          req = urllib.request.Request("https://api.appstoreconnect.apple.com/v1/bundleIdCapabilities",
+              data=json.dumps(body).encode(), method="POST",
+              headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+          try:
+              print("iCloud:", urllib.request.urlopen(req).status)
+          except urllib.error.HTTPError as e:
+              print("iCloud:", e.code, e.read().decode()[:600])
+              raise SystemExit(1)
+          PY
           app-store-connect bundle-ids capabilities "$BID"
 
           CERTS=$(app-store-connect certificates list --type DISTRIBUTION --json | all_ids)
           echo "Distribution certificates: $CERTS"
-          HAVE=$(app-store-connect bundle-ids profiles "$BID" --json | first_id)
+          HAVE=$(app-store-connect bundle-ids profiles --bundle-ids "$BID" --json 2>/dev/null | first_id)
           if [ -z "$HAVE" ]; then
             # shellcheck disable=SC2086
             app-store-connect profiles create "$BID" --certificate-ids $CERTS --type IOS_APP_STORE --name "$PROFILE_NAME"
