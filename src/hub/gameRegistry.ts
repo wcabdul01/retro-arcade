@@ -139,7 +139,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: "spider",
-    title: "Spider",
+    title: "Spider Solitaire",
     tagline: "Eight runs to win",
     howToPlay: "Tap a card to move it. Build down, king to ace.\nTap the deck to deal a new row.\nClear all 8 runs to win.",
     entryScene: "Spider.Game",

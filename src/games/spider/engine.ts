@@ -11,12 +11,13 @@ const COLS = 10, CW = 40, CH = 66, GAP = (PW - 8 - COLS * CW) / (COLS - 1);
 const TOP = PY + 14, BAR = PB - 62;                     // columns live between TOP and BAR
 const DOWN_OFF = 12, UP_OFF = 30;
 const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-// Suits: spade, heart, club, diamond. Hearts and diamonds are drawn in the dark shade ("red").
+// Suits: spade, heart, club, diamond, on a 7 x 7 grid. On a screen with no red, the
+// two "red" suits (hearts, diamonds) are drawn hollow and the black suits solid.
 const SUITS = [
-  ["..#..", ".###.", "#####", "#.#.#", ".###."],
-  [".#.#.", "#####", "#####", ".###.", "..#.."],
-  [".###.", ".###.", "#####", "##.##", "..#.."],
-  ["..#..", ".###.", "#####", ".###.", "..#.."],
+  ["...#...", "..###..", ".#####.", "#######", "##.#.##", "...#...", "..###.."],
+  [".##.##.", "#..#..#", "#.....#", "#.....#", ".#...#.", "..#.#..", "...#..."],
+  ["..###..", "..###..", "##.#.##", "#######", "##.#.##", "...#...", "..###.."],
+  ["...#...", "..#.#..", ".#...#.", "#.....#", ".#...#.", "..#.#..", "...#..."],
 ];
 const LEVELS = [1, 2, 4];
 const colX = (i) => PX + 4 + i * (CW + GAP);
@@ -106,24 +107,30 @@ export function createSpiderEngine(canvas: HTMLCanvasElement, hooks: EngineHooks
     let y = TOP;
     return col.map((k) => { const yy = y; y += k.up ? up : DOWN_OFF; return yy; });
   }
+  function pip(k, px, py, sc) {
+    const rows = SUITS[k.s || 0];
+    for (let yy = 0; yy < 7; yy++) for (let xx = 0; xx < 7; xx++) if (rows[yy][xx] === '#') ctx.fillRect(px + xx * sc, py + yy * sc, sc, sc);
+  }
+  function cardBack(x, y, w, h) {
+    ctx.fillStyle = C.K; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = C.D; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+    ctx.fillStyle = C.M; for (let yy = y + 6; yy < y + h - 5; yy += 8) ctx.fillRect(x + 6, yy, w - 12, 3);
+  }
   function card(x, y, k, sel) {
+    if (!k.up) { cardBack(x, y, CW, CH); return; }
     ctx.fillStyle = C.K; ctx.fillRect(x, y, CW, CH);
-    if (!k.up) {
-      ctx.fillStyle = C.D; ctx.fillRect(x + 2, y + 2, CW - 4, CH - 4);
-      ctx.fillStyle = C.M; for (let yy = y + 6; yy < y + CH - 4; yy += 8) ctx.fillRect(x + 6, yy, CW - 12, 3);
-      return;
-    }
     ctx.fillStyle = sel ? C.M : C.L; ctx.fillRect(x + 2, y + 2, CW - 4, CH - 4);
-    const r = RANKS[k.r];
-    const pip = SUITS[k.s || 0];
-    ctx.font = "10px 'Press Start 2P', monospace"; ctx.fillStyle = (k.s || 0) % 2 ? C.D : C.K; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.fillText(r, x + 4, y + 16);
-    for (let yy = 0; yy < 5; yy++) for (let xx = 0; xx < 5; xx++) if (pip[yy][xx] === '#') ctx.fillRect(x + CW - 13 + xx * 2, y + 5 + yy * 2, 2, 2);
-    for (let yy = 0; yy < 5; yy++) for (let xx = 0; xx < 5; xx++) if (pip[yy][xx] === '#') ctx.fillRect(x + CW / 2 - 10 + xx * 4, y + 32 + yy * 4, 4, 4);
+    // Index along the top edge (the part that stays visible in a stack): rank on the left, suit on the right.
+    // The two-digit 10 is a size smaller so it clears the suit.
+    ctx.font = (k.r === 10 ? 9 : 10) + "px 'Press Start 2P', monospace"; ctx.fillStyle = C.K; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(RANKS[k.r], x + 3, y + 18);
+    pip(k, x + CW - 17, y + 5, 2);
+    // Large suit on the open part of the card.
+    pip(k, x + CW / 2 - 10, y + 34, 3);
   }
 
   return createTapGame(canvas, hooks, {
-    title: 'SPIDER',
+    title: 'SPIDER SOLITAIRE',
     scoreLabel: 'SCORE',
     help: ['BUILD DOWN, KING TO ACE.', '', 'TAP A CARD TO MOVE IT, AND', 'THE CARDS BELOW IT, TO THE', 'BEST SPOT.', '', 'TAP THE DECK TO DEAL ONE', 'CARD TO EVERY COLUMN.', '', 'A FULL KING-TO-ACE RUN', 'LEAVES THE TABLE.', 'CLEAR ALL 8 RUNS TO WIN.', '', 'ONLY CARDS OF ONE SUIT', 'MOVE TOGETHER.'],
     hint: ['TAP A CARD TO MOVE IT', 'TAP THE DECK TO DEAL'],
@@ -150,14 +157,22 @@ export function createSpiderEngine(canvas: HTMLCanvasElement, hooks: EngineHooks
         ctx.strokeStyle = C.D; ctx.lineWidth = 2; ctx.strokeRect(x + 1, TOP + 1, CW - 2, CH - 2);
         col.forEach((k, i) => card(x, ys[i], k, g.sel && g.sel.c === c && i >= g.sel.i));
       }
-      // bottom bar: completed runs, undo, deck
-      ctx.fillStyle = C.D; ctx.fillRect(PX, BAR + 4, PW, PB - BAR - 4);
-      for (let i = 0; i < 8; i++) { ctx.fillStyle = i < g.runs ? C.L : C.K; ctx.fillRect(PX + 12 + i * 16, BAR + 22, 12, 18); }
-      ctx.fillStyle = g.history.length ? C.L : C.M; ctx.fillRect(W / 2 - 50, BAR + 14, 100, 34);
-      api.txt('UNDO', W / 2, BAR + 38, 12, C.K, 'center');
+      // Bottom bar, light so everything on it is easy to see: finished runs, UNDO, and the deck.
+      ctx.fillStyle = C.L; ctx.fillRect(PX, BAR + 4, PW, PB - BAR - 4);
+      ctx.fillStyle = C.K; ctx.fillRect(PX, BAR + 4, PW, 3);
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = C.K; ctx.fillRect(PX + 10 + i * 15, BAR + 20, 12, 22);
+        if (i >= g.runs) { ctx.fillStyle = C.L; ctx.fillRect(PX + 12 + i * 15, BAR + 22, 8, 18); }
+      }
+      ctx.fillStyle = C.K; ctx.fillRect(W / 2 - 50, BAR + 14, 100, 36);
+      ctx.fillStyle = g.history.length ? C.D : C.M; ctx.fillRect(W / 2 - 47, BAR + 17, 94, 30);
+      api.txt('UNDO', W / 2, BAR + 38, 11, C.L, 'center');
+      // The deck: one small card back for each deal left, with a label and the count beside it.
       const deals = g.stock.length / 10;
-      for (let i = 0; i < deals; i++) card(PX + PW - 56 - i * 8, BAR + 8, { up: false }, false);
-      if (!deals) api.txt('EMPTY', PX + PW - 40, BAR + 38, 9, C.L, 'center');
+      for (let i = deals - 1; i >= 0; i--) cardBack(PX + PW - 40 - i * 6, BAR + 12, 30, 42);
+      const lx = PX + PW - 40 - Math.max(0, deals - 1) * 6 - 34;
+      if (deals) { api.txt('DEAL', lx, BAR + 31, 9, C.K, 'center'); api.txt('x' + deals, lx, BAR + 47, 9, C.D, 'center'); }
+      else api.txt('NO CARDS LEFT', PX + PW - 74, BAR + 38, 8, C.D, 'center');
       for (const p of g.pops) api.txt(p.s, Math.min(W - 50, Math.max(50, p.x)), p.y - (60 - p.t), 16, C.K, 'center');
       if (g.msg) { ctx.fillStyle = C.K; ctx.fillRect(40, PY + 300, W - 80, 40); api.txt(g.msg.s, W / 2, PY + 326, 11, C.L, 'center'); }
     },
