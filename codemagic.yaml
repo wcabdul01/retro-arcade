@@ -142,7 +142,13 @@ workflows:
           import json, os, re, textwrap, time, urllib.request, urllib.error
           import jwt
           # The key can arrive with its line breaks flattened; rebuild the framing.
-          raw = os.environ["APP_STORE_CONNECT_PRIVATE_KEY"].replace(chr(92) + "n", chr(10))
+          raw = os.environ["APP_STORE_CONNECT_PRIVATE_KEY"]
+          # Codemagic may hand the key over as "@file:<path>" or "@env:<name>".
+          if raw.startswith("@file:"):
+              raw = open(os.path.expanduser(raw[6:])).read()
+          elif raw.startswith("@env:"):
+              raw = os.environ[raw[5:]]
+          raw = raw.replace(chr(92) + "n", chr(10))
           b64 = re.sub(r"\s+", "", re.sub(r"-----[A-Z ]+-----", "", raw))
           pem = chr(10).join(["-----BEGIN PRIVATE KEY-----"] + textwrap.wrap(b64, 64) + ["-----END PRIVATE KEY-----", ""])
           token = jwt.encode(
