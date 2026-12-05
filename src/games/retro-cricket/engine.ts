@@ -432,8 +432,10 @@ let firstMatch = false;
 // Only for players who have never finished a Cricket match (hooks.played) and never picked OVERS.
 try { firstMatch = !localStorage.getItem('ra-cricket-overs') && !localStorage.getItem('ra-cricket-played') && (hooks.played ? hooks.played() === 0 : true); } catch (e) {}
 if (firstMatch) G.overs = 2;
+// The player's OVERS choice, or the default: 2 for a very first match, then 5.
+function prefOvers() { let o = 0; try { o = +(localStorage.getItem('ra-cricket-overs') || 0); } catch (e) {} return o === 2 || o === 5 || o === 10 ? o : firstMatch ? 2 : 5; }
 const CUP_KEY = 'ra-cricket-cup';
-function saveCup() { try { localStorage.setItem(CUP_KEY, JSON.stringify({ you: G.you, slots: G.slots, qf: G.qf, sf: G.sf, round: G.round, overs: G.overs, diff: diffName })); } catch (e) {} }
+function saveCup(round = G.round) { try { localStorage.setItem(CUP_KEY, JSON.stringify({ you: G.you, slots: G.slots, qf: G.qf, sf: G.sf, round, overs: G.overs, diff: diffName })); } catch (e) {} }
 function clearCup() { try { localStorage.removeItem(CUP_KEY); } catch (e) {} }
 function savedCup() { try { const c = JSON.parse(localStorage.getItem(CUP_KEY) || 'null'); return c && Array.isArray(c.slots) && c.slots.length === 8 && c.round >= 0 && c.round <= 2 ? c : null; } catch (e) { return null; } }
 const DIFFS = ['EASY', 'NORMAL', 'HARD'];
@@ -694,9 +696,13 @@ function renderField() {
 }
 
 /* ---------- menus (panels) ---------- */
-function panel(p) { G.panel = Object.assign({ sel: 0, lines: [], opts: [] }, p); G.scr = 'panel'; }
+// A card that opens straight out of play ignores A for half a second, so mashing the
+// button as the match ends cannot press its first option (which may start an ad).
+function panel(p) { G.panel = Object.assign({ sel: 0, lines: [], opts: [], at: blink, fromPlay: G.scr === 'play' || G.scr === 'pens' }, p); G.scr = 'panel'; }
 function mainMenu() {
   if (G.superOver) { G.overs = G.superOver.overs; G.maxW = G.superOver.maxW; G.superOver = null; }
+  // A resumed cup plays at its own length; back here the player's setting applies again.
+  G.overs = prefOvers();
   G.inn = []; G.coin = null; G.paused = false; G.fx.cel = 0;
   const sc = savedCup();
   panel({ kind: 'title', back: () => hooks.exit(), opts: [
@@ -781,13 +787,16 @@ function endMatch() {
   if (so) lines.push(`MATCH TIED ${so.score}`);
   let opts;
   if (G.mode === 'cup') {
+    // A won round is saved at once, so closing the app on the result card does not replay it.
+    if (won && G.round < 2) saveCup(G.round + 1);
     if (won) opts = [G.round < 2 ? { label: 'NEXT ROUND', fn: () => afterAd(hooks.adBreak, () => { G.round++; bracket(); }) } : { label: 'LIFT THE CUP', fn: champion }];
     else { clearCup(); lines.push(`OUT IN THE ${['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round]}`); opts = [replayOpt(), { label: 'MAIN MENU', fn: () => afterAd(hooks.leaveResult, mainMenu) }]; }
   } else opts = [{ label: 'PLAY AGAIN', fn: () => afterAd(hooks.adBreak, () => startQuick(G.you)) }, { label: 'MAIN MENU', fn: () => afterAd(hooks.leaveResult, mainMenu) }];
   const myRuns = so ? so.runs : (A.team === G.you ? A : B).runs;
   if (hooks.canShare()) opts.push({ label: 'SHARE SCORE', fn: () => hooks.share(myRuns) });
   G.phase = 'over';
-  if (firstMatch) { firstMatch = false; try { localStorage.setItem('ra-cricket-played', '1'); if (G.overs === 2 && !localStorage.getItem('ra-cricket-overs')) G.overs = 5; } catch (e) {} }
+  // A cup keeps its length to the end; the OVERS setting comes back at the main menu.
+  if (firstMatch) { firstMatch = false; try { localStorage.setItem('ra-cricket-played', '1'); } catch (e) {} if (G.mode !== 'cup') G.overs = prefOvers(); }
   hooks.matchOver(myRuns, () => panel({ title: won ? 'YOU WIN!' : 'YOU LOSE', kind: 'card', lines, opts }), diffName !== 'EASY');
 }
 // Knocked out of a cup: a rewarded video replays the same round (the cup
@@ -1050,6 +1059,7 @@ function btn(id) {
   if (G.help) { G.help = false; tone(600, .03); return; }
   if (G.scr === 'panel') {
     const p = G.panel;
+    if (id === 'A' && p.fromPlay && blink - p.at < 500) return;
     if (id === 'A' && p.opts.length) { tone(880, .04); p.opts[p.sel].fn(); }
     else if (id === 'B' && p.back) p.back();
     return;

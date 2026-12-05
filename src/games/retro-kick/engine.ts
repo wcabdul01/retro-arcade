@@ -114,7 +114,7 @@ const dif = () => DIFF[diffName];
 let cups = 0; try { cups = +(localStorage.getItem('ra-football-cups') || 0); } catch (e) {}
 cups = Math.max(cups, hooks.cups());
 const CUP_KEY = 'ra-football-cup';
-function saveCup() { try { localStorage.setItem(CUP_KEY, JSON.stringify({ you: G.you, slots: G.slots, qf: G.qf, sf: G.sf, round: G.round, len: G.len, diff: diffName })); } catch (e) {} }
+function saveCup(round = G.round) { try { localStorage.setItem(CUP_KEY, JSON.stringify({ you: G.you, slots: G.slots, qf: G.qf, sf: G.sf, round, len: G.len, diff: diffName })); } catch (e) {} }
 function clearCup() { try { localStorage.removeItem(CUP_KEY); } catch (e) {} }
 function savedCup() { try { const c = JSON.parse(localStorage.getItem(CUP_KEY) || 'null'); return c && Array.isArray(c.slots) && c.slots.length === 8 && c.round >= 0 && c.round <= 2 ? c : null; } catch (e) { return null; } }
 
@@ -475,8 +475,12 @@ function pensUpdate(dt) {
 }
 
 /* ---------- menus ---------- */
-function panel(p) { G.panel = Object.assign({ sel: 0, lines: [], opts: [] }, p); G.scr = 'panel'; }
+// A card that opens straight out of play ignores A for half a second, so mashing the
+// button as the match ends cannot press its first option (which may start an ad).
+function panel(p) { G.panel = Object.assign({ sel: 0, lines: [], opts: [], at: blink, fromPlay: G.scr === 'play' || G.scr === 'pens' }, p); G.scr = 'panel'; }
 function mainMenu() {
+  // A resumed cup plays at its own length; back here the player's setting applies again.
+  let l = 0; try { l = +(localStorage.getItem('ra-football-len') || 0); } catch (e) {} G.len = l === 2 || l === 3 || l === 5 ? l : 3;
   G.paused = false; G.cel = 0; G.pens = null; makePlayers(); kickoff(0); G.pause = 0;
   const sc = savedCup();
   panel({ kind: 'title', back: () => hooks.exit(), opts: [
@@ -503,6 +507,8 @@ function endMatch() {
   result > 0 ? tune([523, 659, 784, 1046, 1318], .13) : result < 0 ? tune([392, 349, 330, 262], .17) : tone(500, .2);
   let opts;
   if (G.mode === 'cup') {
+    // A won round is saved at once, so closing the app on the result card does not replay it.
+    if (result > 0 && G.round < 2) saveCup(G.round + 1);
     if (result > 0) opts = [G.round < 2 ? { label: 'NEXT ROUND', fn: () => afterAd(hooks.adBreak, () => { G.round++; bracket(); }) } : { label: 'LIFT THE CUP', fn: champion }];
     else { clearCup(); lines.push(`OUT IN THE ${['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'][G.round]}`); opts = [replayOpt(), { label: 'MAIN MENU', fn: () => afterAd(hooks.leaveResult, mainMenu) }]; }
   } else opts = [{ label: 'PLAY AGAIN', fn: () => afterAd(hooks.adBreak, () => startQuick(G.you)) }, { label: 'MAIN MENU', fn: () => afterAd(hooks.leaveResult, mainMenu) }];
@@ -833,7 +839,7 @@ function menuDir(dx, dy) {
 function btn(id) {
   unlock();
   if (G.help) { G.help = false; tone(600, .03); return; }
-  if (G.scr === 'panel') { const p = G.panel; if (id === 'A' && p.opts.length) { tone(880, .04); p.opts[p.sel].fn(); } else if (id === 'B' && p.back) p.back(); return; }
+  if (G.scr === 'panel') { const p = G.panel; if (id === 'A' && p.fromPlay && blink - p.at < 500) return; if (id === 'A' && p.opts.length) { tone(880, .04); p.opts[p.sel].fn(); } else if (id === 'B' && p.back) p.back(); return; }
   if (G.scr === 'pens') {
     const pn = G.pens;
     if (id === 'A' && pn.turn === 0 && pn.phase === 'aim') pensShoot();
