@@ -43,7 +43,7 @@ export class DifficultyScene extends Phaser.Scene {
     });
 
     // On-screen way back to the lobby (iOS and web have no back button).
-    createButton(this, GAME_WIDTH / 2, BUTTONS_START_Y + OFFSET_Y + DIFFICULTIES.length * BUTTON_GAP + BACK_GAP, "BACK", () => {
+    createButton(this, GAME_WIDTH / 2, BUTTONS_START_Y + OFFSET_Y + DIFFICULTIES.length * BUTTON_GAP + BACK_GAP, "MAIN MENU", () => {
       this.scene.start("Hub");
     });
   }

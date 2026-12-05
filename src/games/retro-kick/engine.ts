@@ -45,11 +45,11 @@ const whistle = (n = 1) => { for (let i = 0; i < n; i++) { tone(2100, .18, 'sine
 function txt(s, px, py, size = 12, col = K, align = 'center') { x.font = `${size}px ${FONT}`; x.fillStyle = col; x.textAlign = align; x.textBaseline = 'middle'; x.fillText(s, px, py); }
 function txtS(s, px, py, size, align = 'center') { txt(s, px + 3, py + 3, size, D, align); txt(s, px, py, size, K, align); }
 function box(px, py, w, h, fill, stroke = K, lw = 3) { if (fill) { x.fillStyle = fill; x.fillRect(px, py, w, h); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = lw; x.strokeRect(px, py, w, h); } }
+// Same look as the buttons in every other menu: dark with light text; the chosen one is darkest.
 function button(r, on, label, extra) {
-  if (!on) { x.fillStyle = D; x.fillRect(r.x + 3, r.y + 3, r.w, r.h); }
-  box(r.x, r.y, r.w, r.h, on ? K : L, K, 3);
+  box(r.x, r.y, r.w, r.h, on ? K : D, K, 4);
   if (on) { x.fillStyle = L; x.beginPath(); x.moveTo(r.x + 12, r.y + r.h / 2 - 6); x.lineTo(r.x + 20, r.y + r.h / 2); x.lineTo(r.x + 12, r.y + r.h / 2 + 6); x.fill(); }
-  if (extra) extra(on ? L : K); else txt(label, r.x + r.w / 2, r.y + r.h / 2 + 1, 13, on ? L : K);
+  if (extra) extra(L); else txt(label, r.x + r.w / 2, r.y + r.h / 2 + 1, 12, L);
 }
 function pips(n, px, py, col) { for (let i = 0; i < 5; i++) { x.fillStyle = col; if (i < n) x.fillRect(px + i * 10, py, 7, 7); else { x.strokeStyle = col; x.lineWidth = 1.5; x.strokeRect(px + i * 10 + .75, py + .75, 5.5, 5.5); } } }
 
@@ -688,9 +688,17 @@ function drawControls(aL, bL, hint) {
 function drawTop(title) {
   if (title) txt(title, 220, 37, 10);
 }
-function optRects(n, h = 50, gap = 62, bottom = 770) { const top = bottom - (n - 1) * gap - h; return Array.from({ length: n }, (_, i) => ({ x: 60, y: top + i * gap, w: 360, h })); }
+// Menu buttons are 260 wide like every other menu; only the team list (flag, name, ratings) is wider.
+function optRects(n, h = 50, gap = 62, bottom = 770, w = 260) { const top = bottom - (n - 1) * gap - h; return Array.from({ length: n }, (_, i) => ({ x: 240 - w / 2, y: top + i * gap, w, h })); }
 // The team list is taller and sits just under its heading (rows of 52 every 62).
-function panelRects() { const p = G.panel; return p.kind === 'teams' ? optRects(p.opts.length, 52, 62, 728) : optRects(p.opts.length); }
+// Main menu: name, sub-line and buttons form one block centred between the top buttons and the controls.
+function menuTitleY(n) { const listH = (n - 1) * 62 + 50; return Math.round(460 - (122 + listH) / 2 + 30); }
+function panelRects() {
+  const p = G.panel, n = p.opts.length;
+  if (p.kind === 'teams') return optRects(n, 52, 62, 728, 360);
+  if (p.kind === 'title') return optRects(n, 50, 62, menuTitleY(n) + 92 + (n - 1) * 62 + 50);
+  return optRects(n);
+}
 function titleBlock(t, y = 104) { txtS(t, 240, y, t.length > 14 ? 16 : 20); x.fillStyle = D; x.fillRect(110, y + 22, 260, 3); }
 function scoreCard(y) {
   box(60, y, 360, 112, L, K, 3);
@@ -725,13 +733,10 @@ function drawPanel() {
   const p = G.panel, rects = panelRects();
   drawTop('');
   if (p.kind === 'title') {
-    txt('RETRO', 242, 82, 18, D); txt('RETRO', 240, 80, 18, K);
-    txt('KICK', 243, 125, 38, D); txt('KICK', 240, 122, 38, K);
-    renderTitleScene();
-    const w = 156, h = Math.round(w * BH / BW), px = 240 - w / 2, py = 166;
-    x.imageSmoothingEnabled = false; x.drawImage(BUF, px, py, w, h); x.imageSmoothingEnabled = true;
-    box(px - 4, py - 4, w + 8, h + 8, null, K, 3);
-    txt(`CUPS WON ${cups}`, 240, py + h + 22, 9, D);
+    // The same plain menu as every other game: name, one line under it, then the buttons.
+    const ty = menuTitleY(p.opts.length);
+    txt('RETRO KICK', 240, ty, 20, K);
+    txt(`CUPS WON ${cups}`, 240, ty + 38, 11, D);
   } else {
     // The heading, picture and text sit as one block, centred in the space
     // above the buttons, so no screen has a hole in the middle.

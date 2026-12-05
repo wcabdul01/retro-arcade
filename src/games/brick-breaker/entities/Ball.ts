@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { BALL, BB_COLORS } from "../config";
 import { Paddle } from "./Paddle";
+import { PLAYFIELD_X, PLAYFIELD_RIGHT } from "../../../ui/controlLayout";
 
 export class Ball extends Phaser.GameObjects.Arc {
   speed = BALL.BASE_SPEED;
@@ -25,10 +26,9 @@ export class Ball extends Phaser.GameObjects.Arc {
 
   followPaddle(paddle: Paddle): void {
     if (!this.stuck) return;
-    (this.body as Phaser.Physics.Arcade.Body).reset(
-      paddle.x + this.stuckOffsetX,
-      paddle.y - paddle.height / 2 - this.height / 2
-    );
+    // Kept inside the play area even when the paddle is against a wall.
+    const x = Phaser.Math.Clamp(paddle.x + this.stuckOffsetX, PLAYFIELD_X + this.width / 2, PLAYFIELD_RIGHT - this.width / 2);
+    (this.body as Phaser.Physics.Arcade.Body).reset(x, paddle.y - paddle.height / 2 - this.height / 2);
   }
 
   launch(): void {

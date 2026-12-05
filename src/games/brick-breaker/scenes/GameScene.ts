@@ -126,7 +126,9 @@ export class GameScene extends Phaser.Scene {
         ball.followPaddle(this.paddle);
       } else {
         ball.clampToPlayfield(PLAYFIELD_X, PLAYFIELD_RIGHT, PLAYFIELD_Y);
-        if (ball.y - BALL.RADIUS > PLAYFIELD_BOTTOM) {
+        // Lost the moment it touches the bottom line (it is below the paddle by then),
+        // so the ball is never drawn outside the play area.
+        if (ball.y + BALL.RADIUS >= PLAYFIELD_BOTTOM) {
           this.handleBallLost(ball);
         }
       }

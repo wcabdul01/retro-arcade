@@ -202,11 +202,12 @@ export class GameScene extends Phaser.Scene {
     }
     for (let i = this.playerBullets.length - 1; i >= 0; i--) {
       const b = this.playerBullets[i];
-      if (b.y < PLAYFIELD_Y) this.removeBullet(b);
+      // Removed when its tip reaches the frame, so no shot is drawn outside the play area.
+      if (b.y - b.height / 2 <= PLAYFIELD_Y) this.removeBullet(b);
     }
     for (let i = this.invaderBullets.length - 1; i >= 0; i--) {
       const b = this.invaderBullets[i];
-      if (b.y > PLAYFIELD_BOTTOM) this.removeBullet(b);
+      if (b.y + b.height / 2 >= PLAYFIELD_BOTTOM) this.removeBullet(b);
     }
   }
 

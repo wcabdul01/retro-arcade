@@ -25,6 +25,8 @@ export class Paddle extends Phaser.GameObjects.Rectangle {
     const clampedWidth = Phaser.Math.Clamp(PADDLE.WIDTH * factor, PADDLE.MIN_WIDTH, PADDLE.MAX_WIDTH);
     this.setSize(clampedWidth, this.height);
     (this.body as Phaser.Physics.Arcade.Body).setSize(clampedWidth, this.height);
+    // A paddle that grows while at the wall must stay inside the play area.
+    this.moveTo(this.x);
   }
 
   resetWidth(): void {

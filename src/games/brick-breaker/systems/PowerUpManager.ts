@@ -43,7 +43,8 @@ export class PowerUpManager {
   update(screenHeight: number): void {
     for (let i = this.powerUps.length - 1; i >= 0; i--) {
       const p = this.powerUps[i];
-      if (p.y > screenHeight + 40) {
+      // Gone as soon as it reaches the bottom line, so it is never drawn below the play area.
+      if (p.y + p.height / 2 >= screenHeight) {
         this.powerUps.splice(i, 1);
         p.destroy();
       }

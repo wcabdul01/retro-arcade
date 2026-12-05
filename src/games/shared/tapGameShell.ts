@@ -160,17 +160,19 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
     }
     return [];
   }
-  const BTN_W = 340, BTN_H = 64, BTN_GAP = 18;
+  // Buttons match the menus in the rest of the app: dark, light text, 56 high, one every 70.
+  const BTN_W = 260, BTN_H = 56, BTN_GAP = 14;
+  // Title screen: name, BEST line and buttons as one block centred on the screen (same as the level pickers).
+  function titleLayout() { const n = buttons().length, h = 178 + (n - 1) * 70, off = Math.round((H - h) / 2 - 110); return { title: 140 + off, sub: 178 + off, top: 232 + off }; }
   function buttonRects(top) { return buttons().map((b, i) => ({ x: (W - BTN_W) / 2, y: top + i * (BTN_H + BTN_GAP), w: BTN_W, h: BTN_H, b })); }
-  function buttonsTop() { return scr === 'title' ? (spec.option ? 620 : 640) : scr === 'second' ? 560 : 600; }
+  function buttonsTop() { return scr === 'title' ? titleLayout().top : scr === 'second' ? 560 : 600; }
 
   function drawButtons() {
     buttonRects(buttonsTop()).forEach((r, i) => {
       const on = i === sel;
-      if (!on) { ctx.fillStyle = C.D; ctx.fillRect(r.x + 4, r.y + 4, r.w, r.h); }
-      ctx.fillStyle = on ? C.K : C.M; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.fillStyle = on ? C.K : C.D; ctx.fillRect(r.x, r.y, r.w, r.h);
       ctx.strokeStyle = C.K; ctx.lineWidth = 4; ctx.strokeRect(r.x, r.y, r.w, r.h);
-      txt(r.b[0], W / 2, r.y + r.h / 2 + 8, 15, on ? C.L : C.K, 'center');
+      txt(r.b[0], W / 2, r.y + r.h / 2 + 6, 12, C.L, 'center');
     });
   }
   function panel(y, h) {
@@ -240,9 +242,10 @@ export function createTapGame(canvas: HTMLCanvasElement, hooks: EngineHooks, spe
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = C.L; ctx.fillRect(0, 0, W, H);
     if (scr === 'title' || !game) {
-      spec.titleArt(t, api);
-      txt(spec.title, W / 2, 170, 30, C.K, 'center');
-      txt('BEST ' + pad(best), W / 2, 220, 14, C.D, 'center');
+      // A plain menu, the same in every game: no moving picture behind it.
+      const tl = titleLayout();
+      txt(spec.title, W / 2, tl.title + 8, 20, C.K, 'center');
+      txt('BEST ' + pad(best), W / 2, tl.sub + 5, 11, C.D, 'center');
       drawButtons();
     } else {
       ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();
