@@ -65,8 +65,8 @@ async function freshAds(initResult: Promise<{ available: boolean }> = Promise.re
   lp.showInterstitial.mockReset();
   lp.showRewarded.mockReset();
   adDisplayed = null;
-  lp.addListener.mockReset().mockImplementation((_name: string, fn: () => void) => {
-    adDisplayed = fn;
+  lp.addListener.mockReset().mockImplementation((name: string, fn: () => void) => {
+    if (name === "adDisplayed") adDisplayed = fn;
     return Promise.resolve({ remove: () => Promise.resolve() });
   });
   Ads = (await import("./AdsManager")).AdsManager;

@@ -6,13 +6,14 @@ import { AdsManager } from "./AdsManager";
 import { EventBus } from "./EventBus";
 
 // The one-time "Remove Ads" purchase: Google Play Billing on the Play build,
-// Huawei IAP on the AppGallery build (android/app/src/{play,huawei}/java).
+// Huawei IAP on the AppGallery build (android/app/src/{play,huawei}/java),
+// Apple in-app purchase on iOS (ios/App/App/BillingPlugin.swift).
 // Owning it sets SaveData.noAdsPurchased, which turns off every ad -- banner,
 // full-screen and the "watch an ad for a reward" options (AdsManager.isAdFree).
 // The store is the record of the purchase: restoreAtLaunch() re-reads it on
 // every launch, so a reinstall gets it back and a refund takes it away.
 
-/** Same ID in Play Console and AppGallery Connect. */
+/** Same ID in Play Console, AppGallery Connect and App Store Connect. */
 export const REMOVE_ADS_PRODUCT_ID = "remove_ads";
 export const AD_FREE_CHANGED = "adFreeChanged";
 
@@ -31,9 +32,9 @@ class PurchasesImpl {
   private offeredThisSession = false;
   private listener: Promise<PluginListenerHandle> | null = null;
 
-  /** Purchases only exist in the Android builds (the iOS build has no ads). */
+  /** Purchases exist in the phone builds, not in the web build. */
   get isSupported(): boolean {
-    return Capacitor.getPlatform() === "android";
+    return Capacitor.isNativePlatform();
   }
 
   /** Store-formatted price ("$9.99", "€10,99"...), or "" until known. */
@@ -78,11 +79,13 @@ class PurchasesImpl {
       .catch(() => undefined);
   }
 
-  /** Asks the store what this account owns. Returns whether the player owns Remove Ads. */
-  async restore(registry: Phaser.Data.DataManager): Promise<{ owned: boolean; checked: boolean }> {
+  /** Asks the store what this account owns. Returns whether the player owns
+   * Remove Ads. `userAsked` is the RESTORE PURCHASES button: on iOS that one
+   * may ask the player to sign in to the App Store, a launch check never does. */
+  async restore(registry: Phaser.Data.DataManager, userAsked = false): Promise<{ owned: boolean; checked: boolean }> {
     if (!this.isSupported) return { owned: false, checked: false };
     try {
-      const { owned, pending, checked } = await Billing.restore({ productId: REMOVE_ADS_PRODUCT_ID });
+      const { owned, pending, checked } = await Billing.restore({ productId: REMOVE_ADS_PRODUCT_ID, sync: userAsked });
       if (owned) {
         await this.setOwned(registry, true);
       } else if (checked && !pending) {

@@ -6,14 +6,14 @@ import type { GameId } from "../hub/gameRegistry";
  * Firebase Analytics events, so Google Ads can count players who actually
  * play (not just installs) and aim the campaign at them.
  *
- * Android only (the web build and the QA harness skip it). Every call is
+ * Phone builds only (the web build and the QA harness skip it). Every call is
  * fire-and-forget: analytics must never slow a tap or break a game.
  *
  * Key events for Google Ads (mark them in Firebase > Key events):
  *  - first_game_finished: the player finished their first ever game.
  *  - third_game_finished: the player came back for a third game.
  */
-const enabled = Capacitor.getPlatform() === "android";
+const enabled = Capacitor.isNativePlatform();
 
 function log(name: string, params: Record<string, string | number> = {}): void {
   if (!enabled) return;

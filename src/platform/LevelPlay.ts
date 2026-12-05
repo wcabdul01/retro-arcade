@@ -5,7 +5,7 @@ export type RewardKind = "continue" | "hints" | "undos";
 
 // Bridges to android/app/src/ads/java/com/retroarcade/app/LevelPlayPlugin.java --
 // a hand-written native plugin, since no maintained Capacitor plugin for
-// Unity LevelPlay exists. iOS has no counterpart yet (see AdsManager.ts).
+// Unity LevelPlay exists. The iOS counterpart is ios/App/App/LevelPlayPlugin.swift.
 /** Google consent (UMP) answer; applies is true only for EEA/UK/CH players. */
 export interface ConsentResult {
   applies: boolean;
@@ -29,7 +29,7 @@ export interface LevelPlayPlugin {
   /** Resolves { rewarded: true } only if the user watched to completion. */
   showRewarded(options: { kind: RewardKind }): Promise<{ rewarded: boolean }>;
   /** Fired when a full-screen ad is actually on screen (also translucent ones). */
-  addListener(eventName: "adDisplayed", listener: () => void): Promise<PluginListenerHandle>;
+  addListener(eventName: "adDisplayed" | "adClosed", listener: () => void): Promise<PluginListenerHandle>;
 }
 
 export const LevelPlay = registerPlugin<LevelPlayPlugin>("LevelPlay");

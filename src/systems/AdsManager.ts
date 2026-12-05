@@ -15,8 +15,8 @@ import { LevelPlay, type RewardKind } from "../platform/LevelPlay";
 // used for unsupported platforms, so a build without credentials is safe,
 // not broken.
 //
-// iOS has no equivalent native plugin yet, so isSupported gates on the
-// Android platform specifically -- the iOS build ships ad-free for now.
+// iOS has the same plugin written in Swift (ios/App/App/LevelPlayPlugin.swift),
+// so ads run on both phone platforms and never in the web build.
 
 const INTERSTITIAL_MIN_INTERVAL_MS = 60_000;
 // No full-screen ad before this many finished games (lifetime).
@@ -48,7 +48,7 @@ class AdsManagerImpl {
   private consentApplies = false;
 
   private get isSupported(): boolean {
-    return Capacitor.getPlatform() === "android" && !this.adFree;
+    return Capacitor.isNativePlatform() && !this.adFree;
   }
 
   /** True once the player owns Remove Ads. Scenes check it to word their
@@ -116,6 +116,9 @@ class AdsManagerImpl {
     this.listening = true;
     try {
       void LevelPlay.addListener?.("adDisplayed", () => this.noteAdOnScreen())?.catch?.(() => undefined);
+      // iOS only: an ad there is a screen inside the app, so the app never
+      // goes to the background and back; native reports the close instead.
+      void LevelPlay.addListener?.("adClosed", () => this.noteAppActive())?.catch?.(() => undefined);
     } catch {
       // Older native build without the event: the background signal still works.
     }
@@ -136,7 +139,7 @@ class AdsManagerImpl {
   async hideBanner(): Promise<void> {
     // Not gated on isSupported/adFree: this must still be able to dismiss a
     // banner that was already showing before the player purchased ad-free.
-    if (Capacitor.getPlatform() !== "android" || !this.bannerVisible) return;
+    if (!Capacitor.isNativePlatform() || !this.bannerVisible) return;
     try {
       await LevelPlay.hideBanner();
       this.bannerVisible = false;

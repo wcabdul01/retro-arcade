@@ -1,6 +1,6 @@
 require_relative '../../node_modules/@capacitor/ios/scripts/pods_helpers'
 
-platform :ios, '13.0'
+platform :ios, '15.0'
 use_frameworks!
 
 # workaround to avoid Xcode caching of Pods that requires
@@ -22,9 +22,27 @@ def capacitor_pods
   pod 'CapacitorShare', :path => '../../node_modules/@capacitor/share'
 end
 
+# Google takes part in the ads only when the build has an AdMob app ID for
+# iOS (ADMOB_IOS_APP_ID, see codemagic.yaml): Google's SDK stops the app at
+# launch if that ID is missing from Info.plist, so without one it is left out.
+admob_enabled = !ENV['ADMOB_IOS_APP_ID'].to_s.strip.empty?
+
 target 'App' do
   capacitor_pods
-  # Add your Pods here
+
+  # The Capacitor Firebase plugin leaves the Firebase SDK itself to the app.
+  pod 'CapacitorFirebaseAnalytics/Analytics', :path => '../../node_modules/@capacitor-firebase/analytics'
+
+  # Unity LevelPlay (see App/LevelPlayPlugin.swift). Adapter and network SDK
+  # versions come from LevelPlay's "Mediation networks for iOS" table; bump
+  # them together.
+  pod 'IronSourceSDK', '9.8.0.0'
+  pod 'IronSourceUnityAdsAdapter', '5.14.0.0'
+  if admob_enabled
+    pod 'IronSourceAdMobAdapter', '5.20.0.0'
+    # Google's consent message for EEA/UK/CH players.
+    pod 'GoogleUserMessagingPlatform', '3.1.0'
+  end
 end
 
 post_install do |installer|

@@ -78,7 +78,7 @@ const BANNERS_ON = false;
  * banner ad would otherwise sit on or too near the EXIT button. */
 function layoutOffsetY(): number {
   // Banners are off for now (1.6.1), so the lobby is simply centred.
-  if (!BANNERS_ON || Capacitor.getPlatform() !== "android" || AdsManager.isAdFree) return CENTERED_OFFSET_Y;
+  if (!BANNERS_ON || !Capacitor.isNativePlatform() || AdsManager.isAdFree) return CENTERED_OFFSET_Y;
   const limit = gameYAboveScreenBottom(BANNER_HEIGHT_PX + BANNER_CLEARANCE_PX);
   const highest = CONTENT_MARGIN - CONTENT_TOP + 4;
   return Math.max(highest, Math.min(CENTERED_OFFSET_Y, limit - CONTENT_BOTTOM));

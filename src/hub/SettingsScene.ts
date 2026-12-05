@@ -181,7 +181,7 @@ export class SettingsScene extends Phaser.Scene {
     if (this.busy) return;
     this.busy = true;
     this.setStatus("Checking...");
-    const { owned, checked } = await Purchases.restore(this.registry);
+    const { owned, checked } = await Purchases.restore(this.registry, true);
     this.busy = false;
     this.setStatus(owned ? "Ads removed" : checked ? "No purchases found" : "Store unavailable, try later");
   }

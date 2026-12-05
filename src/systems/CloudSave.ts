@@ -8,15 +8,16 @@ import { EventBus } from "./EventBus";
 // copy is always written first (WebAdapter), and the cloud copy follows a
 // moment later. At launch the two are merged (best scores, furthest levels),
 // so a reinstall or a new phone gets everything back once the player is
-// signed in to Play Games. With no Play Games plugin in the build (Huawei,
-// web, or no project ID yet) every call is a quiet no-op.
+// signed in to Play Games. On iOS the same plugin name stores the save in the
+// player's iCloud (ios/App/App/PlayGamesPlugin.swift). With no plugin in the
+// build (Huawei, web, or no project ID yet) every call is a quiet no-op.
 
 const PUSH_DELAY_MS = 2_000;
 
 export const SAVE_DATA_CHANGED = "saveDataChanged";
 
 class CloudSaveImpl {
-  private available = Capacitor.getPlatform() === "android";
+  private available = Capacitor.isNativePlatform();
   private synced = false;
   private queued: CloudData | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;

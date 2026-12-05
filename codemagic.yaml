@@ -1,7 +1,7 @@
 # Codemagic CI: builds, signs and uploads the iOS app to App Store Connect /
 # TestFlight from a cloud Mac -- no local Mac/Xcode needed. Setup steps are in
-# tools/store-assets/apple-huawei-setup.md. Started manually from the
-# Codemagic dashboard (no push triggers).
+# tools/store-assets/ios-release.md. Started manually from the Codemagic
+# dashboard (no push triggers).
 workflows:
   ios-release:
     name: iOS release (TestFlight)
@@ -12,6 +12,17 @@ workflows:
       # Codemagic > Team settings > Integrations > Developer Portal.
       app_store_connect: Retro Arcade ASC key
     environment:
+      groups:
+        # Codemagic > App settings > Environment variables, group "retro_ios".
+        # None of these are in the repository (same rule as
+        # android/levelplay.properties). All are optional: a missing value
+        # just switches that part off, the build still works.
+        #   LEVELPLAY_IOS_APP_KEY, LEVELPLAY_IOS_INTERSTITIAL,
+        #   LEVELPLAY_IOS_REWARDED_CONTINUE, LEVELPLAY_IOS_REWARDED_HINTS,
+        #   LEVELPLAY_IOS_REWARDED_UNDOS, LEVELPLAY_IOS_BANNER,
+        #   LEVELPLAY_IOS_TEST_SUITE (true = open LevelPlay's test screen),
+        #   ADMOB_IOS_APP_ID (ca-app-pub-...~...; adds Google + EU consent).
+        - retro_ios
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.retroarcade.app
@@ -26,6 +37,32 @@ workflows:
     scripts:
       - name: Install dependencies
         script: npm ci
+      - name: Check the Firebase config file is real
+        script: |
+          # ios/App/App/GoogleService-Info.plist comes from Firebase console >
+          # Project settings > iOS app. Without a real one the app stops at launch.
+          if ! /usr/libexec/PlistBuddy -c "Print :GOOGLE_APP_ID" ios/App/App/GoogleService-Info.plist >/dev/null 2>&1; then
+            echo "GoogleService-Info.plist is missing or is still the placeholder."
+            exit 1
+          fi
+      - name: Write ad settings into Info.plist
+        script: |
+          PLIST=ios/App/App/Info.plist
+          put() {
+            # put <Info.plist key> <value>; an empty value is skipped.
+            if [ -n "$2" ]; then
+              /usr/libexec/PlistBuddy -c "Delete :$1" "$PLIST" 2>/dev/null || true
+              /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$PLIST"
+            fi
+          }
+          put LevelPlayAppKey "${LEVELPLAY_IOS_APP_KEY:-}"
+          put LevelPlayInterstitialAdUnitId "${LEVELPLAY_IOS_INTERSTITIAL:-}"
+          put LevelPlayRewardedContinueAdUnitId "${LEVELPLAY_IOS_REWARDED_CONTINUE:-}"
+          put LevelPlayRewardedHintsAdUnitId "${LEVELPLAY_IOS_REWARDED_HINTS:-}"
+          put LevelPlayRewardedUndosAdUnitId "${LEVELPLAY_IOS_REWARDED_UNDOS:-}"
+          put LevelPlayBannerAdUnitId "${LEVELPLAY_IOS_BANNER:-}"
+          put LevelPlayTestSuite "${LEVELPLAY_IOS_TEST_SUITE:-}"
+          put GADApplicationIdentifier "${ADMOB_IOS_APP_ID:-}"
       - name: Build web bundle and sync iOS project
         script: |
           npm run build
@@ -46,6 +83,7 @@ workflows:
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
     publishing:
       app_store_connect:
         auth: integration
