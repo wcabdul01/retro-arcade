@@ -9,7 +9,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.retroarcade.app</string>
+	<string>com.retroarcadegames.app</string>
 	<key>PROJECT_ID</key>
 	<string>retro-arcade-65dcd</string>
 	<key>STORAGE_BUCKET</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:733921041762:ios:55996a4b49bbd8298e203b</string>
+	<string>1:733921041762:ios:b88139b081df536d8e203b</string>
 </dict>
 </plist>
