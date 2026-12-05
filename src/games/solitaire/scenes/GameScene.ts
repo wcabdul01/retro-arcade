@@ -25,6 +25,10 @@ import { AdsManager } from "../../../systems/AdsManager";
 import { showToast } from "../../../ui/toast";
 import { GB } from "../../../config/AppConfig";
 import { drawBulbIcon, drawUndoIcon } from "../../../ui/icons";
+import { countFinishedGame } from "../../../ui/addGameOverExtras";
+import { leaveOnce } from "../../../ui/leaveOnce";
+import { Stats } from "../../../systems/Stats";
+import { PlayServices } from "../../../systems/PlayServices";
 
 const MARGIN_X = (GAME_WIDTH - (7 * CARD.WIDTH + 6 * CARD.GAP)) / 2;
 
@@ -165,7 +169,7 @@ export class GameScene extends Phaser.Scene {
       if (this.ended || this.autoRunning) return;
       sfx.select();
       if (armed) {
-        this.scene.restart();
+        this.abandonDeal();
         return;
       }
       armed = true;
@@ -175,6 +179,22 @@ export class GameScene extends Phaser.Scene {
         if (label.active) label.setText("NEW DEAL");
       });
     });
+  }
+
+  /** NEW DEAL on a deal that was really played (10 moves or more) counts as a
+   * finished game, like a lost run in the other games: it is added to the
+   * stats and the usual between-games ad may show. The score is not kept,
+   * because Solitaire only scores a win. */
+  private abandonDeal(): void {
+    if (this.moves < 10) {
+      this.scene.restart();
+      return;
+    }
+    this.ended = true;
+    countFinishedGame();
+    Stats.recordGame("solitaire", 0);
+    PlayServices.afterGame("solitaire", 0);
+    leaveOnce(this, (done) => AdsManager.showBreak(done), () => this.scene.restart());
   }
 
   private drawSlots(): void {

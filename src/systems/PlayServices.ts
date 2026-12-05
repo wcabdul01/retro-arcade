@@ -24,6 +24,8 @@ const LEADERBOARDS: Partial<Record<GameId, string>> = {
   "retro-kick": "CgkIpICnncIMEAIQDQ",
   "crane-drop": "CgkIpICnncIMEAIQFg",
   "alley-escape": "CgkIpICnncIMEAIQFw",
+  "brick-yard": "CgkIpICnncIMEAIQGA",
+  spider: "CgkIpICnncIMEAIQGQ",
 };
 
 const ACHIEVEMENTS = {
