@@ -121,9 +121,15 @@ public class PlayGamesPlugin extends Plugin {
     @PluginMethod
     public void submitScore(PluginCall call) {
         String id = call.getString("id");
-        Long score = call.getLong("score");
-        if (id != null && score != null) {
-            PlayGames.getLeaderboardsClient(getActivity()).submitScore(id, score);
+        // Not call.getLong(): it only accepts a value that is already a Long,
+        // and a score sent from the web side arrives as an Integer, so it
+        // returned null and no score was ever submitted.
+        Object raw = call.getData().opt("score");
+        if (id != null && raw instanceof Number) {
+            long score = ((Number) raw).longValue();
+            PlayGames.getLeaderboardsClient(getActivity()).submitScoreImmediate(id, score)
+                    .addOnSuccessListener(r -> Log.i(TAG, "score sent: " + score))
+                    .addOnFailureListener(e -> Log.w(TAG, "score not sent: " + e));
         }
         call.resolve();
     }
