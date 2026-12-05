@@ -32,14 +32,14 @@ export class GameOverScene extends Phaser.Scene {
       .text(GAME_WIDTH / 2, 220, title, { fontFamily: FONT_FAMILY, fontSize: "22px", color })
       .setOrigin(0.5);
     this.add
-      .text(GAME_WIDTH / 2, 290, `Score: ${data.score}`, {
+      .text(GAME_WIDTH / 2, 290, `SCORE ${data.score}`, {
         fontFamily: FONT_FAMILY,
         fontSize: "13px",
         color: "#16170f",
       })
       .setOrigin(0.5);
     this.add
-      .text(GAME_WIDTH / 2, 324, `High Score: ${data.highScore}`, {
+      .text(GAME_WIDTH / 2, 324, `BEST ${data.highScore}`, {
         fontFamily: FONT_FAMILY,
         fontSize: "10px",
         color: "#545a41",
@@ -52,10 +52,10 @@ export class GameOverScene extends Phaser.Scene {
       const adText = this.add
         .text(GAME_WIDTH / 2, nextY - 34, "", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#545a41" })
         .setOrigin(0.5);
-      createButton(this, GAME_WIDTH / 2, nextY, AdsManager.isAdFree ? "Continue" : "Watch Ad: Continue", () => {
+      createButton(this, GAME_WIDTH / 2, nextY, AdsManager.isAdFree ? "CONTINUE" : "WATCH AD: CONTINUE", () => {
         if (this.continuing) return;
         this.continuing = true;
-        if (!AdsManager.isAdFree) adText.setText("Loading ad...");
+        if (!AdsManager.isAdFree) adText.setText("LOADING AD...");
         AdsManager.showRewarded(
           "continue",
           () => {
@@ -68,17 +68,17 @@ export class GameOverScene extends Phaser.Scene {
           },
           () => {
             this.continuing = false;
-            adText.setText("Ad not available right now");
+            adText.setText("NO AD - TRY LATER");
           }
         );
       });
       nextY += 70;
     }
 
-    createButton(this, GAME_WIDTH / 2, nextY, "Play Again", () => {
+    createButton(this, GAME_WIDTH / 2, nextY, "PLAY AGAIN", () => {
       leaveOnce(this, (done) => AdsManager.showBreak(done), () => this.scene.start("BrickBreaker.Game", { levelIndex: 0 }));
     });
-    createButton(this, GAME_WIDTH / 2, nextY + 70, "Main Menu", () => {
+    createButton(this, GAME_WIDTH / 2, nextY + 70, "MAIN MENU", () => {
       leaveOnce(this, (done) => void AdsManager.showInterstitial(done), () => this.scene.start("Hub"));
     });
     addGameOverExtras(this, "brick-breaker", data.score, nextY + 140, undefined, !data.continued);

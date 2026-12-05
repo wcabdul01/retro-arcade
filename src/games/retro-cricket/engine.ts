@@ -1015,14 +1015,14 @@ function overBalls(I, cx0, cy) {
 function drawPlay() {
   const I = inn(), A0 = G.inn[0], B0 = G.inn[1];
   drawTop(`${TEAMS[A0.team].code} V ${TEAMS[B0.team].code}`);
-  box(30, 58, 420, 26, L, K, 2);
+  box(PFX - 3, 58, BW * 2 + 6, 26, L, K, 3);   // same width and border as the field frame
   flag(I.team, 38, 63, 24, 16);
   txt(`${TEAMS[I.team].code} ${I.runs}/${I.wk}`, 72, 72, 12, K, 'left');
   txt(`OV ${ov(I.balls)}/${G.overs}`, 442, 72, 11, K, 'right');
   if (G.view === 'field') renderField(); else renderPitch(false);
   x.imageSmoothingEnabled = false; x.drawImage(BUF, PFX, PFY, BW * 2, BH * 2); x.imageSmoothingEnabled = true;
   box(PFX - 3, PFY - 3, BW * 2 + 6, BH * 2 + 6, null, K, 3);
-  box(30, 782, 420, 74, L, K, 2);
+  box(PFX - 3, 782, BW * 2 + 6, 74, L, K, 3);   // same width and border as the field frame
   const big = !!G.banner && G.phase === 'result';
   let top;
   if (G.phase === 'aim') top = `${LENS[G.marker.len].toUpperCase()} - ${['LEG SIDE', 'AT THE STUMPS', 'OUTSIDE OFF'][G.marker.lane + 1]}`;

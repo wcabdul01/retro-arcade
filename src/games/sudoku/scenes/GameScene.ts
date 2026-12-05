@@ -220,13 +220,13 @@ export class GameScene extends Phaser.Scene {
   private drawHeader(): void {
     const gridWidth = GRID_SIZE * CELL;
     const gridLeft = (GAME_WIDTH - gridWidth) / 2;
-    this.scoreText = this.add.text(gridLeft, 36 + VERTICAL_OFFSET, `Score: ${this.score}`, {
+    this.scoreText = this.add.text(gridLeft, 36 + VERTICAL_OFFSET, `SCORE ${this.score}`, {
       fontFamily: FONT_FAMILY,
       fontSize: "11px",
       color: "#16170f",
     });
     this.livesText = this.add
-      .text(gridLeft + gridWidth, 36 + VERTICAL_OFFSET, `Lives: ${this.lives}`, {
+      .text(gridLeft + gridWidth, 36 + VERTICAL_OFFSET, `LIVES ${this.lives}`, {
         fontFamily: FONT_FAMILY,
         fontSize: "11px",
         color: "#16170f",
@@ -449,7 +449,7 @@ export class GameScene extends Phaser.Scene {
     if (!move) return;
     if (move.wasMistake) {
       this.lives += 1;
-      this.livesText.setText(`Lives: ${this.lives}`);
+      this.livesText.setText(`LIVES ${this.lives}`);
     } else {
       this.current[move.row][move.col] = move.prevValue;
       this.cells[move.row][move.col].text.setText(move.prevValue ? String(move.prevValue) : "");
@@ -458,7 +458,7 @@ export class GameScene extends Phaser.Scene {
       const key = `${move.row},${move.col}`;
       if (move.scoreDelta > 0) this.earned.delete(key);
       else if (move.scoreDelta < 0) this.earned.add(key);
-      this.scoreText.setText(`Score: ${this.score}`);
+      this.scoreText.setText(`SCORE ${this.score}`);
     }
     this.undosLeft -= 1;
     this.updateResourceText();
@@ -548,7 +548,7 @@ export class GameScene extends Phaser.Scene {
       sfx.score();
       this.score += 10;
       this.earned.add(`${row},${col}`);
-      this.scoreText.setText(`Score: ${this.score}`);
+      this.scoreText.setText(`SCORE ${this.score}`);
       this.filledCount += 1;
       this.moveHistory.push({ row, col, prevValue: 0, wasMistake: false, scoreDelta: 10, filledDelta: 1 });
       if (this.filledCount >= this.totalEmpty) {
@@ -557,7 +557,7 @@ export class GameScene extends Phaser.Scene {
     } else {
       sfx.hurt();
       this.lives -= 1;
-      this.livesText.setText(`Lives: ${this.lives}`);
+      this.livesText.setText(`LIVES ${this.lives}`);
       this.moveHistory.push({ row, col, prevValue: 0, wasMistake: true, scoreDelta: 0, filledDelta: 0 });
       if (this.lives <= 0) {
         this.endGame(false);
@@ -584,7 +584,7 @@ export class GameScene extends Phaser.Scene {
       const key = `${row},${col}`;
       const scoreDelta = this.earned.delete(key) ? -10 : 0;
       this.score += scoreDelta;
-      this.scoreText.setText(`Score: ${this.score}`);
+      this.scoreText.setText(`SCORE ${this.score}`);
       this.moveHistory.push({ row, col, prevValue, wasMistake: false, scoreDelta, filledDelta: -1 });
     }
   }

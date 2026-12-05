@@ -142,7 +142,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private drawHeader(): void {
-    this.scoreText = this.add.text(MARGIN_X, 28 + VERTICAL_OFFSET, "Score: 0   Moves: 0", {
+    this.scoreText = this.add.text(MARGIN_X, 28 + VERTICAL_OFFSET, "SCORE 0   MOVES 0", {
       fontFamily: FONT_FAMILY,
       fontSize: "9px",
       color: "#16170f",
@@ -820,7 +820,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updateHeader(): void {
-    this.scoreText.setText(`Score: ${this.score}   Moves: ${this.moves}`);
+    this.scoreText.setText(`SCORE ${this.score}   MOVES ${this.moves}`);
   }
 
   private async handleWin(): Promise<void> {

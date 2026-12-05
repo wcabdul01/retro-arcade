@@ -14,7 +14,8 @@ export const W = 480, H = 1040;
 // The play window. The app's pause and "?" buttons sit top-right above it.
 export const PX = 20, PY = 110, PW = 440, PH = 740, PB = PY + PH;
 const FONT = "'Press Start 2P', monospace";
-const pad = (n) => String(Math.floor(n)).padStart(4, '0');
+// Scores are written plainly (no leading zeros), the same as in the lobby and every other game.
+const pad = (n) => String(Math.floor(n));
 
 export interface Api {
   ctx: CanvasRenderingContext2D;

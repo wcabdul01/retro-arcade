@@ -172,7 +172,7 @@ export class GameScene extends Phaser.Scene {
           const points = 150 + this.wave * 50;
           sfx.score();
           this.score += points;
-          this.scoreText.setText(`Score: ${this.score}`);
+          this.scoreText.setText(`SCORE ${this.score}`);
           const label = this.add
             .text(Phaser.Math.Clamp(saucer.x, PLAYFIELD_X + 30, PLAYFIELD_X + PLAYFIELD_WIDTH - 30), saucer.y + 14, `+${points}`, { fontFamily: FONT_FAMILY, fontSize: "9px", color: "#16170f" })
             .setOrigin(0.5);
@@ -224,10 +224,10 @@ export class GameScene extends Phaser.Scene {
 
   private drawHeader(): void {
     this.scoreText = this.add
-      .text(PLAYFIELD_X, HUD_ROW_Y, `Score: ${this.score}`, { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
+      .text(PLAYFIELD_X, HUD_ROW_Y, `SCORE ${this.score}`, { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
       .setOrigin(0, 0.5);
     this.livesText = this.add
-      .text(PLAYFIELD_X + PLAYFIELD_WIDTH, HUD_ROW_Y, `Lives: ${this.lives}`, { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
+      .text(PLAYFIELD_X + PLAYFIELD_WIDTH, HUD_ROW_Y, `LIVES ${this.lives}`, { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
       .setOrigin(1, 0.5);
   }
 
@@ -299,7 +299,7 @@ export class GameScene extends Phaser.Scene {
       // The fleet reaching the ship costs a life and sends it back up.
       sfx.hurt();
       this.lives -= 1;
-      this.livesText.setText(`Lives: ${this.lives}`);
+      this.livesText.setText(`LIVES ${this.lives}`);
       if (this.lives <= 0) {
         this.endGame();
         return;
@@ -355,7 +355,7 @@ export class GameScene extends Phaser.Scene {
     this.invaders.splice(idx, 1);
     sfx.score();
     this.score += invader.scoreValue;
-    this.scoreText.setText(`Score: ${this.score}`);
+    this.scoreText.setText(`SCORE ${this.score}`);
     invader.destroy();
     if (this.invaders.length === 0) {
       this.wave += 1;
@@ -374,7 +374,7 @@ export class GameScene extends Phaser.Scene {
     this.removeBullet(bullet);
     sfx.hurt();
     this.lives -= 1;
-    this.livesText.setText(`Lives: ${this.lives}`);
+    this.livesText.setText(`LIVES ${this.lives}`);
     if (this.lives <= 0) {
       this.endGame();
     }

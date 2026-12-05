@@ -40,14 +40,14 @@ export class GameOverScene extends Phaser.Scene {
 
     this.add.text(GAME_WIDTH / 2, 220, title, { fontFamily: FONT_FAMILY, fontSize: "20px", color }).setOrigin(0.5);
     this.add
-      .text(GAME_WIDTH / 2, 280, `Score: ${data.score}`, {
+      .text(GAME_WIDTH / 2, 280, `SCORE ${data.score}`, {
         fontFamily: FONT_FAMILY,
         fontSize: "20px",
         color: "#16170f",
       })
       .setOrigin(0.5);
     this.add
-      .text(GAME_WIDTH / 2, 320, `High Score: ${data.highScore}`, {
+      .text(GAME_WIDTH / 2, 320, `BEST ${data.highScore}`, {
         fontFamily: FONT_FAMILY,
         fontSize: "16px",
         color: "#545a41",
@@ -64,7 +64,7 @@ export class GameOverScene extends Phaser.Scene {
       createButton(this, GAME_WIDTH / 2, nextY, AdsManager.isAdFree ? "CONTINUE" : "WATCH AD: CONTINUE", () => {
         if (this.continuing) return;
         this.continuing = true;
-        if (!AdsManager.isAdFree) adText.setText("Loading ad...");
+        if (!AdsManager.isAdFree) adText.setText("LOADING AD...");
         AdsManager.showRewarded(
           "continue",
           () => {
@@ -73,7 +73,7 @@ export class GameOverScene extends Phaser.Scene {
           },
           () => {
             this.continuing = false;
-            adText.setText("Ad not available right now");
+            adText.setText("NO AD - TRY LATER");
           }
         );
       });

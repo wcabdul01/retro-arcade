@@ -69,7 +69,7 @@ export function addGameOverExtras(
   gameId: GameId,
   score: number,
   shareY: number,
-  label = "Share Score",
+  label = "SHARE SCORE",
   /** False for a run that used a continue: it is not sent to the leaderboard. */
   ranked = true
 ): void {

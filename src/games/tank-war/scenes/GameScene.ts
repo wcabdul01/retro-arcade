@@ -174,21 +174,21 @@ export class GameScene extends Phaser.Scene {
   private drawHeader(): void {
     const boxCenterX = PLAYFIELD_X + PLAYFIELD_WIDTH / 2;
     this.add
-      .text(boxCenterX, HUD_ROW_Y, `Wave ${this.levelIndex + 1}`, {
+      .text(boxCenterX, HUD_ROW_Y, `WAVE ${this.levelIndex + 1}`, {
         fontFamily: FONT_FAMILY,
         fontSize: "10px",
         color: "#16170f",
       })
       .setOrigin(0.5);
     this.scoreText = this.add
-      .text(PLAYFIELD_X, HUD_ROW_Y, `Score: ${this.score}`, {
+      .text(PLAYFIELD_X, HUD_ROW_Y, `SCORE ${this.score}`, {
         fontFamily: FONT_FAMILY,
         fontSize: "10px",
         color: "#16170f",
       })
       .setOrigin(0, 0.5);
     this.livesText = this.add
-      .text(PLAYFIELD_X + PLAYFIELD_WIDTH, HUD_ROW_Y, `Lives: ${this.lives}`, {
+      .text(PLAYFIELD_X + PLAYFIELD_WIDTH, HUD_ROW_Y, `LIVES ${this.lives}`, {
         fontFamily: FONT_FAMILY,
         fontSize: "10px",
         color: "#16170f",
@@ -370,7 +370,7 @@ export class GameScene extends Phaser.Scene {
     enemy.destroy();
     sfx.score();
     this.score += GAMEPLAY.ENEMY_SCORE;
-    this.scoreText.setText(`Score: ${this.score}`);
+    this.scoreText.setText(`SCORE ${this.score}`);
     if (this.enemies.length === 0) {
       this.onLevelClear();
     }
@@ -382,7 +382,7 @@ export class GameScene extends Phaser.Scene {
     this.removeBullet(bullet);
     sfx.hurt();
     this.lives -= 1;
-    this.livesText.setText(`Lives: ${this.lives}`);
+    this.livesText.setText(`LIVES ${this.lives}`);
     if (this.lives <= 0) {
       this.endGame(false);
     }
@@ -395,7 +395,7 @@ export class GameScene extends Phaser.Scene {
     // Level bonus: up to 300 for speed (5 less per second) plus 50 per life.
     const seconds = this.levelClock.elapsedMs() / 1000;
     this.score += Math.max(0, 300 - Math.floor(seconds) * 5) + this.lives * 50;
-    this.scoreText.setText(`Score: ${this.score}`);
+    this.scoreText.setText(`SCORE ${this.score}`);
     const nextIndex = this.levelIndex + 1;
     this.physics.pause();
     sfx.win();

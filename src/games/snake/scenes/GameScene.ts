@@ -117,7 +117,7 @@ export class GameScene extends Phaser.Scene {
       )
       .setStrokeStyle(2, APP_COLORS.ACCENT);
     this.scoreText = this.add
-      .text(PLAYFIELD_X, HUD_ROW_Y, "Score: 0", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
+      .text(PLAYFIELD_X, HUD_ROW_Y, "SCORE 0", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
       .setOrigin(0, 0.5);
     this.foodRect = this.add.rectangle(0, 0, CELL - 2, CELL - 2, SNAKE_COLORS.FOOD);
   }
@@ -161,7 +161,7 @@ export class GameScene extends Phaser.Scene {
     if (newHead.x === this.food.x && newHead.y === this.food.y) {
       sfx.score();
       this.score += 10;
-      this.scoreText.setText(`Score: ${this.score}`);
+      this.scoreText.setText(`SCORE ${this.score}`);
       // The snake fills the whole board: nothing left to eat, so the run ends there.
       if (this.snake.length >= COLS * ROWS) {
         this.redraw();

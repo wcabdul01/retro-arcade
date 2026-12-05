@@ -24,31 +24,31 @@ export class GameOverScene extends Phaser.Scene {
       .text(GAME_WIDTH / 2, 240, "SOLVED!", { fontFamily: FONT_FAMILY, fontSize: "22px", color: "#545a41" })
       .setOrigin(0.5);
     this.add
-      .text(GAME_WIDTH / 2, 300, `Score: ${data.score}`, {
+      .text(GAME_WIDTH / 2, 300, `SCORE ${data.score}`, {
         fontFamily: FONT_FAMILY,
         fontSize: "13px",
         color: "#16170f",
       })
       .setOrigin(0.5);
     this.add
-      .text(GAME_WIDTH / 2, 332, `Moves: ${data.moves}`, {
+      .text(GAME_WIDTH / 2, 332, `MOVES ${data.moves}`, {
         fontFamily: FONT_FAMILY,
         fontSize: "11px",
         color: "#16170f",
       })
       .setOrigin(0.5);
     this.add
-      .text(GAME_WIDTH / 2, 360, `High Score: ${data.highScore}`, {
+      .text(GAME_WIDTH / 2, 360, `BEST ${data.highScore}`, {
         fontFamily: FONT_FAMILY,
         fontSize: "10px",
         color: "#545a41",
       })
       .setOrigin(0.5);
 
-    createButton(this, GAME_WIDTH / 2, 460, "Play Again", () => {
+    createButton(this, GAME_WIDTH / 2, 460, "PLAY AGAIN", () => {
       leaveOnce(this, (done) => AdsManager.showBreak(done), () => this.scene.start("Solitaire.Game", {}));
     });
-    createButton(this, GAME_WIDTH / 2, 530, "Main Menu", () => {
+    createButton(this, GAME_WIDTH / 2, 530, "MAIN MENU", () => {
       leaveOnce(this, (done) => void AdsManager.showInterstitial(done), () => this.scene.start("Hub"));
     });
     addGameOverExtras(this, "solitaire", data.score, 600);

@@ -795,7 +795,7 @@ function drawHelp() {
 }
 function scoreStrip(clock) {
   drawTop(clock);
-  box(30, 58, 420, 26, L, K, 2);
+  box(PFX - 3, 58, BW * 2 + 6, 26, L, K, 3);   // same width and border as the field frame
   flag(G.you, 38, 63, 24, 16); txt(TEAMS[G.you].code, 70, 72, 12, K, 'left');
   flag(G.opp, 418, 63, 24, 16); txt(TEAMS[G.opp].code, 410, 72, 12, K, 'right');
   txt(`${G.score[0]} - ${G.score[1]}`, 240, 72, 14);
@@ -805,7 +805,7 @@ function drawPlay() {
   renderMatch();
   x.imageSmoothingEnabled = false; x.drawImage(BUF, PFX, PFY, BW * 2, BH * 2); x.imageSmoothingEnabled = true;
   box(PFX - 3, PFY - 3, BW * 2 + 6, BH * 2 + 6, null, K, 3);
-  box(30, 782, 420, 74, L, K, 2);
+  box(PFX - 3, 782, BW * 2 + 6, 74, L, K, 3);   // same width and border as the field frame
   radar();
   const mine = ball.owner >= 0 && PL[ball.owner].team === 0;
   if (G.bannerT > 0 && G.banner) { txtS(G.banner, 222, 806, G.banner.length > 9 ? 14 : 18); if (G.sub) txt(G.sub, 222, 838, 10, D); }
@@ -819,7 +819,7 @@ function drawPensScreen() {
   renderPens();
   x.imageSmoothingEnabled = false; x.drawImage(BUF, PFX, PFY, BW * 2, BH * 2); x.imageSmoothingEnabled = true;
   box(PFX - 3, PFY - 3, BW * 2 + 6, BH * 2 + 6, null, K, 3);
-  box(30, 782, 420, 74, L, K, 2);
+  box(PFX - 3, 782, BW * 2 + 6, 74, L, K, 3);   // same width and border as the field frame
   const pn = G.pens;
   [[0, G.you, 800], [1, G.opp, 836]].forEach(([t, tm, yy]) => {
     txt(TEAMS[tm].code, 44, yy, 10, K, 'left');

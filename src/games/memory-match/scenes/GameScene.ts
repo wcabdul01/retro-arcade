@@ -127,13 +127,13 @@ export class GameScene extends Phaser.Scene {
         color: "#545a41",
       })
       .setOrigin(0.5);
-    this.scoreText = this.add.text(layout.gridLeft, layout.offsetY + 56, "Score: 0", {
+    this.scoreText = this.add.text(layout.gridLeft, layout.offsetY + 56, "SCORE 0", {
       fontFamily: FONT_FAMILY,
       fontSize: "9px",
       color: "#16170f",
     });
     this.timeText = this.add
-      .text(layout.gridLeft + layout.gridWidth, layout.offsetY + 56, `Time: ${this.timeLeft}`, {
+      .text(layout.gridLeft + layout.gridWidth, layout.offsetY + 56, `TIME ${this.timeLeft}`, {
         fontFamily: FONT_FAMILY,
         fontSize: "9px",
         color: "#16170f",
@@ -289,7 +289,7 @@ export class GameScene extends Phaser.Scene {
       b.rect.setStrokeStyle(4, APP_COLORS.SUCCESS);
       this.matchedCount += 1;
       this.score += 20;
-      this.scoreText.setText(`Score: ${this.score}`);
+      this.scoreText.setText(`SCORE ${this.score}`);
       this.selected = [];
       if (this.matchedCount === this.tiles.length / 2) {
         this.endGame(true);
@@ -314,7 +314,7 @@ export class GameScene extends Phaser.Scene {
   private tickTimer(): void {
     if (this.ended) return;
     this.timeLeft -= 1;
-    this.timeText.setText(`Time: ${Math.max(0, this.timeLeft)}`);
+    this.timeText.setText(`TIME ${Math.max(0, this.timeLeft)}`);
     if (this.timeLeft <= 0) {
       this.endGame(false);
     }

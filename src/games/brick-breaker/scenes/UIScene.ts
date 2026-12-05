@@ -23,11 +23,11 @@ export class UIScene extends Phaser.Scene {
     // One row above the playfield, the same in every arcade game:
     // score on the left, level in the middle, lives on the right.
     const style = { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" };
-    this.scoreText = this.add.text(PLAYFIELD_X, HUD_ROW_Y, `Score: ${sm.score}`, style).setOrigin(0, 0.5);
+    this.scoreText = this.add.text(PLAYFIELD_X, HUD_ROW_Y, `SCORE ${sm.score}`, style).setOrigin(0, 0.5);
     this.levelText = this.add
-      .text(PLAYFIELD_X + PLAYFIELD_WIDTH / 2, HUD_ROW_Y, `Level ${sm.levelIndex + 1}`, style)
+      .text(PLAYFIELD_X + PLAYFIELD_WIDTH / 2, HUD_ROW_Y, `LEVEL ${sm.levelIndex + 1}`, style)
       .setOrigin(0.5);
-    this.livesText = this.add.text(PLAYFIELD_X + PLAYFIELD_WIDTH, HUD_ROW_Y, `Lives: ${sm.lives}`, style).setOrigin(1, 0.5);
+    this.livesText = this.add.text(PLAYFIELD_X + PLAYFIELD_WIDTH, HUD_ROW_Y, `LIVES ${sm.lives}`, style).setOrigin(1, 0.5);
 
     EventBus.on(BB_EVENTS.SCORE_CHANGED, this.onScore, this);
     EventBus.on(BB_EVENTS.LIVES_CHANGED, this.onLives, this);
@@ -37,15 +37,15 @@ export class UIScene extends Phaser.Scene {
   }
 
   private onScore = (score: number): void => {
-    this.scoreText.setText(`Score: ${score}`);
+    this.scoreText.setText(`SCORE ${score}`);
   };
 
   private onLives = (lives: number): void => {
-    this.livesText.setText(`Lives: ${lives}`);
+    this.livesText.setText(`LIVES ${lives}`);
   };
 
   private onLevel = (levelIndex: number): void => {
-    this.levelText.setText(`Level ${levelIndex + 1}`);
+    this.levelText.setText(`LEVEL ${levelIndex + 1}`);
   };
 
   private cleanup(): void {

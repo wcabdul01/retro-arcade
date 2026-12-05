@@ -113,7 +113,7 @@ function paintSurroundTexture(canvas: HTMLCanvasElement, left: number, top: numb
 }
 
 // Cards that dim the whole game behind them, and how dark (alpha of #16170f).
-const DIM_SCENES: Record<string, number> = { Pause: 0.55, HowToPlay: 0.55, RemoveAds: 0.95, Update: 0.55 };
+const DIM_SCENES: Record<string, number> = { Pause: 0.55, HowToPlay: 0.55, RemoveAds: 0.95, Update: 0.55, RateShare: 0.6 };
 
 // Dim drawn inside a canvas game itself (its help, second-chance and result cards).
 let canvasDim = 0;

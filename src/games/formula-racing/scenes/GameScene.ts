@@ -99,7 +99,7 @@ export class GameScene extends Phaser.Scene {
     const newScore = Math.floor(this.distance / (RACE.BASE_SPEED / 10)) + this.bonus;
     if (newScore !== this.score) {
       this.score = newScore;
-      this.scoreText.setText(`Score: ${this.score}`);
+      this.scoreText.setText(`SCORE ${this.score}`);
     }
     this.speed = Math.min(RACE.MAX_SPEED, RACE.BASE_SPEED + (this.elapsedMs / 1000) * RACE.SPEED_RAMP_PER_SEC);
 
@@ -199,10 +199,10 @@ export class GameScene extends Phaser.Scene {
 
   private drawRoad(): void {
     this.scoreText = this.add
-      .text(PLAYFIELD_X, HUD_ROW_Y, "Score: 0", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
+      .text(PLAYFIELD_X, HUD_ROW_Y, "SCORE 0", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
       .setOrigin(0, 0.5);
     this.livesText = this.add
-      .text(PLAYFIELD_X + PLAYFIELD_WIDTH, HUD_ROW_Y, "Lives: 3", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
+      .text(PLAYFIELD_X + PLAYFIELD_WIDTH, HUD_ROW_Y, "LIVES 3", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
       .setOrigin(1, 0.5);
     this.add
       .rectangle(
@@ -279,7 +279,7 @@ export class GameScene extends Phaser.Scene {
     if (this.time.now < this.safeUntil) return;
     // Three cars per race: a crash costs one and clears the road ahead.
     this.lives -= 1;
-    this.livesText.setText(`Lives: ${this.lives}`);
+    this.livesText.setText(`LIVES ${this.lives}`);
     if (this.lives > 0) {
       sfx.hurt();
       this.safeUntil = this.time.now + 1500;
