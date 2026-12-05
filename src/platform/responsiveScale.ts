@@ -112,30 +112,53 @@ function paintSurroundTexture(canvas: HTMLCanvasElement, left: number, top: numb
   root.style.backgroundRepeat = "repeat";
 }
 
-// Cards that dim the whole game behind them, and how dark (alpha of #16170f).
-const DIM_SCENES: Record<string, number> = { Pause: 0.55, HowToPlay: 0.55, RemoveAds: 0.95, Update: 0.55, RateShare: 0.6 };
-
 // Dim drawn inside a canvas game itself (its help, second-chance and result cards).
 let canvasDim = 0;
 export function setCanvasDim(alpha: number): void {
   canvasDim = alpha;
 }
 
-/** The space around the canvas dims together with Pause, help and the No
- * Ads offer, so no light frame shows round a darkened game. */
+const BASE_RGB = [0xab, 0xb1, 0x8c];
+const DIM_RGB = [0x16, 0x17, 0x0f];
+const mix = (under: number[], over: number[], alpha: number): number[] =>
+  under.map((u, i) => Math.round(u * (1 - alpha) + over[i] * alpha));
+
+/**
+ * The screen space around the canvas (the strip beside a camera cut-out, the
+ * bars on taller or wider screens) takes the colour of whatever covers the
+ * whole game right now. Every pop-up draws a full-screen sheet behind its
+ * card (dark for Pause, help, No Ads, the rating card; light for Settings
+ * and Stats). This finds those sheets in the scenes that are showing, in
+ * drawing order, and tints the surround the same way, so a pop-up always
+ * covers the whole screen. No list of scene names to keep up to date.
+ */
 function syncSurroundDim(game: Phaser.Game, root: HTMLElement): void {
-  let alpha = 0;
-  for (const [key, a] of Object.entries(DIM_SCENES)) {
-    if (game.scene.isActive(key)) alpha = Math.max(alpha, a);
+  let rgb = BASE_RGB;
+  for (const scene of game.scene.getScenes(true)) {
+    const list = (scene.children?.list ?? []) as unknown as Array<{
+      type?: string; width?: number; height?: number; fillColor?: number; fillAlpha?: number; alpha?: number; visible?: boolean;
+    }>;
+    for (let i = 0; i < list.length && i < 12; i++) {
+      const o = list[i];
+      if (o.type !== "Rectangle" || !o.visible) continue;
+      if ((o.width ?? 0) < GAME_WIDTH || (o.height ?? 0) < GAME_HEIGHT) continue;
+      const a = (o.fillAlpha ?? 0) * (o.alpha ?? 1);
+      if (a <= 0) continue;
+      const c = o.fillColor ?? 0;
+      rgb = mix(rgb, [(c >> 16) & 255, (c >> 8) & 255, c & 255], a);
+      break;
+    }
   }
-  // Settings opened from Pause covers the dimmed game with a light page, so
-  // the surround must be light too (else a dark strip shows at the cut-out).
-  if (game.scene.isActive("Settings")) alpha = 0;
-  else alpha = Math.max(alpha, canvasDim);
-  // The No Ads offer opens on top of everything, Settings included.
-  if (game.scene.isActive("RemoveAds")) alpha = DIM_SCENES.RemoveAds;
-  const shadow = alpha ? `inset 0 0 0 100vmax rgba(22, 23, 15, ${alpha})` : "";
-  if (root.style.boxShadow !== shadow) root.style.boxShadow = shadow;
+  if (canvasDim > 0) rgb = mix(rgb, DIM_RGB, canvasDim);
+  // Every sheet is the darkest or the lightest LCD shade, so the result is the
+  // base colour darkened by some amount. Laying that amount of dark over the
+  // surround (an inset shadow) keeps its LCD grid texture visible, as in the canvas.
+  const alpha = Math.min(1, Math.max(0, (BASE_RGB[0] - rgb[0]) / (BASE_RGB[0] - DIM_RGB[0])));
+  const shadow = alpha < 0.01 ? "" : `inset 0 0 0 100vmax rgba(22, 23, 15, ${alpha.toFixed(3)})`;
+  if (root.dataset.surround !== shadow) {
+    root.dataset.surround = shadow;
+    root.style.boxShadow = shadow;
+  }
 }
 
 export function applyResponsiveScale(game: Phaser.Game): void {
