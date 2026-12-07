@@ -9,8 +9,11 @@ import { createButton } from "./createButton";
  * rewarded ads were ever shown, because most games never offered one).
  * Remove Ads owners get the continue straight away ("CONTINUE").
  * One continue per run: callers show this only when the run has not used one.
+ * Returns false (and adds nothing) when this build or phone has no ads at
+ * all, e.g. an iPhone build without ad keys: the button could never work.
  */
-export function addContinueButton(scene: Phaser.Scene, y: number, onContinue: () => void): void {
+export function addContinueButton(scene: Phaser.Scene, y: number, onContinue: () => void): boolean {
+  if (AdsManager.adsUnavailable) return false;
   let busy = false;
   const note = scene.add
     .text(GAME_WIDTH / 2, y - 34, "", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#545a41" })
@@ -31,4 +34,5 @@ export function addContinueButton(scene: Phaser.Scene, y: number, onContinue: ()
       }
     );
   });
+  return true;
 }

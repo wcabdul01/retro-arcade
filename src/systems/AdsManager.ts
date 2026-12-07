@@ -47,6 +47,7 @@ class AdsManagerImpl {
   private listening = false;
   private ready = false;
   private initializing: Promise<void> | null = null;
+  private initDone = false;
   private bannerVisible = false;
   private lastInterstitialAt = 0;
   private adFree = false;
@@ -60,6 +61,15 @@ class AdsManagerImpl {
    * reward buttons ("Continue" instead of "Watch Ad: Continue"). */
   get isAdFree(): boolean {
     return this.adFree;
+  }
+
+  /** True when this build or phone has no ads at all (web build, an iOS
+   * build without LevelPlay keys, or the SDK said "unavailable"), so a
+   * "watch an ad" button could never work. Remove Ads owners are not
+   * included: they get every reward without an ad. */
+  get adsUnavailable(): boolean {
+    if (this.adFree) return false;
+    return !Capacitor.isNativePlatform() || (this.initDone && !this.ready);
   }
 
   /** Set at boot and by Purchases.ts from the "remove ads" entitlement. When
@@ -109,6 +119,9 @@ class AdsManagerImpl {
         })
         .catch(() => {
           // Ads unavailable on this device/build; every call below no-ops safely.
+        })
+        .finally(() => {
+          this.initDone = true;
         });
     }
     await this.initializing;

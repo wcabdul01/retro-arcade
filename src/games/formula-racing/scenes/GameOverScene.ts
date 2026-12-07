@@ -41,8 +41,7 @@ export class GameOverScene extends Phaser.Scene {
     // One continue per run (free for Remove Ads owners).
     let nextY = 440;
     if (!data.continued) {
-      addContinueButton(this, nextY, () => this.scene.start("FormulaRacing.Game", { continueScore: data.score }));
-      nextY += 70;
+      if (addContinueButton(this, nextY, () => this.scene.start("FormulaRacing.Game", { continueScore: data.score }))) nextY += 70;
     }
     createButton(this, GAME_WIDTH / 2, nextY, "PLAY AGAIN", () => {
       leaveOnce(this, (done) => AdsManager.showBreak(done), () => this.scene.start("FormulaRacing.Game", {}));

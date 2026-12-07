@@ -1,4 +1,4 @@
-import { RemoteSettings } from "../../../systems/RemoteSettings";
+import { freeAllowance } from "../../../systems/freeAllowance";
 import Phaser from "phaser";
 import { GAME_WIDTH, GAME_HEIGHT, GB, FONT_FAMILY, COLORS as APP_COLORS } from "../../../config/AppConfig";
 import { GRID_SIZE, CELL, DIFFICULTIES, GAMEPLAY, SUDOKU_COLORS } from "../config";
@@ -15,9 +15,10 @@ import { showToast } from "../../../ui/toast";
 import { playClock } from "../../../ui/playClock";
 
 // 1.7.2 (revenue review): 2 free per game (was 5); a video gives 3 more.
-// Remote Config free_hints / free_undos (RemoteSettings.ts) can change them.
-const START_HINTS = (): number => RemoteSettings.get("free_hints");
-const START_UNDOS = (): number => RemoteSettings.get("free_undos");
+// Remote Config free_hints / free_undos (RemoteSettings.ts) can change them;
+// builds with no ads at all keep the old 5 (freeAllowance.ts).
+const START_HINTS = (): number => freeAllowance("free_hints");
+const START_UNDOS = (): number => freeAllowance("free_undos");
 const AD_REPLENISH_AMOUNT = 3;
 
 // Sudoku has no D-pad, so its layout is centered on the full canvas width

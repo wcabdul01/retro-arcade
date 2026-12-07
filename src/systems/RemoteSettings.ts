@@ -26,6 +26,9 @@ const DEFAULTS = {
   free_undos: 2,
   /** 1 = the "Also from us: Hoooplanto" card can appear in the lobby. */
   cross_promo: 1,
+  /** 1 = the same card on iPhone. Off until Hoooplanto is live on the App
+   * Store (its iOS 1.6.0 was still in review in Dec 2026). */
+  cross_promo_ios: 0,
 };
 
 export type RemoteKey = keyof typeof DEFAULTS;
@@ -40,6 +43,7 @@ const BOUNDS: Record<RemoteKey, [number, number]> = {
   free_hints: [0, 10],
   free_undos: [0, 10],
   cross_promo: [0, 1],
+  cross_promo_ios: [0, 1],
 };
 
 function loadCached(): Partial<Record<RemoteKey, number>> {

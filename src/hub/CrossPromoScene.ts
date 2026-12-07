@@ -42,10 +42,12 @@ function save(s: PromoState): void {
 }
 
 /** Huawei phones have no Play Store and Hoooplanto's AppGallery page is not
- * live, so the card only appears on Play and App Store builds. */
+ * live, so the card only appears on Play and App Store builds; on iPhone
+ * only once Remote Config cross_promo_ios = 1 (Hoooplanto live there). */
 function storeSupported(): boolean {
   const store = currentStore();
-  return store === "play" || store === "appstore";
+  if (store === "appstore") return RemoteSettings.get("cross_promo_ios") >= 1;
+  return store === "play";
 }
 
 export function crossPromoDue(now = Date.now()): boolean {

@@ -1,4 +1,4 @@
-import { RemoteSettings } from "../../../systems/RemoteSettings";
+import { freeAllowance } from "../../../systems/freeAllowance";
 import Phaser from "phaser";
 import { gameUnits } from "../../../platform/sharpRendering";
 import { GAME_WIDTH, GAME_HEIGHT, FONT_FAMILY, COLORS as APP_COLORS } from "../../../config/AppConfig";
@@ -48,9 +48,10 @@ const WASTE_COL = 1;
 const FOUNDATION_COLS = [3, 4, 5, 6];
 
 // 1.7.2 (revenue review): 2 free per game (was 5); a video gives 3 more.
-// Remote Config free_hints / free_undos (RemoteSettings.ts) can change them.
-const START_HINTS = (): number => RemoteSettings.get("free_hints");
-const START_UNDOS = (): number => RemoteSettings.get("free_undos");
+// Remote Config free_hints / free_undos (RemoteSettings.ts) can change them;
+// builds with no ads at all keep the old 5 (freeAllowance.ts).
+const START_HINTS = (): number => freeAllowance("free_hints");
+const START_UNDOS = (): number => freeAllowance("free_undos");
 const AD_REPLENISH_AMOUNT = 3;
 const AUTO_MOVE_MS = 110;
 

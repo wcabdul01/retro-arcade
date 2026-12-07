@@ -1,4 +1,4 @@
-import { RemoteSettings } from "../../../systems/RemoteSettings";
+import { freeAllowance } from "../../../systems/freeAllowance";
 import Phaser from "phaser";
 import { GAME_WIDTH, GAME_HEIGHT, FONT_FAMILY, COLORS as APP_COLORS, CONTENT_MARGIN, GB } from "../../../config/AppConfig";
 import { DIFFICULTIES, GRID_GAP, TIMING, TILE_BACK_COLOR, TILE_FACE_COLOR, SYMBOL_COLOR } from "../config";
@@ -13,8 +13,9 @@ import { showToast } from "../../../ui/toast";
 import { drawBulbIcon } from "../../../ui/icons";
 
 // 1.7.2 (revenue review): 2 free per game (was 5); a video gives 3 more.
-// Remote Config free_hints / free_undos (RemoteSettings.ts) can change them.
-const START_HINTS = (): number => RemoteSettings.get("free_hints");
+// Remote Config free_hints / free_undos (RemoteSettings.ts) can change them;
+// builds with no ads at all keep the old 5 (freeAllowance.ts).
+const START_HINTS = (): number => freeAllowance("free_hints");
 const AD_REPLENISH_AMOUNT = 3;
 const HINT_REVEAL_MS = 900;
 
