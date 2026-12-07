@@ -1,3 +1,4 @@
+import { RemoteSettings } from "../../../systems/RemoteSettings";
 import Phaser from "phaser";
 import { GAME_WIDTH, GAME_HEIGHT, FONT_FAMILY, COLORS as APP_COLORS, CONTENT_MARGIN, GB } from "../../../config/AppConfig";
 import { DIFFICULTIES, GRID_GAP, TIMING, TILE_BACK_COLOR, TILE_FACE_COLOR, SYMBOL_COLOR } from "../config";
@@ -11,7 +12,9 @@ import { AdsManager } from "../../../systems/AdsManager";
 import { showToast } from "../../../ui/toast";
 import { drawBulbIcon } from "../../../ui/icons";
 
-const START_HINTS = 5;
+// 1.7.2 (revenue review): 2 free per game (was 5); a video gives 3 more.
+// Remote Config free_hints / free_undos (RemoteSettings.ts) can change them.
+const START_HINTS = (): number => RemoteSettings.get("free_hints");
 const AD_REPLENISH_AMOUNT = 3;
 const HINT_REVEAL_MS = 900;
 
@@ -57,7 +60,7 @@ export class GameScene extends Phaser.Scene {
   private ended = false;
   private scoreText!: Phaser.GameObjects.Text;
   private timeText!: Phaser.GameObjects.Text;
-  private hintsLeft = START_HINTS;
+  private hintsLeft = START_HINTS();
   private hintButtonText!: Phaser.GameObjects.Text;
   private adRequestInProgress = false;
 
@@ -78,7 +81,7 @@ export class GameScene extends Phaser.Scene {
     this.locked = false;
     this.hinting = false;
     this.ended = false;
-    this.hintsLeft = START_HINTS;
+    this.hintsLeft = START_HINTS();
     this.adRequestInProgress = false;
   }
 

@@ -14,6 +14,7 @@ import { canExitApp, exitApp } from "../platform/exitApp";
 import { Stats } from "../systems/Stats";
 import { AppUpdate } from "../systems/AppUpdate";
 import { rateShareDue } from "./RateShareScene";
+import { crossPromoDue } from "./CrossPromoScene";
 import { gameYAboveScreenBottom } from "../platform/responsiveScale";
 import { Capacitor } from "@capacitor/core";
 
@@ -158,7 +159,7 @@ export class HubScene extends Phaser.Scene {
     // The thanks-for-playing card (rate and share) takes its turn before the
     // No Ads offer; only one of them on a lobby visit.
     const noOtherCard = (): boolean =>
-      this.scene.isActive() && !["Settings", "Stats", "Update", "RemoveAds", "RateShare"].some((k) => this.scene.isActive(k));
+      this.scene.isActive() && !["Settings", "Stats", "Update", "RemoveAds", "RateShare", "CrossPromo"].some((k) => this.scene.isActive(k));
     if (rateShareDue()) {
       this.time.delayedCall(600, () => {
         if (noOtherCard()) this.scene.launch("RateShare");
@@ -166,6 +167,11 @@ export class HubScene extends Phaser.Scene {
     } else if (Purchases.shouldOffer()) {
       this.time.delayedCall(500, () => {
         if (noOtherCard()) this.scene.launch("RemoveAds");
+      });
+    } else if (crossPromoDue()) {
+      // "Also from us: Hoooplanto" (CrossPromoScene): at most once a day.
+      this.time.delayedCall(600, () => {
+        if (noOtherCard()) this.scene.launch("CrossPromo");
       });
     }
 

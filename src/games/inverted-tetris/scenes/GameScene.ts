@@ -58,11 +58,15 @@ export class GameScene extends Phaser.Scene {
     super("InvertedTetris.Game");
   }
 
-  init(): void {
+  /** A run carried on after a WATCH AD: CONTINUE (score kept, one continue per run). */
+  private continued = false;
+
+  init(data?: { continueScore?: number }): void {
     this.board = new TetrisBoard(COLS, ROWS);
     this.cellRects = [];
     this.nextRects = [];
-    this.score = 0;
+    this.continued = data?.continueScore !== undefined;
+    this.score = data?.continueScore ?? 0;
     this.lines = 0;
     this.level = 1;
     this.risingIntervalMs = RISING.INITIAL_INTERVAL_MS;
@@ -168,7 +172,7 @@ export class GameScene extends Phaser.Scene {
     this.nextBombDot = this.add.circle(nextX + nextCell * 1.5, nextY + nextCell / 2, nextCell / 2 - 1, GB.LIGHTEST).setStrokeStyle(2, GB.DARKEST).setVisible(false);
     const scoreX = PLAYFIELD_X + 132;
     this.add.text(scoreX, HUD_Y, "SCORE", { fontFamily: FONT_FAMILY, fontSize: "8px", color: "#545a41" });
-    this.scoreText = this.add.text(scoreX, HUD_Y + 20, "0", {
+    this.scoreText = this.add.text(scoreX, HUD_Y + 20, String(this.score), {
       fontFamily: FONT_FAMILY,
       fontSize: "12px",
       color: "#16170f",
@@ -399,6 +403,6 @@ export class GameScene extends Phaser.Scene {
     };
     await adapter.saveData(updated);
     this.registry.set("saveData", updated);
-    this.scene.start("InvertedTetris.GameOver", { score: this.score, highScore });
+    this.scene.start("InvertedTetris.GameOver", { score: this.score, highScore, continued: this.continued });
   }
 }

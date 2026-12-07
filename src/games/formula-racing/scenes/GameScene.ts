@@ -49,7 +49,10 @@ export class GameScene extends Phaser.Scene {
     super("FormulaRacing.Game");
   }
 
-  init(): void {
+  /** A run carried on after a WATCH AD: CONTINUE (score kept, one continue per run). */
+  private continued = false;
+
+  init(data?: { continueScore?: number }): void {
     this.obstacles.length = 0;
     this.col = Math.floor(MAX_COL / 2);
     this.elapsedMs = 0;
@@ -62,6 +65,13 @@ export class GameScene extends Phaser.Scene {
     this.gameOver = false;
     this.boosting = false;
     this.lives = 3;
+    this.continued = data?.continueScore !== undefined;
+    if (this.continued) {
+      // Score is distance + bonus, so the kept score rides in the bonus; one life.
+      this.bonus = data?.continueScore ?? 0;
+      this.score = this.bonus;
+      this.lives = 1;
+    }
     this.safeUntil = 0;
   }
 
@@ -199,10 +209,10 @@ export class GameScene extends Phaser.Scene {
 
   private drawRoad(): void {
     this.scoreText = this.add
-      .text(PLAYFIELD_X, HUD_ROW_Y, "SCORE 0", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
+      .text(PLAYFIELD_X, HUD_ROW_Y, `SCORE ${this.score}`, { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
       .setOrigin(0, 0.5);
     this.livesText = this.add
-      .text(PLAYFIELD_X + PLAYFIELD_WIDTH, HUD_ROW_Y, "LIVES 3", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
+      .text(PLAYFIELD_X + PLAYFIELD_WIDTH, HUD_ROW_Y, `LIVES ${this.lives}`, { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
       .setOrigin(1, 0.5);
     this.add
       .rectangle(
@@ -315,6 +325,6 @@ export class GameScene extends Phaser.Scene {
     await adapter.saveData(updated);
     this.registry.set("saveData", updated);
     await fadeDone;
-    this.scene.start("FormulaRacing.GameOver", { score: this.score, highScore });
+    this.scene.start("FormulaRacing.GameOver", { score: this.score, highScore, continued: this.continued });
   }
 }

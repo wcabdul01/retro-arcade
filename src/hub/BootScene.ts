@@ -1,3 +1,5 @@
+import { Analytics } from "../systems/Analytics";
+import { RemoteSettings } from "../systems/RemoteSettings";
 import Phaser from "phaser";
 import { COLORS, FONT_FAMILY, GAME_WIDTH, GAME_HEIGHT } from "../config/AppConfig";
 import { getPlatformAdapter, DEFAULT_SAVE_DATA, type SaveData } from "../platform";
@@ -42,6 +44,9 @@ export class BootScene extends Phaser.Scene {
     // It now starts a few seconds after the lobby is up. Nothing waits for it:
     // an ad asked for before then is simply skipped (see AdsManager).
     setTimeout(() => void AdsManager.initialize(), LOW_END_DEVICE ? 6000 : 2500);
+    Analytics.appLaunched();
+    // Remote tuning (RemoteSettings.ts) a little later still, in the background.
+    setTimeout(() => RemoteSettings.refresh(), LOW_END_DEVICE ? 9000 : 4000);
     adapter.reportLoadingProgress(100);
     await adapter.notifyReady();
     this.scene.start("Hub");

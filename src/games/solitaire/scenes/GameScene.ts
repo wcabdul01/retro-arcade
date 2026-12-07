@@ -1,3 +1,4 @@
+import { RemoteSettings } from "../../../systems/RemoteSettings";
 import Phaser from "phaser";
 import { gameUnits } from "../../../platform/sharpRendering";
 import { GAME_WIDTH, GAME_HEIGHT, FONT_FAMILY, COLORS as APP_COLORS } from "../../../config/AppConfig";
@@ -46,8 +47,10 @@ const STOCK_COL = 0;
 const WASTE_COL = 1;
 const FOUNDATION_COLS = [3, 4, 5, 6];
 
-const START_HINTS = 5;
-const START_UNDOS = 5;
+// 1.7.2 (revenue review): 2 free per game (was 5); a video gives 3 more.
+// Remote Config free_hints / free_undos (RemoteSettings.ts) can change them.
+const START_HINTS = (): number => RemoteSettings.get("free_hints");
+const START_UNDOS = (): number => RemoteSettings.get("free_undos");
 const AD_REPLENISH_AMOUNT = 3;
 const AUTO_MOVE_MS = 110;
 
@@ -90,8 +93,8 @@ export class GameScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private ended = false;
   private history: HistoryEntry[] = [];
-  private hintsLeft = START_HINTS;
-  private undosLeft = START_UNDOS;
+  private hintsLeft = START_HINTS();
+  private undosLeft = START_UNDOS();
   private hintButtonText!: Phaser.GameObjects.Text;
   private undoButtonText!: Phaser.GameObjects.Text;
   private adRequestInProgress = false;
@@ -110,8 +113,8 @@ export class GameScene extends Phaser.Scene {
     this.moves = 0;
     this.ended = false;
     this.history = [];
-    this.hintsLeft = START_HINTS;
-    this.undosLeft = START_UNDOS;
+    this.hintsLeft = START_HINTS();
+    this.undosLeft = START_UNDOS();
     this.adRequestInProgress = false;
     this.autoRunning = false;
   }

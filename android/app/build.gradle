@@ -28,7 +28,22 @@ def levelPlay = { String key -> levelPlayProperties.getProperty(key, "").trim() 
 // plugin as "ads unavailable".
 // -PnoAds builds without the ad plugin (for testing on a phone without
 // ever showing or tapping a live ad).
-def adsEnabled = !levelPlay("appKey").isEmpty() && !project.hasProperty("noAds")
+// The ".test" copies (debug and qa builds) are ad-free by default: they are not
+// on any store, so AdMob lists them under "Apps to confirm", and real ads must
+// never load on the owner's own phone (Google: "publishers may not click on
+// their own production ads, even for testing purposes"). To test ad flows in a
+// test copy on a registered test device, add -PtestAds.
+def requestedTasks = gradle.startParameter.taskNames.collect { it.toLowerCase() }
+def buildsTestCopy = requestedTasks.any { it.contains("debug") || it.contains("qa") }
+def buildsStoreCopy = requestedTasks.any { it.contains("release") }
+def testCopyNoAds = buildsTestCopy && !project.hasProperty("testAds")
+if (testCopyNoAds && buildsStoreCopy) {
+    // Ads are switched per Gradle run, not per build type: mixing the two would
+    // silently drop the ads from the store build.
+    throw new GradleException("Build the store copy and the .test copy in separate Gradle runs (or add -PtestAds).")
+}
+def adsEnabled = !levelPlay("appKey").isEmpty() && !project.hasProperty("noAds") && !testCopyNoAds
+logger.lifecycle("Ads in this build: " + (adsEnabled ? "ON" : "OFF"))
 
 // Which store's billing SDK goes in: Google Play by default, Huawei IAP with
 // `-Pstore=huawei` (the AppGallery APK; pair it with `npm run cap:sync:huawei`).
@@ -66,8 +81,8 @@ android {
         applicationId "com.retroarcade.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 17
-        versionName "1.7.1"
+        versionCode 18
+        versionName "1.7.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders = [hmsAppId: isHuawei ? "appid=${appGalleryAppId}" : ""]
         resValue "string", "game_services_project_id", playGamesProjectId

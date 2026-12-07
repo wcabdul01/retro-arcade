@@ -35,7 +35,10 @@ export class GameScene extends Phaser.Scene {
     super("Snake.Game");
   }
 
-  init(): void {
+  /** A run carried on after a WATCH AD: CONTINUE (score kept, one continue per run). */
+  private continued = false;
+
+  init(data?: { continueScore?: number }): void {
     const startX = Math.floor(COLS / 2);
     const startY = Math.floor(ROWS / 2);
     this.snake = [
@@ -46,7 +49,8 @@ export class GameScene extends Phaser.Scene {
     this.direction = { x: 1, y: 0 };
     this.directionQueue.reset(this.direction);
     this.tickMs = TIMING.BASE_TICK_MS;
-    this.score = 0;
+    this.continued = data?.continueScore !== undefined;
+    this.score = data?.continueScore ?? 0;
     this.gameOver = false;
     this.segmentRects = [];
   }
@@ -117,7 +121,7 @@ export class GameScene extends Phaser.Scene {
       )
       .setStrokeStyle(2, APP_COLORS.ACCENT);
     this.scoreText = this.add
-      .text(PLAYFIELD_X, HUD_ROW_Y, "SCORE 0", { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
+      .text(PLAYFIELD_X, HUD_ROW_Y, `SCORE ${this.score}`, { fontFamily: FONT_FAMILY, fontSize: "10px", color: "#16170f" })
       .setOrigin(0, 0.5);
     this.foodRect = this.add.rectangle(0, 0, CELL - 2, CELL - 2, SNAKE_COLORS.FOOD);
   }
@@ -219,6 +223,6 @@ export class GameScene extends Phaser.Scene {
     const updated = { ...saved, highScores: { ...saved.highScores, snake: highScore } };
     await adapter.saveData(updated);
     this.registry.set("saveData", updated);
-    this.scene.start("Snake.GameOver", { score: this.score, highScore });
+    this.scene.start("Snake.GameOver", { score: this.score, highScore, continued: this.continued });
   }
 }

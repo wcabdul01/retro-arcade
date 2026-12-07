@@ -1,3 +1,4 @@
+import { RemoteSettings } from "../../../systems/RemoteSettings";
 import Phaser from "phaser";
 import { GAME_WIDTH, GAME_HEIGHT, GB, FONT_FAMILY, COLORS as APP_COLORS } from "../../../config/AppConfig";
 import { GRID_SIZE, CELL, DIFFICULTIES, GAMEPLAY, SUDOKU_COLORS } from "../config";
@@ -13,8 +14,10 @@ import { AdsManager } from "../../../systems/AdsManager";
 import { showToast } from "../../../ui/toast";
 import { playClock } from "../../../ui/playClock";
 
-const START_HINTS = 5;
-const START_UNDOS = 5;
+// 1.7.2 (revenue review): 2 free per game (was 5); a video gives 3 more.
+// Remote Config free_hints / free_undos (RemoteSettings.ts) can change them.
+const START_HINTS = (): number => RemoteSettings.get("free_hints");
+const START_UNDOS = (): number => RemoteSettings.get("free_undos");
 const AD_REPLENISH_AMOUNT = 3;
 
 // Sudoku has no D-pad, so its layout is centered on the full canvas width
@@ -94,8 +97,8 @@ export class GameScene extends Phaser.Scene {
   private moveHistory: SudokuMove[] = [];
   /** Cells whose 10 points the player earned (not hint-filled). */
   private earned = new Set<string>();
-  private hintsLeft = START_HINTS;
-  private undosLeft = START_UNDOS;
+  private hintsLeft = START_HINTS();
+  private undosLeft = START_UNDOS();
   private hintButtonText!: Phaser.GameObjects.Text;
   private undoButtonText!: Phaser.GameObjects.Text;
   private adRequestInProgress = false;
@@ -119,8 +122,8 @@ export class GameScene extends Phaser.Scene {
     this.notesMode = false;
     this.moveHistory = [];
     this.earned = new Set();
-    this.hintsLeft = START_HINTS;
-    this.undosLeft = START_UNDOS;
+    this.hintsLeft = START_HINTS();
+    this.undosLeft = START_UNDOS();
     this.adRequestInProgress = false;
   }
 

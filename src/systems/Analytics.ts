@@ -33,6 +33,45 @@ export const Analytics = {
   /** A round of a game actually began (play started, not just the title or menu). */
   gameStarted(gameId: GameId): void {
     log("game_started", { game: gameId });
+    // Funnel step between "opened the app" and first_game_finished (1.7.2).
+    try {
+      if (!localStorage.getItem("ra-first-game-started")) {
+        localStorage.setItem("ra-first-game-started", "1");
+        log("first_game_started", { game: gameId });
+      }
+    } catch {
+      // ignore
+    }
+  },
+
+  /**
+   * Called once per launch (BootScene). Logs return_day_1, _2, _3, _7, _14
+   * and _30 the first time the player opens the app that many days after
+   * their first launch, so Firebase funnels show who comes back (1.7.2,
+   * revenue plan: players who return see more ads than one-time players).
+   */
+  appLaunched(now = Date.now()): void {
+    try {
+      const KEY = "ra-first-launch";
+      let first = Number(localStorage.getItem(KEY));
+      if (!first) {
+        first = now;
+        localStorage.setItem(KEY, String(first));
+        return;
+      }
+      const day = Math.floor((now - first) / 86_400_000);
+      for (const d of [1, 2, 3, 7, 14, 30]) {
+        const seenKey = `ra-return-day-${d}`;
+        if (day >= d && !localStorage.getItem(seenKey)) {
+          localStorage.setItem(seenKey, "1");
+          // Only the exact day counts as "came back on day d"; later visits
+          // just mark it seen so it is never logged late.
+          if (day === d) log(`return_day_${d}`, {});
+        }
+      }
+    } catch {
+      // ignore
+    }
   },
 
   /** A game reached its result screen. `totalFinished` counts all games ever. */
@@ -45,5 +84,10 @@ export const Analytics = {
   /** A rewarded ad paid out (continue, hint, undo...). */
   rewardEarned(kind: string): void {
     log("reward_earned", { kind });
+  },
+
+  /** The "Also from us" card for Hoooplanto was shown or its GET IT tapped. */
+  crossPromo(action: "shown" | "tapped"): void {
+    log(action === "shown" ? "cross_promo_shown" : "cross_promo_tapped", { target: "hoooplanto" });
   },
 };

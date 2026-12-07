@@ -5,10 +5,12 @@ import { GAME_WIDTH, FONT_FAMILY, COLORS } from "../../../config/AppConfig";
 import { createButton } from "../../../ui/createButton";
 import { addGameOverExtras } from "../../../ui/addGameOverExtras";
 import { centerResult } from "../../../ui/centerResult";
+import { addContinueButton } from "../../../ui/addContinueButton";
 
 interface GameOverData {
   score: number;
   highScore: number;
+  continued?: boolean;
 }
 
 export class GameOverScene extends Phaser.Scene {
@@ -36,13 +38,19 @@ export class GameOverScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    createButton(this, GAME_WIDTH / 2, 440, "PLAY AGAIN", () => {
+    // One continue per run (free for Remove Ads owners).
+    let nextY = 440;
+    if (!data.continued) {
+      addContinueButton(this, nextY, () => this.scene.start("Tetris.Game", { continueScore: data.score }));
+      nextY += 70;
+    }
+    createButton(this, GAME_WIDTH / 2, nextY, "PLAY AGAIN", () => {
       leaveOnce(this, (done) => AdsManager.showBreak(done), () => this.scene.start("Tetris.Game", {}));
     });
-    createButton(this, GAME_WIDTH / 2, 510, "MAIN MENU", () => {
+    createButton(this, GAME_WIDTH / 2, nextY + 70, "MAIN MENU", () => {
       leaveOnce(this, (done) => void AdsManager.showInterstitial(done), () => this.scene.start("Hub"));
     });
-    addGameOverExtras(this, "tetris", data.score, 580);
+    addGameOverExtras(this, "tetris", data.score, nextY + 140, undefined, !data.continued);
     centerResult(this);
   }
 }

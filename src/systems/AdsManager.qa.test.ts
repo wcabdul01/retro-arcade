@@ -40,7 +40,7 @@ vi.mock("./Settings", async (orig) => {
 type Ads = typeof import("./AdsManager").AdsManager;
 let Ads: Ads;
 
-const BREAK_DUE_MS = 151_000;
+const BREAK_DUE_MS = 91_000;
 
 /** What BackButton.ts does on appStateChange(isActive=false) in 1.6.1. */
 function backgroundEvent(): void {
@@ -228,7 +228,7 @@ describe("showInterstitial always calls onDone exactly once", () => {
 });
 
 describe("showBreak", () => {
-  it("not due yet (first 150 s) -> onDone at once, no ad", async () => {
+  it("not due yet (first 90 s) -> onDone at once, no ad", async () => {
     await readyAds();
     const onDone = vi.fn();
     Ads.showBreak(onDone);

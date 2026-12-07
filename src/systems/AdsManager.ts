@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { Analytics } from "./Analytics";
 import { Settings } from "./Settings";
 import { LevelPlay, type RewardKind } from "../platform/LevelPlay";
+import { RemoteSettings } from "./RemoteSettings";
 
 // Mediation is Unity LevelPlay (see android/app/src/ads/java/com/retroarcade/app/LevelPlayPlugin.java).
 // Google (AdMob) takes part only as a LevelPlay bidder; players in the
@@ -18,11 +19,15 @@ import { LevelPlay, type RewardKind } from "../platform/LevelPlay";
 // iOS has the same plugin written in Swift (ios/App/App/LevelPlayPlugin.swift),
 // so ads run on both phone platforms and never in the web build.
 
-const INTERSTITIAL_MIN_INTERVAL_MS = 60_000;
+// 1.7.2 (revenue review, Dec 2026: 1.3 ads per player a day, 14-day income
+// $3): at most one every 45 s (was 60 s). Firebase Remote Config can change
+// it (interstitial_gap_s, see RemoteSettings.ts).
+const interstitialMinIntervalMs = (): number => RemoteSettings.get("interstitial_gap_s") * 1000;
 // No full-screen ad before this many finished games (lifetime).
-const MIN_GAMES_BEFORE_INTERSTITIAL = 2;
+const minGamesBeforeInterstitial = (): number => RemoteSettings.get("games_before_first_ad");
 // Ads at breaks inside play (see showBreak) wait longer than the exit ad.
-const BREAK_MIN_INTERVAL_MS = 150_000;
+// 1.7.2: one every 90 s at most (was 150 s); Remote Config break_gap_s.
+const breakMinIntervalMs = (): number => RemoteSettings.get("break_gap_s") * 1000;
 // A full-screen ad that has not appeared by then is treated as not shown.
 const AD_APPEAR_TIMEOUT_MS = 4_000;
 // A rewarded video may still be loading natively (up to 10 s, see
@@ -201,13 +206,13 @@ class AdsManagerImpl {
       onDone();
       return;
     }
-    if (Date.now() - this.lastInterstitialAt < INTERSTITIAL_MIN_INTERVAL_MS) {
+    if (Date.now() - this.lastInterstitialAt < interstitialMinIntervalMs()) {
       onDone();
       return;
     }
     // New players see no full-screen ad until they have finished 2 games
     // (1.6.4: 65% of new players never finished one game).
-    if (Settings.gamesCompleted < MIN_GAMES_BEFORE_INTERSTITIAL) {
+    if (Settings.gamesCompleted < minGamesBeforeInterstitial()) {
       onDone();
       return;
     }
@@ -310,7 +315,7 @@ class AdsManagerImpl {
     // double-tapped NEXT ROUND can't skip a round.
     if (this.breakBusy) return;
     const since = Date.now() - Math.max(this.lastInterstitialAt, this.startedAt);
-    if (since < BREAK_MIN_INTERVAL_MS) {
+    if (since < breakMinIntervalMs()) {
       onDone();
       return;
     }
