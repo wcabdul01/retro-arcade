@@ -91,8 +91,13 @@ Icons: `tools/store-assets/pgs-icons`.
 ### Ad networks
 - LevelPlay: add the iOS app, create the same five ad units as Android.
 - Unity Ads: the iOS game ID comes with the LevelPlay set-up.
-- AdMob and Meta: add after the app is live in the App Store (both want a
-  store link). Until then iOS runs on Unity Ads only.
+- Unity Ads: bidder added in LevelPlay on 2026-12-10 (Instances > UnityAds > Add bidder).
+- Google (AdMob) and Meta: set up on 2026-12-10, before the App Store release.
+  AdMob has the iOS app (not linked to a store yet) with three partner-bidding
+  ad units; Meta has an iOS platform on the Retro Arcade property with three
+  placements; both are entered in LevelPlay > Instances for the iOS app.
+  After the app is live: link the AdMob app to its App Store page, add the
+  App Store URL in Meta Monetization Manager and send it for Meta's review.
 - SKAdNetwork IDs are in `Info.plist`; add each new network's IDs there.
 
 ## Checks on a real iPhone (TestFlight)

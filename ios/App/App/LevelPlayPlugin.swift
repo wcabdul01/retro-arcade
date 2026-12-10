@@ -3,6 +3,7 @@ import UIKit
 import Capacitor
 import AppTrackingTransparency
 import IronSource
+import FBAudienceNetwork
 #if canImport(UserMessagingPlatform)
 import UserMessagingPlatform
 #endif
@@ -161,6 +162,11 @@ public class LevelPlayPlugin: CAPPlugin, CAPBridgedPlugin {
                 LevelPlay.setMetaDataWithKey("is_test_suite", value: "enable")
             }
 
+            // Meta's ads SDK is told the player's answer to Apple's tracking
+            // question (it reads it by itself from iOS 17 on).
+            FBAdSettings.setAdvertiserTrackingEnabled(
+                ATTrackingManager.trackingAuthorizationStatus == .authorized)
+
             let request = LPMInitRequestBuilder(appKey: appKey).build()
             LevelPlay.initWith(request) { _, error in
                 DispatchQueue.main.async {
@@ -312,6 +318,18 @@ public class LevelPlayPlugin: CAPPlugin, CAPBridgedPlugin {
             super.init()
         }
 
+        /// LevelPlay's callbacks are documented as arriving on the main
+        /// thread, but one that did not would show an ad from a background
+        /// thread, which iOS answers by closing the app. So every callback
+        /// goes through here.
+        func onMain(_ work: @escaping () -> Void) {
+            if Thread.isMainThread {
+                work()
+            } else {
+                DispatchQueue.main.async(execute: work)
+            }
+        }
+
         func loadAd() {}
         func isAdReady() -> Bool { return false }
         func showAd(_ viewController: UIViewController) {}
@@ -338,7 +356,11 @@ public class LevelPlayPlugin: CAPPlugin, CAPBridgedPlugin {
         }
 
         private func present() {
-            guard let host = plugin?.hostViewController else {
+            // Another screen on top of the game (Game Center, a share sheet):
+            // an ad cannot be shown over it, so the tap carries on without one.
+            guard let host = plugin?.hostViewController,
+                  host.presentedViewController == nil,
+                  host.viewIfLoaded?.window != nil else {
                 finishPending()
                 return
             }
@@ -431,13 +453,13 @@ public class LevelPlayPlugin: CAPPlugin, CAPBridgedPlugin {
             ad.showAd(viewController: viewController, placementName: nil)
         }
 
-        func didLoadAd(with adInfo: LPMAdInfo) { onLoaded() }
-        func didFailToLoadAd(withAdUnitId adUnitId: String, error: Error) { onLoadFailed() }
+        func didLoadAd(with adInfo: LPMAdInfo) { onMain { self.onLoaded() } }
+        func didFailToLoadAd(withAdUnitId adUnitId: String, error: Error) { onMain { self.onLoadFailed() } }
         func didChangeAdInfo(_ adInfo: LPMAdInfo) {}
-        func didDisplayAd(with adInfo: LPMAdInfo) { onDisplayed() }
-        func didFailToDisplayAd(with adInfo: LPMAdInfo, error: Error) { onDisplayFailed() }
+        func didDisplayAd(with adInfo: LPMAdInfo) { onMain { self.onDisplayed() } }
+        func didFailToDisplayAd(with adInfo: LPMAdInfo, error: Error) { onMain { self.onDisplayFailed() } }
         func didClickAd(with adInfo: LPMAdInfo) {}
-        func didCloseAd(with adInfo: LPMAdInfo) { onClosed() }
+        func didCloseAd(with adInfo: LPMAdInfo) { onMain { self.onClosed() } }
     }
 
     fileprivate class RewardedSlot: FullscreenSlot, LPMRewardedAdDelegate {
@@ -456,14 +478,14 @@ public class LevelPlayPlugin: CAPPlugin, CAPBridgedPlugin {
             ad.showAd(viewController: viewController, placementName: nil)
         }
 
-        func didLoadAd(with adInfo: LPMAdInfo) { onLoaded() }
-        func didFailToLoadAd(withAdUnitId adUnitId: String, error: Error) { onLoadFailed() }
+        func didLoadAd(with adInfo: LPMAdInfo) { onMain { self.onLoaded() } }
+        func didFailToLoadAd(withAdUnitId adUnitId: String, error: Error) { onMain { self.onLoadFailed() } }
         func didChangeAdInfo(_ adInfo: LPMAdInfo) {}
-        func didDisplayAd(with adInfo: LPMAdInfo) { onDisplayed() }
-        func didFailToDisplayAd(with adInfo: LPMAdInfo, error: Error) { onDisplayFailed() }
+        func didDisplayAd(with adInfo: LPMAdInfo) { onMain { self.onDisplayed() } }
+        func didFailToDisplayAd(with adInfo: LPMAdInfo, error: Error) { onMain { self.onDisplayFailed() } }
         func didClickAd(with adInfo: LPMAdInfo) {}
-        func didCloseAd(with adInfo: LPMAdInfo) { onClosed() }
-        func didRewardAd(with adInfo: LPMAdInfo, reward: LPMReward) { onRewarded() }
+        func didCloseAd(with adInfo: LPMAdInfo) { onMain { self.onClosed() } }
+        func didRewardAd(with adInfo: LPMAdInfo, reward: LPMReward) { onMain { self.onRewarded() } }
     }
 
     /// The banner retries on its own refresh cycle; nothing to do here.

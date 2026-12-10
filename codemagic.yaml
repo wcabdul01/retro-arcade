@@ -23,6 +23,7 @@ workflows:
         #   LEVELPLAY_IOS_REWARDED_UNDOS, LEVELPLAY_IOS_BANNER,
         #   LEVELPLAY_IOS_TEST_SUITE (true = open LevelPlay's test screen),
         #   ADMOB_IOS_APP_ID (ca-app-pub-...~...; adds Google + EU consent).
+        # Meta's bidder is always in an ads build (it needs no ID here).
         - retro_ios
       ios_signing:
         distribution_type: app_store
@@ -56,6 +57,12 @@ workflows:
               /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$PLIST"
             fi
           }
+          # Google's ads SDK stops the app at launch when its app ID is wrong,
+          # so a mistyped one must fail the build, not reach a phone.
+          if [ -n "${ADMOB_IOS_APP_ID:-}" ] && ! echo "$ADMOB_IOS_APP_ID" | grep -Eq '^ca-app-pub-[0-9]+~[0-9]+$'; then
+            echo "ADMOB_IOS_APP_ID is not an AdMob app ID (ca-app-pub-...~...)."
+            exit 1
+          fi
           put LevelPlayAppKey "${LEVELPLAY_IOS_APP_KEY:-}"
           put LevelPlayInterstitialAdUnitId "${LEVELPLAY_IOS_INTERSTITIAL:-}"
           put LevelPlayRewardedContinueAdUnitId "${LEVELPLAY_IOS_REWARDED_CONTINUE:-}"

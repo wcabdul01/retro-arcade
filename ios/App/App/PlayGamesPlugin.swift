@@ -60,13 +60,28 @@ public class PlayGamesPlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterControlle
                 call.resolve(["signedIn": true])
                 return
             }
-            guard let screen = self.signInScreen, let host = self.bridge?.viewController else {
+            guard let screen = self.signInScreen, let host = self.freeHost(for: screen) else {
                 call.resolve(["signedIn": false])
                 return
             }
             self.signInCalls.append(call)
             host.present(screen, animated: true)
         }
+    }
+
+    /// The game's screen, but only when nothing is on top of it and `screen`
+    /// is not already showing. A second tap on RANKS / AWARDS (or a tap while
+    /// an ad is up) would otherwise present a screen twice, which iOS answers
+    /// by closing the app.
+    private func freeHost(for screen: UIViewController) -> UIViewController? {
+        guard let host = bridge?.viewController,
+              host.presentedViewController == nil,
+              host.viewIfLoaded?.window != nil,
+              screen.presentingViewController == nil,
+              !screen.isBeingPresented else {
+            return nil
+        }
+        return host
     }
 
     // ---- Cloud save (iCloud key-value store) ------------------------------
@@ -127,17 +142,13 @@ public class PlayGamesPlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterControlle
 
     private func show(_ state: GKGameCenterViewControllerState, _ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            guard let host = self.bridge?.viewController else {
-                call.resolve()
-                return
-            }
             if GKLocalPlayer.local.isAuthenticated {
                 let screen = GKGameCenterViewController(state: state)
                 screen.gameCenterDelegate = self
-                host.present(screen, animated: true)
+                self.freeHost(for: screen)?.present(screen, animated: true)
             } else if let screen = self.signInScreen {
                 // Not signed in: the player asked for Game Center, so offer sign-in.
-                host.present(screen, animated: true)
+                self.freeHost(for: screen)?.present(screen, animated: true)
             }
             call.resolve()
         }

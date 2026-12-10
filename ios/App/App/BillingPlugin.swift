@@ -26,7 +26,9 @@ public class BillingPlugin: CAPPlugin, CAPBridgedPlugin {
                 guard case .verified(let transaction) = result else { continue }
                 await transaction.finish()
                 let owned = transaction.revocationDate == nil
-                self?.notifyListeners("purchaseUpdated", data: ["owned": owned])
+                DispatchQueue.main.async {
+                    self?.notifyListeners("purchaseUpdated", data: ["owned": owned])
+                }
             }
         }
     }
