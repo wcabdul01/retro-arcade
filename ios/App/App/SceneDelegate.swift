@@ -12,7 +12,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
-        guard scene is UIWindowScene else { return }
+        guard let windowScene = scene as? UIWindowScene else { return }
+        // Info.plist's scene storyboard (Main) should already have made a
+        // window holding the game. If it did not (build 5 showed only black),
+        // build that window here from the same storyboard.
+        if !(window?.rootViewController is MainViewController) {
+            let game = UIStoryboard(name: "Main", bundle: nil).instantiateInitialViewController() ?? MainViewController()
+            window = UIWindow(windowScene: windowScene)
+            window?.rootViewController = game
+        }
         window?.makeKeyAndVisible()
         if let url = connectionOptions.urlContexts.first?.url {
             _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: url, options: [:])
