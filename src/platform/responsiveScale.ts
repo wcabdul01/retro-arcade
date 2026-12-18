@@ -90,26 +90,45 @@ const LCD_LINE = "rgba(0, 0, 0, 0.05)";
 
 /**
  * Any screen space around the canvas (taller or wider screens, the strip
- * beside a camera cut-out) shows the canvas's parent. It gets the same LCD
- * grid as the canvas, at the same scale and starting from the canvas's own
- * corner, so the texture runs unbroken from edge to edge of the screen.
+ * beside a camera cut-out, and on iPhone the status bar strip with the time)
+ * shows the page itself. The page background gets the same LCD grid as the
+ * canvas, at the same scale and starting from the canvas's own corner, so the
+ * texture runs unbroken from edge to edge of the screen. It is painted on
+ * <html>, whose background covers everything the web view draws, including
+ * the strip under the iPhone status bar that #game-root does not reach.
  */
-function paintSurroundTexture(canvas: HTMLCanvasElement, left: number, top: number, width: number, height: number): void {
-  const root = canvas.parentElement;
-  if (!root) return;
+let surroundGrid = { image: "", size: "", position: "" };
+let surroundDim = 0;
+
+function paintSurroundTexture(left: number, top: number, width: number, height: number): void {
   // Use the canvas's real (rounded) size, so the grid outside lines up with
   // the grid inside at every edge, not only at the top-left corner.
   const cellX = (LCD_CELL * width) / GAME_WIDTH;
   const cellY = (LCD_CELL * height) / GAME_HEIGHT;
   const lineX = width / GAME_WIDTH;
   const lineY = height / GAME_HEIGHT;
-  root.style.backgroundColor = "#abb18c";
-  root.style.backgroundImage =
-    `linear-gradient(to right, ${LCD_LINE} 0, ${LCD_LINE} ${lineX}px, transparent ${lineX}px),` +
-    `linear-gradient(to bottom, ${LCD_LINE} 0, ${LCD_LINE} ${lineY}px, transparent ${lineY}px)`;
-  root.style.backgroundSize = `${cellX}px ${cellX}px, ${cellY}px ${cellY}px`;
-  root.style.backgroundPosition = `${left}px ${top}px`;
-  root.style.backgroundRepeat = "repeat";
+  surroundGrid = {
+    image:
+      `linear-gradient(to right, ${LCD_LINE} 0, ${LCD_LINE} ${lineX}px, transparent ${lineX}px),` +
+      `linear-gradient(to bottom, ${LCD_LINE} 0, ${LCD_LINE} ${lineY}px, transparent ${lineY}px)`,
+    size: `${cellX}px ${cellX}px, ${cellY}px ${cellY}px`,
+    position: `${left}px ${top}px, ${left}px ${top}px`,
+  };
+  applySurround();
+}
+
+/** Writes the grid, plus the pop-up dim laid over it, onto the page background. */
+function applySurround(): void {
+  const page = document.documentElement.style;
+  const dim =
+    surroundDim < 0.01 ? "" : `linear-gradient(rgba(22, 23, 15, ${surroundDim.toFixed(3)}), rgba(22, 23, 15, ${surroundDim.toFixed(3)})),`;
+  page.backgroundColor = "#abb18c";
+  page.backgroundImage = dim + surroundGrid.image;
+  page.backgroundSize = (dim ? "100% 100%, " : "") + surroundGrid.size;
+  page.backgroundPosition = (dim ? "0 0, " : "") + surroundGrid.position;
+  page.backgroundRepeat = "repeat";
+  // Lined up with the screen, like the fixed-position canvas.
+  page.backgroundAttachment = "fixed";
 }
 
 // Dim drawn inside a canvas game itself (its help, second-chance and result cards).
@@ -132,7 +151,7 @@ const mix = (under: number[], over: number[], alpha: number): number[] =>
  * drawing order, and tints the surround the same way, so a pop-up always
  * covers the whole screen. No list of scene names to keep up to date.
  */
-function syncSurroundDim(game: Phaser.Game, root: HTMLElement): void {
+function syncSurroundDim(game: Phaser.Game): void {
   let rgb = BASE_RGB;
   for (const scene of game.scene.getScenes(true)) {
     const list = (scene.children?.list ?? []) as unknown as Array<{
@@ -152,22 +171,20 @@ function syncSurroundDim(game: Phaser.Game, root: HTMLElement): void {
   if (canvasDim > 0) rgb = mix(rgb, DIM_RGB, canvasDim);
   // Every sheet is the darkest or the lightest LCD shade, so the result is the
   // base colour darkened by some amount. Laying that amount of dark over the
-  // surround (an inset shadow) keeps its LCD grid texture visible, as in the canvas.
+  // surround (a see-through dark layer over its grid) keeps its LCD grid
+  // texture visible, as in the canvas.
   const alpha = Math.min(1, Math.max(0, (BASE_RGB[0] - rgb[0]) / (BASE_RGB[0] - DIM_RGB[0])));
-  const shadow = alpha < 0.01 ? "" : `inset 0 0 0 100vmax rgba(22, 23, 15, ${alpha.toFixed(3)})`;
-  if (root.dataset.surround !== shadow) {
-    root.dataset.surround = shadow;
-    root.style.boxShadow = shadow;
+  const rounded = alpha < 0.01 ? 0 : Math.round(alpha * 1000) / 1000;
+  if (rounded !== surroundDim) {
+    surroundDim = rounded;
+    applySurround();
   }
 }
 
 export function applyResponsiveScale(game: Phaser.Game): void {
   // "poststep" = Phaser.Core.Events.POST_STEP (a string, so this module
   // does not load Phaser itself and stays testable).
-  game.events.on("poststep", () => {
-    const root = game.canvas?.parentElement;
-    if (root) syncSurroundDim(game, root);
-  });
+  game.events.on("poststep", () => syncSurroundDim(game));
   const layout = (): void => {
     const canvas = game.canvas;
     if (!canvas) return;
@@ -183,7 +200,7 @@ export function applyResponsiveScale(game: Phaser.Game): void {
     const top = Math.round(current.top);
     canvas.style.left = `${left}px`;
     canvas.style.top = `${top}px`;
-    paintSurroundTexture(canvas, left, top, width, height);
+    paintSurroundTexture(left, top, width, height);
   };
 
   layout();

@@ -16,13 +16,17 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      /* Same base tone as the in-canvas LCD screen. The grid texture around
-         the canvas is drawn on #game-root by responsiveScale.ts, sized and
-         lined up with the canvas's own grid so the texture is identical and
-         unbroken across the whole screen. */
-      background-color: #abb18c;
       overflow: hidden;
       overscroll-behavior: none;
+    }
+
+    html {
+      /* Same base tone as the in-canvas LCD screen. The grid texture around
+         the canvas is drawn on <html> by responsiveScale.ts, sized and lined
+         up with the canvas's own grid so the texture is identical and
+         unbroken across the whole screen, up under the iPhone status bar.
+         body and #game-root stay see-through so they do not cover it. */
+      background-color: #abb18c;
     }
 
     body {
