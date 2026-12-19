@@ -49,9 +49,23 @@ export class SettingsScene extends Phaser.Scene {
     this.add.rectangle(GAME_WIDTH / 2, centerY, GAME_WIDTH, GAME_HEIGHT, GB.LIGHTEST, 0.98).setInteractive();
     this.add.rectangle(GAME_WIDTH / 2, centerY, PANEL_WIDTH, panelHeight, GB.LIGHT).setStrokeStyle(4, GB.DARKEST);
 
-    this.add
+    const title = this.add
       .text(GAME_WIDTH / 2, top + 50, "SETTINGS", { fontFamily: FONT_FAMILY, fontSize: "18px", color: "#16170f" })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setInteractive();
+    // Hidden: 7 quick taps on the title mark this phone as the owner's test
+    // phone, so it never shows (or gets tapped on) a live ad. See AdsManager.
+    let titleTaps: number[] = [];
+    title.on("pointerdown", () => {
+      const now = this.time.now;
+      titleTaps = titleTaps.filter((t) => now - t < 4_000);
+      titleTaps.push(now);
+      if (titleTaps.length < 7) return;
+      titleTaps = [];
+      const on = !AdsManager.isTesterPhone;
+      AdsManager.setTesterPhone(on);
+      this.setStatus(on ? "Tester phone: no ads here. Restart the app" : "Tester phone off. Restart the app");
+    });
 
     let y = top + TITLE_SPACE + step / 2;
     const next = () => {

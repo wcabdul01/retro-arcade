@@ -38,6 +38,20 @@ const AFTER_CLOSE_GRACE_MS = 3_000;
 // A native ad call is never treated as "ad up" for longer than this.
 const FULLSCREEN_HARD_CAP_MS = 120_000;
 
+// Tester phone (AdMob policy: publishers may not view or tap their own live
+// ads). Switched on by tapping the SETTINGS title 7 times; saved on this phone
+// only. No ad SDK starts and no ad is requested while it is on, from any ad
+// network, in any build (store, TestFlight, test copy). Rewards are given
+// straight away so every game flow can still be tested.
+const TESTER_KEY = "ra.testerNoAds";
+function readTesterFlag(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(TESTER_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 class AdsManagerImpl {
   private readonly startedAt = Date.now();
   private breakBusy = false;
@@ -52,9 +66,29 @@ class AdsManagerImpl {
   private lastInterstitialAt = 0;
   private adFree = false;
   private consentApplies = false;
+  private testerNoAds = readTesterFlag();
 
   private get isSupported(): boolean {
-    return Capacitor.isNativePlatform() && !this.adFree;
+    return Capacitor.isNativePlatform() && !this.adFree && !this.testerNoAds;
+  }
+
+  /** True on a phone marked as the owner's test phone (no live ads at all). */
+  get isTesterPhone(): boolean {
+    return this.testerNoAds;
+  }
+
+  /** Settings: marks or unmarks this phone as a tester phone. Takes full
+   * effect at the next launch (the ad SDK is then never started); from now
+   * on no ad is shown in this session either. */
+  setTesterPhone(on: boolean): void {
+    this.testerNoAds = on;
+    try {
+      if (on) globalThis.localStorage?.setItem(TESTER_KEY, "1");
+      else globalThis.localStorage?.removeItem(TESTER_KEY);
+    } catch {
+      // Storage unavailable: the switch still holds for this session.
+    }
+    if (on && this.bannerVisible) void this.hideBanner();
   }
 
   /** True once the player owns Remove Ads. Scenes check it to word their
@@ -68,7 +102,7 @@ class AdsManagerImpl {
    * "watch an ad" button could never work. Remove Ads owners are not
    * included: they get every reward without an ad. */
   get adsUnavailable(): boolean {
-    if (this.adFree) return false;
+    if (this.adFree || this.testerNoAds) return false;
     return !Capacitor.isNativePlatform() || (this.initDone && !this.ready);
   }
 
@@ -177,7 +211,7 @@ class AdsManagerImpl {
   async showRewarded(kind: RewardKind, onReward: () => void, onUnavailable?: () => void): Promise<void> {
     // Remove Ads owners keep every reward (continues, hints, undos): they
     // simply get it straight away, with no ad.
-    if (this.adFree) {
+    if (this.adFree || this.testerNoAds) {
       onReward();
       return;
     }
