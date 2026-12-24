@@ -23,16 +23,12 @@
   .banner { display: block; width: 100%; height: auto; margin: 28px 0 8px; border-radius: 8px; }
   h2 { font-size: 1.15rem; margin-top: 2em; border-bottom: 2px solid #7e8562; padding-bottom: 0.3em; }
   a { color: #3a5a2e; }
-  .stores { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
-  .stores a {
-    display: inline-block;
-    padding: 10px 18px;
-    border-radius: 8px;
-    background: #16170f;
-    color: #f4f4ee;
-    text-decoration: none;
-    font-weight: 600;
-  }
+  .stores { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 20px 0; }
+  .stores a { display: inline-block; line-height: 0; }
+  /* Apple's badge has no padding; Google's PNG has about 13% clear space
+     on every side, so it is drawn larger and pulled in to match heights. */
+  .badge-apple { height: 48px; width: auto; }
+  .badge-google { height: 71px; width: auto; margin: -11.5px -9px; }
   ul.games { columns: 2; column-gap: 24px; padding-left: 1.2em; margin: 0; }
   ul.games li { break-inside: avoid; margin-bottom: 0.35em; }
   @media (max-width: 480px) { ul.games { columns: 1; } }
@@ -56,8 +52,8 @@ then unwind with snake, block puzzles, solitaire, sudoku and more. No Wi-Fi
 needed, no sign-in. Open the app and play.</p>
 
 <div class="stores">
-  <a href="https://apps.apple.com/app/id6843479608">App Store</a>
-  <a href="https://play.google.com/store/apps/details?id=com.retroarcade.app">Google Play</a>
+  <a href="https://apps.apple.com/app/id6843479608"><img class="badge-apple" src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store"></a>
+  <a href="https://play.google.com/store/apps/details?id=com.retroarcade.app"><img class="badge-google" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play"></a>
 </div>
 
 <h2>The games</h2>
