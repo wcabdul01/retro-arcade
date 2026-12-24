@@ -22,6 +22,10 @@ interface SettingsData {
   rateShareShown: number;
   /** The player rated or shared from that card: it never shows again. */
   rateShareDone: boolean;
+  /** Times the follow-us card has shown (see reviewPrompt.ts). */
+  followShown: number;
+  /** The player opened the Facebook or Instagram page from that card. */
+  followDone: boolean;
 }
 
 const DEFAULT_SETTINGS: SettingsData = {
@@ -34,6 +38,8 @@ const DEFAULT_SETTINGS: SettingsData = {
   reviewPromptsShown: 0,
   rateShareShown: 0,
   rateShareDone: false,
+  followShown: 0,
+  followDone: false,
 };
 
 function applyContrast(percent: number): void {
@@ -129,6 +135,24 @@ class SettingsStore {
 
   markRateShareDone(): void {
     this.data.rateShareDone = true;
+    this.persist();
+  }
+
+  get followShown(): number {
+    return this.data.followShown;
+  }
+
+  get followDone(): boolean {
+    return this.data.followDone;
+  }
+
+  recordFollowShown(): void {
+    this.data.followShown += 1;
+    this.persist();
+  }
+
+  markFollowDone(): void {
+    this.data.followDone = true;
     this.persist();
   }
 

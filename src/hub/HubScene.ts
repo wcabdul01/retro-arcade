@@ -14,6 +14,7 @@ import { canExitApp, exitApp } from "../platform/exitApp";
 import { Stats } from "../systems/Stats";
 import { AppUpdate } from "../systems/AppUpdate";
 import { rateShareDue } from "./RateShareScene";
+import { followDue } from "./FollowScene";
 import { crossPromoDue } from "./CrossPromoScene";
 import { gameYAboveScreenBottom } from "../platform/responsiveScale";
 import { Capacitor } from "@capacitor/core";
@@ -154,15 +155,20 @@ export class HubScene extends Phaser.Scene {
     // A newer version on Play comes first; otherwise, now and then (see
     // Purchases.shouldOffer), the No Ads offer.
     void AppUpdate.shouldOffer().then((offer) => {
-      if (offer && this.scene.isActive() && !this.scene.isActive("RemoveAds") && !this.scene.isActive("RateShare")) this.scene.launch("Update");
+      if (offer && this.scene.isActive() && !this.scene.isActive("RemoveAds") && !this.scene.isActive("RateShare") && !this.scene.isActive("Follow")) this.scene.launch("Update");
     });
     // The thanks-for-playing card (rate and share) takes its turn before the
     // No Ads offer; only one of them on a lobby visit.
     const noOtherCard = (): boolean =>
-      this.scene.isActive() && !["Settings", "Stats", "Update", "RemoveAds", "RateShare", "CrossPromo"].some((k) => this.scene.isActive(k));
+      this.scene.isActive() && !["Settings", "Stats", "Update", "RemoveAds", "RateShare", "Follow", "CrossPromo"].some((k) => this.scene.isActive(k));
     if (rateShareDue()) {
       this.time.delayedCall(600, () => {
         if (noOtherCard()) this.scene.launch("RateShare");
+      });
+    } else if (followDue()) {
+      // "Follow Retro Arcade" (Facebook and Instagram), see FollowScene.
+      this.time.delayedCall(600, () => {
+        if (noOtherCard()) this.scene.launch("Follow");
       });
     } else if (Purchases.shouldOffer()) {
       this.time.delayedCall(500, () => {

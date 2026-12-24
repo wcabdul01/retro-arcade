@@ -45,6 +45,7 @@ import { RemoveAdsScene } from "./hub/RemoveAdsScene";
 import { StatsScene } from "./hub/StatsScene";
 import { UpdateScene } from "./hub/UpdateScene";
 import { RateShareScene } from "./hub/RateShareScene";
+import { FollowScene } from "./hub/FollowScene";
 import { CrossPromoScene } from "./hub/CrossPromoScene";
 import { LcdOverlayScene } from "./hub/LcdOverlayScene";
 
@@ -147,6 +148,7 @@ function bootGame(): void {
     StatsScene,
     UpdateScene,
     RateShareScene,
+    FollowScene,
     CrossPromoScene,
     LcdOverlayScene,
   ],

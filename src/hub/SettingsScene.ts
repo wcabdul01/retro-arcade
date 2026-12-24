@@ -5,7 +5,7 @@ import { Settings } from "../systems/Settings";
 import { sfx } from "../systems/SoundManager";
 import { vibrate } from "../systems/Haptics";
 import { ImpactStyle } from "@capacitor/haptics";
-import { canOpenStorePage, openFeedbackEmail, openPrivacyPolicy, openStorePage } from "../systems/Store";
+import { canOpenStorePage, openFeedbackEmail, openPrivacyPolicy, openSocialPage, openStorePage } from "../systems/Store";
 import { AD_FREE_CHANGED, Purchases } from "../systems/Purchases";
 import { AdsManager } from "../systems/AdsManager";
 import { EventBus } from "../systems/EventBus";
@@ -33,7 +33,7 @@ export class SettingsScene extends Phaser.Scene {
     const canBuy = Purchases.isSupported && !AdsManager.isAdFree;
     const showPrivacy = AdsManager.privacyOptionsRequired;
     const rowCount =
-      7 +
+      8 +
       (Reminders.isSupported ? 1 : 0) +
       (canBuy ? 1 : 0) +
       (showPrivacy ? 1 : 0) +
@@ -143,6 +143,11 @@ export class SettingsScene extends Phaser.Scene {
     createButton(this, GAME_WIDTH / 2, next(), "SEND FEEDBACK", () => {
       void openFeedbackEmail();
     });
+
+    // The game's Facebook page and Instagram, side by side in one row.
+    const socialY = next();
+    createButton(this, GAME_WIDTH / 2 - 67, socialY, "FACEBOOK", () => void openSocialPage("facebook"), { width: 126 });
+    createButton(this, GAME_WIDTH / 2 + 67, socialY, "INSTAGRAM", () => void openSocialPage("instagram"), { width: 126 });
 
     createButton(this, GAME_WIDTH / 2, next(), "PRIVACY POLICY", () => {
       void openPrivacyPolicy();

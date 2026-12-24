@@ -99,6 +99,22 @@ export async function requestReview(): Promise<void> {
 
 const PRIVACY_POLICY_URL = "https://wcabdul01.github.io/retro-arcade/privacy-policy.html";
 
+/** The game's own pages, opened from Settings. The https links open the
+ * Facebook or Instagram app when it is installed, else the browser. */
+export const SOCIAL_URLS = {
+  facebook: "https://www.facebook.com/profile.php?id=61597980391313",
+  instagram: "https://www.instagram.com/retroarcade.pocketclassics/",
+} as const;
+
+export async function openSocialPage(page: keyof typeof SOCIAL_URLS): Promise<void> {
+  const url = SOCIAL_URLS[page];
+  if (Capacitor.isNativePlatform()) {
+    await openFirst([url]);
+  } else {
+    window.open(url, "_blank", "noopener");
+  }
+}
+
 /** Settings > PRIVACY POLICY. Google Play wants the policy reachable inside
  * the app as well as on the store page. */
 export async function openPrivacyPolicy(): Promise<void> {
