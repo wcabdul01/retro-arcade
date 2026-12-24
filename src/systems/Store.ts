@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { AppLauncher } from "@capacitor/app-launcher";
 import { InAppReview } from "@capacitor-community/in-app-review";
+import { Analytics } from "./Analytics";
 
 // Which store this build was installed from, and the store-specific links
 // used by "Rate this app", review prompts and score sharing. Android builds
@@ -106,7 +107,8 @@ export const SOCIAL_URLS = {
   instagram: "https://www.instagram.com/retroarcade.pocketclassics/",
 } as const;
 
-export async function openSocialPage(page: keyof typeof SOCIAL_URLS): Promise<void> {
+export async function openSocialPage(page: keyof typeof SOCIAL_URLS, source: "card" | "settings"): Promise<void> {
+  Analytics.socialTapped(page, source);
   const url = SOCIAL_URLS[page];
   if (Capacitor.isNativePlatform()) {
     await openFirst([url]);

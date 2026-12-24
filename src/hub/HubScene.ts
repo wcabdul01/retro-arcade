@@ -247,7 +247,7 @@ export class HubScene extends Phaser.Scene {
     bg.on("pointerout", () => bg.setFillStyle(GB.DARK));
     bg.on("pointerdown", () => {
       sfx.select();
-      this.scene.launch("RemoveAds");
+      this.scene.launch("RemoveAds", { source: "badge" });
     });
   }
 

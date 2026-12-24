@@ -3,6 +3,7 @@ import { GAME_WIDTH, GAME_HEIGHT, GB, FONT_FAMILY } from "../config/AppConfig";
 import { Purchases } from "../systems/Purchases";
 import { sfx } from "../systems/SoundManager";
 import { drawCheckIcon, drawNoAdsIcon } from "../ui/icons";
+import { Analytics } from "../systems/Analytics";
 
 const PANEL_W = 400;
 const PANEL_H = 600;
@@ -23,9 +24,11 @@ export class RemoveAdsScene extends Phaser.Scene {
     super("RemoveAds");
   }
 
-  create(): void {
+  create(data?: { source?: "badge" | "settings" }): void {
     this.busy = false;
     Purchases.markOffered();
+    // The lobby opens it on its own (no source) now and then.
+    Analytics.noAdsOpened(data?.source ?? "auto");
     const cx = GAME_WIDTH / 2;
     const top = (GAME_HEIGHT - PANEL_H) / 2 - 30;
 
@@ -113,6 +116,7 @@ export class RemoveAdsScene extends Phaser.Scene {
   private dismiss(): void {
     if (this.busy) return;
     sfx.select();
+    Analytics.noAdsClosed();
     this.scene.stop();
   }
 
@@ -120,7 +124,9 @@ export class RemoveAdsScene extends Phaser.Scene {
     if (this.busy) return;
     this.busy = true;
     this.message.setText("");
+    Analytics.noAdsBuyTapped();
     const { status, message } = await Purchases.buy(this.registry);
+    Analytics.noAdsResult(status);
     if (!this.scene.isActive()) return;
     this.busy = false;
     if (status === "owned") {

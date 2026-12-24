@@ -118,7 +118,7 @@ export class SettingsScene extends Phaser.Scene {
     // One-time purchase; hidden once owned (and on iOS/web, which have no ads).
     if (canBuy) {
       // Opens the same No Ads offer as the lobby badge.
-      const button = createButton(this, GAME_WIDTH / 2, next(), this.removeAdsLabel(), () => this.scene.launch("RemoveAds"));
+      const button = createButton(this, GAME_WIDTH / 2, next(), this.removeAdsLabel(), () => this.scene.launch("RemoveAds", { source: "settings" }));
       const label = button.getData("label") as Phaser.GameObjects.Text;
       // The store price usually arrives a moment after launch.
       if (!Purchases.priceLabel) {
@@ -146,8 +146,8 @@ export class SettingsScene extends Phaser.Scene {
 
     // The game's Facebook page and Instagram, side by side in one row.
     const socialY = next();
-    createButton(this, GAME_WIDTH / 2 - 67, socialY, "FACEBOOK", () => void openSocialPage("facebook"), { width: 126 });
-    createButton(this, GAME_WIDTH / 2 + 67, socialY, "INSTAGRAM", () => void openSocialPage("instagram"), { width: 126 });
+    createButton(this, GAME_WIDTH / 2 - 67, socialY, "FACEBOOK", () => void openSocialPage("facebook", "settings"), { width: 126 });
+    createButton(this, GAME_WIDTH / 2 + 67, socialY, "INSTAGRAM", () => void openSocialPage("instagram", "settings"), { width: 126 });
 
     createButton(this, GAME_WIDTH / 2, next(), "PRIVACY POLICY", () => {
       void openPrivacyPolicy();

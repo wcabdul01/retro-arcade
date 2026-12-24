@@ -86,6 +86,40 @@ export const Analytics = {
     log("reward_earned", { kind });
   },
 
+  /**
+   * No Ads offer funnel (1.7.4): no_ads_open (where from), no_ads_buy_tap,
+   * no_ads_result (owned, cancelled, error...), no_ads_close.
+   */
+  noAdsOpened(source: "badge" | "settings" | "auto"): void {
+    log("no_ads_open", { source });
+  },
+
+  noAdsBuyTapped(): void {
+    log("no_ads_buy_tap");
+  },
+
+  noAdsResult(result: string): void {
+    log("no_ads_result", { result });
+  },
+
+  noAdsClosed(): void {
+    log("no_ads_close");
+  },
+
+  /** Follow-us (1.7.4): the lobby card was shown, closed, or a page tapped. */
+  followCardShown(): void {
+    log("follow_card_shown");
+  },
+
+  followCardClosed(): void {
+    log("follow_card_close");
+  },
+
+  /** FACEBOOK or INSTAGRAM tapped, from the lobby card or Settings. */
+  socialTapped(page: "facebook" | "instagram", source: "card" | "settings"): void {
+    log("social_tap", { page, source });
+  },
+
   /** The "Also from us" card for Hoooplanto was shown or its GET IT tapped. */
   crossPromo(action: "shown" | "tapped"): void {
     log(action === "shown" ? "cross_promo_shown" : "cross_promo_tapped", { target: "hoooplanto" });

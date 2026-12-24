@@ -4,6 +4,7 @@ import { createButton } from "../ui/createButton";
 import { openSocialPage } from "../systems/Store";
 import { Settings } from "../systems/Settings";
 import { shouldShowFollow } from "../systems/reviewPrompt";
+import { Analytics } from "../systems/Analytics";
 
 const PANEL_W = 400;
 const BUTTON_W = 300;
@@ -26,6 +27,7 @@ export class FollowScene extends Phaser.Scene {
 
   create(): void {
     Settings.recordFollowShown();
+    Analytics.followCardShown();
     const panelH = 200 + 3 * BUTTON_GAP;
     const cx = GAME_WIDTH / 2;
     const top = (GAME_HEIGHT - panelH) / 2;
@@ -46,18 +48,23 @@ export class FollowScene extends Phaser.Scene {
     y += BUTTON_GAP;
     createButton(this, cx, y, "INSTAGRAM", () => this.finish("instagram"), { width: BUTTON_W });
     y += BUTTON_GAP;
-    createButton(this, cx, y, "NOT NOW", () => this.scene.stop(), { width: BUTTON_W });
+    createButton(this, cx, y, "NOT NOW", () => this.close(), { width: BUTTON_W });
   }
 
   private finish(page: "facebook" | "instagram"): void {
     Settings.markFollowDone();
     this.scene.stop();
-    void openSocialPage(page);
+    void openSocialPage(page, "card");
+  }
+
+  private close(): void {
+    Analytics.followCardClosed();
+    this.scene.stop();
   }
 
   /** Android back button: same as NOT NOW. */
   handleBack(): boolean {
-    this.scene.stop();
+    this.close();
     return true;
   }
 }
